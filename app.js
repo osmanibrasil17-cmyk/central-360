@@ -1,4 +1,6 @@
+// CONFIGURAÇÃO ÚNICA DA API DO GOOGLE APPS SCRIPT (Web App URL /exec)
 const API_URL = "https://script.google.com/macros/s/AKfycbxmO-KEG0cSfYWi7BpWao0ot76NnZ_02Is0QreqsFMW3jE-cMM5tfzpWZZ3f7OOFn2g/exec";
+
 let DATA = null;
 let charts = {};
 let isSubmitting = false;
@@ -13,16 +15,17 @@ function showToast(msg) {
   setTimeout(() => { t.style.display = "none"; }, 3500);
 }
 
-async function apiGet(action = "dashboard") {
+async function apiGet(action = "dashboard", extraParams = {}) {
+  const query = new URLSearchParams(Object.assign({ action }, extraParams)).toString();
   const sep = API_URL.includes("?") ? "&" : "?";
-  const resp = await fetch(`${API_URL}${sep}action=${encodeURIComponent(action)}`, {
+  const resp = await fetch(`${API_URL}${sep}${query}`, {
     method: "GET",
     redirect: "follow"
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const json = await resp.json();
   if (!json.ok) throw new Error(json.error || "Erro na resposta da API.");
-  return json.data;
+  return json;
 }
 
 async function apiPost(payload) {
@@ -35,7 +38,7 @@ async function apiPost(payload) {
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const json = await resp.json();
   if (!json.ok) throw new Error(json.error || "Erro ao executar ação.");
-  return json.data;
+  return json;
 }
 
 function nav(id, btn) {
@@ -67,7 +70,8 @@ function fecharModal() {
 async function carregarDados() {
   try {
     showToast("Carregando dados da planilha...");
-    DATA = await apiGet("dashboard");
+    const res = await apiGet("dashboard");
+    DATA = res.data;
     renderAll();
     showToast("Dados atualizados!");
   } catch (err) {
@@ -215,10 +219,10 @@ function renderAll() {
     return `<span class="badge badge-red">${s || "CARO"}</span>`;
   };
   document.querySelector("#tbl-val-acoes tbody").innerHTML = (valuationAcoes || []).map(a =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${a.pvp.toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td><span class="badge badge-blue">${a.perfil || "PERFIL_A"}</span></td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${a.pvp.toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
   ).join("");
   document.querySelector("#tbl-val-fiis tbody").innerHTML = (valuationFiis || []).map(f =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td>${f.tipo}</td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${f.pvp.toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td>${f.tipo}</td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.vpa || f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${f.pvp.toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
   ).join("");
 
   renderCharts(evolucaoPatrimonio || [], alocacao || [], matrizProv || []);
@@ -414,74 +418,98 @@ function simularFuturo() {
   `;
 }
 
+function renderizarModalRaioXCritico(item) {
+  const tipo = item.modo === "FII" ? "FII" : "ACAO";
+  const margemPct = Math.abs(item.margem * 100).toFixed(1).replace(".", ",");
+  const dyPct = (item.dy * 100).toFixed(1).replace(".", ",");
+  const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
+  const statusUpper = String(item.status || "").toUpperCase();
+
+  let diagnostico = "";
+  if (item.margem >= 0) {
+    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> frente ao preço justo/referência de <b>${fmtBRL(item.precoJusto)}</b> (margem de <b>${item.margem >= 0 ? "+" : "-"}${margemPct}%</b>).<br><br>`;
+  } else {
+    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> está <b>${margemPct}% acima</b> do preço justo/referência de <b>${fmtBRL(item.precoJusto)}</b> — atenção ao risco de pagar caro no topo.<br><br>`;
+  }
+
+  let labelRef = "";
+  let valRef = "";
+
+  if (tipo === "ACAO") {
+    labelRef = item.perfil === "PERFIL_B" ? "Preço Justo (LPA × 15)" : "Preço Justo";
+    valRef = fmtBRL(item.precoJusto);
+    if (item.perfil === "PERFIL_C") {
+      diagnostico += `⚠️ <b>Alerta de Ciclicidade (Perfil C):</b> Em commodities, lucro ou dividendo alto em pico de ciclo pode não se repetir. Exige margem de segurança ≥ 22% antes de comprar.<br>`;
+    } else if (item.perfil === "PERFIL_B") {
+      diagnostico += `📌 <b>Perfil B (Asset-Light / Serviços):</b> Calculado por múltiplo de lucro (LPA × 15), ignorando P/VP alto quando o retorno sobre o capital é consistente.<br>`;
+    } else {
+      diagnostico += `📌 <b>Perfil A (Perene / Bancos / Utilities):</b> Avaliado com critério conservador de dividendos/lucro e P/VP.<br>`;
+    }
+  } else {
+    labelRef = "VPA (Preço Justo)";
+    valRef = fmtBRL(item.vpa || item.precoJusto);
+    if (item.tipo === "PAPEL") {
+      diagnostico += `⚠️ <b>Fundo de Papel (P/VP ${pvp} • DY ${dyPct}%):</b> DY muito elevado ou P/VP esticado pode esconder risco de crédito/inadimplência ou <i>dividend trap</i>.<br>`;
+    } else {
+      diagnostico += `🏢 <b>Fundo de Tijolo/Híbrido (P/VP ${pvp} • DY ${dyPct}%):</b> Compare o preço atual com o VPA (${valRef}) e cheque se o DY não está inflado por eventos pontuais.<br>`;
+    }
+  }
+
+  if (Number(item.dy || 0) > 0.15) {
+    diagnostico += `🚨 <b>Possível Dividend Trap:</b> DY de <b>${dyPct}%</b> está muito elevado — verifique se há venda de ativos, pagamento extraordinário ou queda forte no preço da cota/ação.<br>`;
+  }
+
+  diagnostico += "<br>";
+  if (statusUpper.includes("RISCO EMBUTIDO") || statusUpper.includes("ATENÇÃO")) {
+    diagnostico += `🟡 <b>Veredito (${item.status}):</b> Há sinal de alerta no retorno ou no P/VP — evite comprar no impulso sem checar a qualidade do fluxo de caixa.`;
+  } else if (statusUpper.includes("COMPRAR")) {
+    diagnostico += `🟢 <b>Veredito (${item.status}):</b> Reúne margem e fundamentos dentro da faixa exigida para este perfil.`;
+  } else if (statusUpper.includes("CARO")) {
+    diagnostico += `🔴 <b>Veredito (${item.status}):</b> Preço esticado frente ao critério calibrado — aguarde ponto de entrada melhor.`;
+  } else {
+    diagnostico += `🟡 <b>Veredito (${item.status || "AGUARDAR"}):</b> Margem insuficiente para compra segura agora.`;
+  }
+
+  document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
+  document.getElementById("modal-body").innerHTML = `
+    <div class="modal-grid">
+      <div class="modal-stat"><div class="modal-stat-lbl">Cotação Atual</div><div class="modal-stat-val">${fmtBRL(item.cotacao)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">${labelRef}</div><div class="modal-stat-val" style="color:var(--primary)">${valRef}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">P/VP</div><div class="modal-stat-val">${pvp}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Dividend Yield (12M)</div><div class="modal-stat-val" style="color:var(--green)">${dyPct}%</div></div>
+    </div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.65;color:var(--text);">
+      ${diagnostico}
+    </div>
+  `;
+  document.getElementById("modal-overlay").classList.add("open");
+}
+
+async function executarLupaAtivo() {
+  if (isSubmitting) return;
+  const ticker = document.getElementById("lupa-ticker").value.trim().toUpperCase();
+  const perfil = document.getElementById("lupa-perfil").value;
+  if (!ticker) return showToast("Digite um ticker para analisar.");
+
+  isSubmitting = true;
+  try {
+    showToast(`Analisando ${ticker} em tempo real...`);
+    const res = await apiPost({ action: "analisar_avulso", ticker, perfil });
+    renderizarModalRaioXCritico(Object.assign({}, res.analise, { avulso: true }));
+  } catch (err) {
+    showToast("Erro na lupa: " + err.message);
+  } finally {
+    isSubmitting = false;
+  }
+}
+
 function abrirModalValuation(ticker, tipo) {
   if (!DATA) return;
   const item = tipo === "ACAO"
     ? (DATA.valuationAcoes || []).find(x => x.ticker === ticker)
     : (DATA.valuationFiis || []).find(x => x.ticker === ticker);
   if (!item) return;
-
-  const margemPct = Math.abs(item.margem * 100).toFixed(0);
-  const dyPct = (item.dy * 100).toFixed(1).replace(".", ",");
-  const pvp = item.pvp.toFixed(2).replace(".", ",");
-  const statusUpper = String(item.status || "").toUpperCase();
-
-  let resumoSimples = "";
-  if (item.margem >= 0) {
-    resumoSimples = `Hoje cada ${tipo === "ACAO" ? "ação" : "cota"} de <b>${item.ticker}</b> custa <b>${fmtBRL(item.cotacao)}</b>, enquanto o preço justo estimado na planilha é de cerca de <b>${fmtBRL(item.precoJusto)}</b> (margem de <b>${margemPct}%</b>).<br><br>`;
-  } else {
-    resumoSimples = `Hoje cada ${tipo === "ACAO" ? "ação" : "cota"} de <b>${item.ticker}</b> custa <b>${fmtBRL(item.cotacao)}</b>, acima do preço justo estimado na planilha de cerca de <b>${fmtBRL(item.precoJusto)}</b> (<b>${margemPct}%</b> acima).<br><br>`;
-  }
-
-  let labelPVP = "";
-  let valorPVP = "";
-  if (tipo === "ACAO") {
-    labelPVP = "P/VP (Preço / Patrimônio)";
-    valorPVP = pvp;
-    if (item.perfil === "PERFIL_B") {
-      resumoSimples += `• <b>Modelo de negócio (P/VP ${pvp}):</b> Empresa de estrutura leve e alta geração de lucro — foco principal na geração de caixa e dividendos.<br>`;
-    } else if (item.perfil === "PERFIL_C") {
-      resumoSimples += `• <b>Modelo de negócio (P/VP ${pvp}):</b> Ativo cíclico/commodity — cautela com médias de ciclo antes de aportar.<br>`;
-    } else if (item.pvp > 2.5) {
-      resumoSimples += `• <b>Modelo de negócio (P/VP ${pvp}):</b> Em empresas financeiras ou de serviços com bom retorno sobre o capital, P/VP acima de 1 pode ocorrer sem indicar problema estrutural.<br>`;
-    } else {
-      resumoSimples += `• <b>Preço sobre o patrimônio (P/VP ${pvp}):</b> Relação entre preço e patrimônio contábil.<br>`;
-    }
-  } else {
-    labelPVP = item.tipo === "PAPEL" ? "P/VP (Papel / CRI)" : "Paga por R$ 1,00 de Bem";
-    valorPVP = item.tipo === "PAPEL" ? pvp : "R$ " + pvp;
-    if (item.tipo === "PAPEL") {
-      resumoSimples += `• <b>Fundo de Papel (P/VP ${pvp}):</b> Compara cota ao valor patrimonial dos recebíveis/CRIs e avalia a consistência do rendimento.<br>`;
-    } else {
-      resumoSimples += `• <b>Fundo de Tijolo/Híbrido (P/VP ${pvp}):</b> Indica quanto você paga frente ao patrimônio do fundo.<br>`;
-    }
-  }
-
-  resumoSimples += `• <b>Rendimento em dividendos:</b> Cerca de <b>${dyPct}% ao ano</b>.<br><br>`;
-
-  if (statusUpper.includes("RISCO EMBUTIDO") || statusUpper.includes("ATENÇÃO")) {
-    resumoSimples += `🟡 <b>Status (${item.status}):</b> Sinal de cautela — confira a sustentabilidade dos pagamentos antes de aportar.`;
-  } else if (statusUpper.includes("COMPRAR")) {
-    resumoSimples += `🟢 <b>Status (${item.status}):</b> Dentro dos critérios de preço, margem e retorno para este perfil.`;
-  } else if (statusUpper.includes("CARO")) {
-    resumoSimples += `🔴 <b>Status (${item.status}):</b> Preço esticado frente às referências da planilha.`;
-  } else {
-    resumoSimples += `🟡 <b>Status (${item.status || "AGUARDAR"}):</b> Sem margem de segurança suficiente no momento.`;
-  }
-
-  document.getElementById("modal-title").textContent = `Raio-X Simples: ${item.ticker}`;
-  document.getElementById("modal-body").innerHTML = `
-    <div class="modal-grid">
-      <div class="modal-stat"><div class="modal-stat-lbl">Quanto Custa Hoje</div><div class="modal-stat-val">${fmtBRL(item.cotacao)}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">Preço Justo (Ref.)</div><div class="modal-stat-val" style="color:var(--primary)">${fmtBRL(item.precoJusto)}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">${labelPVP}</div><div class="modal-stat-val">${valorPVP}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">Rende ao Ano</div><div class="modal-stat-val" style="color:var(--green)">${dyPct}%</div></div>
-    </div>
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.65;color:var(--text);">
-      ${resumoSimples}
-    </div>
-  `;
-  document.getElementById("modal-overlay").classList.add("open");
+  renderizarModalRaioXCritico(Object.assign({}, item, { modo: tipo, avulso: false }));
 }
 
 function abrirModalAtivo(ticker) {
@@ -572,7 +600,8 @@ async function enviarGasto() {
   isSubmitting = true;
   try {
     showToast("Registrando gasto...");
-    DATA = await apiPost({ action: "gasto", cat, valor: val, desc, dataStr });
+    const res = await apiPost({ action: "gasto", cat, valor: val, desc, dataStr });
+    DATA = res.data;
     renderAll();
     document.getElementById("gasto-val").value = "";
     document.getElementById("gasto-desc").value = "";
@@ -594,7 +623,8 @@ async function enviarProvento() {
   isSubmitting = true;
   try {
     showToast("Registrando provento...");
-    DATA = await apiPost({ action: "provento", ticker, valor: val, dataStr });
+    const res = await apiPost({ action: "provento", ticker, valor: val, dataStr });
+    DATA = res.data;
     renderAll();
     document.getElementById("prov-ticker").value = "";
     document.getElementById("prov-val").value = "";
@@ -618,7 +648,8 @@ async function enviarOrdem() {
   isSubmitting = true;
   try {
     showToast("Registrando ordem...");
-    DATA = await apiPost({ action: "ordem", tipo, ticker, qtde, preco, taxas: 0, dataStr });
+    const res = await apiPost({ action: "ordem", tipo, ticker, qtde, preco, taxas: 0, dataStr });
+    DATA = res.data;
     renderAll();
     document.getElementById("ord-data").value = new Date().toISOString().split("T")[0];
     showToast("Ordem registrada!");
@@ -634,7 +665,8 @@ async function atualizarBrapiWeb() {
   isSubmitting = true;
   try {
     showToast("Atualizando Brapi (pode levar alguns segundos)...");
-    DATA = await apiPost({ action: "brapi" });
+    const res = await apiPost({ action: "brapi" });
+    DATA = res.data;
     renderAll();
     showToast("Brapi atualizada!");
   } catch (err) {
