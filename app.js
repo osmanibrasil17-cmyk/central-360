@@ -423,6 +423,7 @@ function renderizarModalRaioXCritico(item) {
   const statusUpper = String(item.status || "").toUpperCase();
   const semDados = Boolean(item.dadosIncompletos) || statusUpper.includes("SEM DADOS SUFICIENTES");
   const fonteTxt = item.fonte || (item.avulso ? "Brapi / Bolsai" : "Planilha");
+  const rodapeFonte = `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">Fonte dos fundamentos: <b>${fonteTxt}</b></div>`;
 
   const dyPct = (Number(item.dy || 0) * 100).toFixed(1).replace(".", ",");
   const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
@@ -436,7 +437,7 @@ function renderizarModalRaioXCritico(item) {
       `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> obtida para <b>${item.ticker}</b>, mas não há LPA, VPA ou DY válidos (> 0) retornados pela fonte gratuita nesta consulta.<br><br>` +
       `⚠️ <b>Dados fundamentalistas indisponíveis na fonte gratuita para este ticker:</b> não assumimos Preço Justo igual à cotação para evitar falso sinal de margem zero ou compra.<br><br>` +
       `⚪ <b>Veredito (SEM DADOS SUFICIENTES):</b> Consulte os indicadores oficiais do ativo antes de tomar qualquer decisão.` +
-      `<div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Fonte: ${fonteTxt}</div>`;
+      rodapeFonte;
 
     document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
     document.getElementById("modal-body").innerHTML = `
@@ -496,7 +497,7 @@ function renderizarModalRaioXCritico(item) {
     diagnostico += `🟡 <b>Veredito (${item.status || "AGUARDAR"}):</b> Margem insuficiente para compra segura agora.`;
   }
 
-  diagnostico += `<div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Fonte: ${fonteTxt}</div>`;
+  diagnostico += rodapeFonte;
 
   document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
   document.getElementById("modal-body").innerHTML = `
