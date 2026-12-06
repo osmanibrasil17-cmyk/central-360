@@ -420,34 +420,58 @@ function simularFuturo() {
 
 function renderizarModalRaioXCritico(item) {
   const tipo = item.modo === "FII" ? "FII" : "ACAO";
-  const margemPct = Math.abs(item.margem * 100).toFixed(1).replace(".", ",");
-  const dyPct = (item.dy * 100).toFixed(1).replace(".", ",");
-  const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
   const statusUpper = String(item.status || "").toUpperCase();
+  const semDados = Boolean(item.dadosIncompletos) || statusUpper.includes("SEM DADOS SUFICIENTES");
 
-  let diagnostico = "";
-  if (item.margem >= 0) {
-    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> frente ao preço justo/referência de <b>${fmtBRL(item.precoJusto)}</b> (margem de <b>${item.margem >= 0 ? "+" : "-"}${margemPct}%</b>).<br><br>`;
-  } else {
-    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> está <b>${margemPct}% acima</b> do preço justo/referência de <b>${fmtBRL(item.precoJusto)}</b> — atenção ao risco de pagar caro no topo.<br><br>`;
+  const dyPct = (Number(item.dy || 0) * 100).toFixed(1).replace(".", ",");
+  const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
+  const labelRef = tipo === "FII"
+    ? "VPA (Preço Justo)"
+    : (item.perfil === "PERFIL_B" ? "Preço Justo (LPA × 15)" : "Preço Justo");
+
+  if (semDados) {
+    const valRefIndisp = "Indisponível";
+    const diagnosticoSemDados =
+      `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> obtida para <b>${item.ticker}</b>, mas não há LPA, VPA ou DY válidos (> 0) retornados pela fonte gratuita nesta consulta.<br><br>` +
+      `⚠️ <b>Dados fundamentalistas indisponíveis na fonte gratuita para este ticker:</b> não assumimos Preço Justo igual à cotação para evitar falso sinal de margem zero ou compra.<br><br>` +
+      `⚪ <b>Veredito (SEM DADOS SUFICIENTES):</b> Consulte os indicadores oficiais do ativo antes de tomar qualquer decisão.`;
+
+    document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
+    document.getElementById("modal-body").innerHTML = `
+      <div class="modal-grid">
+        <div class="modal-stat"><div class="modal-stat-lbl">Cotação Atual</div><div class="modal-stat-val">${fmtBRL(item.cotacao)}</div></div>
+        <div class="modal-stat"><div class="modal-stat-lbl">${labelRef}</div><div class="modal-stat-val" style="color:var(--text-muted)">${valRefIndisp}</div></div>
+        <div class="modal-stat"><div class="modal-stat-lbl">P/VP</div><div class="modal-stat-val" style="color:var(--text-muted)">N/D</div></div>
+        <div class="modal-stat"><div class="modal-stat-lbl">Dividend Yield (12M)</div><div class="modal-stat-val" style="color:var(--text-muted)">N/D</div></div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.65;color:var(--text);">
+        ${diagnosticoSemDados}
+      </div>
+    `;
+    document.getElementById("modal-overlay").classList.add("open");
+    return;
   }
 
-  let labelRef = "";
-  let valRef = "";
+  const margemNum = Number(item.margem || 0);
+  const margemAbs = Math.abs(margemNum * 100).toFixed(1).replace(".", ",");
+  const valRef = item.precoJusto != null && Number(item.precoJusto) > 0 ? fmtBRL(item.precoJusto) : "—";
+
+  let diagnostico = "";
+  if (margemNum >= 0) {
+    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> frente ao preço justo/referência de <b>${valRef}</b> (margem de <b>+${margemAbs}%</b>).<br><br>`;
+  } else {
+    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> está <b>${margemAbs}% acima</b> do preço justo/referência de <b>${valRef}</b> — atenção ao risco de pagar caro no topo.<br><br>`;
+  }
 
   if (tipo === "ACAO") {
-    labelRef = item.perfil === "PERFIL_B" ? "Preço Justo (LPA × 15)" : "Preço Justo";
-    valRef = fmtBRL(item.precoJusto);
     if (item.perfil === "PERFIL_C") {
       diagnostico += `⚠️ <b>Alerta de Ciclicidade (Perfil C):</b> Em commodities, lucro ou dividendo alto em pico de ciclo pode não se repetir. Exige margem de segurança ≥ 22% antes de comprar.<br>`;
     } else if (item.perfil === "PERFIL_B") {
       diagnostico += `📌 <b>Perfil B (Asset-Light / Serviços):</b> Calculado por múltiplo de lucro (LPA × 15), ignorando P/VP alto quando o retorno sobre o capital é consistente.<br>`;
     } else {
-      diagnostico += `📌 <b>Perfil A (Perene / Bancos / Utilities):</b> Avaliado com critério conservador de dividendos/lucro e P/VP.<br>`;
+      diagnostico += `📌 <b>Perfil A (Perene / Bancos / Utilities):</b> Avaliado pela média entre Bazin (DPA ÷ 0,06) e Graham (ou Bazin puro quando ROE > 20%), exigindo margem ≥ 12%.<br>`;
     }
   } else {
-    labelRef = "VPA (Preço Justo)";
-    valRef = fmtBRL(item.vpa || item.precoJusto);
     if (item.tipo === "PAPEL") {
       diagnostico += `⚠️ <b>Fundo de Papel (P/VP ${pvp} • DY ${dyPct}%):</b> DY muito elevado ou P/VP esticado pode esconder risco de crédito/inadimplência ou <i>dividend trap</i>.<br>`;
     } else {
