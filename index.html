@@ -353,6 +353,28 @@
     <!-- 5. VALUATION -->
     <section id="sec-valuation" class="section">
       <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Lupa: Analisar Qualquer Ativo (Sem Salvar na Carteira)</span></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ticker</label>
+            <input id="lupa-ticker" placeholder="Ex: TAEE11, PETR4, HGLG11" style="text-transform:uppercase;">
+          </div>
+          <div class="form-group">
+            <label>Perfil / Tipo</label>
+            <select id="lupa-perfil">
+              <option value="AUTO">Auto (Detectar)</option>
+              <option value="PERFIL_A">Perfil A (Perene / Banco / Utility)</option>
+              <option value="PERFIL_B">Perfil B (Asset-Light / Lucro * 15)</option>
+              <option value="PERFIL_C">Perfil C (Commodity Cíclica)</option>
+              <option value="PAPEL">FII Papel</option>
+              <option value="TIJOLO">FII Tijolo / Híbrido</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="executarLupaAtivo()">🔍 Analisar Ativo</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
         <div class="card-header">
           <div>
             <span class="card-title">Valuation — Ações (Toque para análise detalhada)</span>
@@ -360,11 +382,11 @@
           </div>
           <button class="btn btn-primary" onclick="atualizarBrapiWeb()">⚡ Atualizar Brapi</button>
         </div>
-        <div class="table-wrap"><table id="tbl-val-acoes"><thead><tr><th>Ticker</th><th>Cotação</th><th>Preço Justo</th><th>Margem</th><th>P/VP</th><th>DY</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+        <div class="table-wrap"><table id="tbl-val-acoes"><thead><tr><th>Ticker</th><th>Perfil</th><th>Cotação</th><th>Preço Justo</th><th>Margem</th><th>P/VP</th><th>DY</th><th>Status</th></tr></thead><tbody></tbody></table></div>
       </div>
       <div class="card">
-        <div class="card-header"><span class="card-title">Valuation — FIIs (Toque para análise detalhada)</span></div>
-        <div class="table-wrap"><table id="tbl-val-fiis"><thead><tr><th>Ticker</th><th>Tipo</th><th>Cotação</th><th>Preço Justo</th><th>Margem</th><th>P/VP</th><th>DY</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+        <div class="card-header"><span class="card-title">Valuation — FIIs (Preço Justo = VPA • Toque para análise)</span></div>
+        <div class="table-wrap"><table id="tbl-val-fiis"><thead><tr><th>Ticker</th><th>Tipo</th><th>Cotação</th><th>VPA (Preço Justo)</th><th>Margem</th><th>P/VP</th><th>DY</th><th>Status</th></tr></thead><tbody></tbody></table></div>
       </div>
     </section>
 
