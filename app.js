@@ -425,7 +425,8 @@ function renderizarModalRaioXCritico(item) {
   const fonteTxt = item.fonte || (item.avulso ? "Brapi / Bolsai" : "Planilha");
   const rodapeFonte = `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">Fonte dos fundamentos: <b>${fonteTxt}</b></div>`;
 
-  const dyPct = (Number(item.dy || 0) * 100).toFixed(1).replace(".", ",");
+  const temDyValido = Number(item.dy || 0) > 0;
+  const dyPct = temDyValido ? (Number(item.dy) * 100).toFixed(1).replace(".", ",") + "%" : "N/D";
   const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
   const labelRef = tipo === "FII"
     ? "VPA (Preço Justo)"
@@ -476,14 +477,14 @@ function renderizarModalRaioXCritico(item) {
     }
   } else {
     if (item.tipo === "PAPEL") {
-      diagnostico += `⚠️ <b>Fundo de Papel (P/VP ${pvp} • DY ${dyPct}%):</b> DY muito elevado ou P/VP esticado pode esconder risco de crédito/inadimplência ou <i>dividend trap</i>.<br>`;
+      diagnostico += `⚠️ <b>Fundo de Papel (P/VP ${pvp} • DY ${dyPct}):</b> DY muito elevado ou P/VP esticado pode esconder risco de crédito/inadimplência ou <i>dividend trap</i>.<br>`;
     } else {
-      diagnostico += `🏢 <b>Fundo de Tijolo/Híbrido (P/VP ${pvp} • DY ${dyPct}%):</b> Compare o preço atual com o VPA (${valRef}) e cheque se o DY não está inflado por eventos pontuais.<br>`;
+      diagnostico += `🏢 <b>Fundo de Tijolo/Híbrido (P/VP ${pvp} • DY ${dyPct}):</b> Compare o preço atual com o VPA (${valRef}) e cheque se o DY não está inflado por eventos pontuais.<br>`;
     }
   }
 
   if (Number(item.dy || 0) > 0.15) {
-    diagnostico += `🚨 <b>Possível Dividend Trap:</b> DY de <b>${dyPct}%</b> está muito elevado — verifique se há venda de ativos, pagamento extraordinário ou queda forte no preço da cota/ação.<br>`;
+    diagnostico += `🚨 <b>Possível Dividend Trap:</b> DY de <b>${dyPct}</b> está muito elevado — verifique se há venda de ativos, pagamento extraordinário ou queda forte no preço da cota/ação.<br>`;
   }
 
   diagnostico += "<br>";
@@ -505,7 +506,7 @@ function renderizarModalRaioXCritico(item) {
       <div class="modal-stat"><div class="modal-stat-lbl">Cotação Atual</div><div class="modal-stat-val">${fmtBRL(item.cotacao)}</div></div>
       <div class="modal-stat"><div class="modal-stat-lbl">${labelRef}</div><div class="modal-stat-val" style="color:var(--primary)">${valRef}</div></div>
       <div class="modal-stat"><div class="modal-stat-lbl">P/VP</div><div class="modal-stat-val">${pvp}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">Dividend Yield (12M)</div><div class="modal-stat-val" style="color:var(--green)">${dyPct}%</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Dividend Yield (12M)</div><div class="modal-stat-val" style="color:${temDyValido ? 'var(--green)' : 'var(--text-muted)'}">${dyPct}</div></div>
     </div>
     <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.65;color:var(--text);">
       ${diagnostico}
