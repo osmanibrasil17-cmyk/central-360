@@ -191,7 +191,7 @@ function renderAll() {
     document.getElementById("bench-ibov").textContent = fmtPct(DATA.benchmarks.ibov);
   }
   if (document.getElementById("lbl-ultima-brapi")) {
-    document.getElementById("lbl-ultima-brapi").textContent = "Última atualização Brapi: " + (DATA.ultimaBrapi || "—");
+    document.getElementById("lbl-ultima-brapi").textContent = "Última atualização Brapi/Bolsai: " + (DATA.ultimaBrapi || "—");
   }
 
   document.querySelector("#tbl-termometro tbody").innerHTML = (termometro || []).map(t => {
@@ -422,6 +422,7 @@ function renderizarModalRaioXCritico(item) {
   const tipo = item.modo === "FII" ? "FII" : "ACAO";
   const statusUpper = String(item.status || "").toUpperCase();
   const semDados = Boolean(item.dadosIncompletos) || statusUpper.includes("SEM DADOS SUFICIENTES");
+  const fonteTxt = item.fonte || (item.avulso ? "Brapi / Bolsai" : "Planilha");
 
   const dyPct = (Number(item.dy || 0) * 100).toFixed(1).replace(".", ",");
   const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
@@ -434,7 +435,8 @@ function renderizarModalRaioXCritico(item) {
     const diagnosticoSemDados =
       `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> obtida para <b>${item.ticker}</b>, mas não há LPA, VPA ou DY válidos (> 0) retornados pela fonte gratuita nesta consulta.<br><br>` +
       `⚠️ <b>Dados fundamentalistas indisponíveis na fonte gratuita para este ticker:</b> não assumimos Preço Justo igual à cotação para evitar falso sinal de margem zero ou compra.<br><br>` +
-      `⚪ <b>Veredito (SEM DADOS SUFICIENTES):</b> Consulte os indicadores oficiais do ativo antes de tomar qualquer decisão.`;
+      `⚪ <b>Veredito (SEM DADOS SUFICIENTES):</b> Consulte os indicadores oficiais do ativo antes de tomar qualquer decisão.` +
+      `<div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Fonte: ${fonteTxt}</div>`;
 
     document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
     document.getElementById("modal-body").innerHTML = `
@@ -493,6 +495,8 @@ function renderizarModalRaioXCritico(item) {
   } else {
     diagnostico += `🟡 <b>Veredito (${item.status || "AGUARDAR"}):</b> Margem insuficiente para compra segura agora.`;
   }
+
+  diagnostico += `<div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Fonte: ${fonteTxt}</div>`;
 
   document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
   document.getElementById("modal-body").innerHTML = `
@@ -688,11 +692,11 @@ async function atualizarBrapiWeb() {
   if (isSubmitting) return;
   isSubmitting = true;
   try {
-    showToast("Atualizando Brapi (pode levar alguns segundos)...");
+    showToast("Atualizando Brapi/Bolsai (pode levar alguns segundos)...");
     const res = await apiPost({ action: "brapi" });
     DATA = res.data;
     renderAll();
-    showToast("Brapi atualizada!");
+    showToast("Dados fundamentalistas atualizados!");
   } catch (err) {
     showToast("Erro: " + err.message);
   } finally {
