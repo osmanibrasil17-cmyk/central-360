@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Central 360° — Osmani</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3b82f6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Central 360°">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cpath d='M25 65 L42 48 L56 58 L75 35' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='44' fill='url(%23g)'/%3E%3Cpath d='M44 126 L78 92 L106 112 L148 64' stroke='white' stroke-width='14' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --border: #1f2937;
+      --text: #f9fafb;
+      --text-muted: #9ca3af;
+      --primary: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    [data-theme="light"] {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --text-muted: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 235px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+    .nav-item {
+      width: 100%; text-align: left; background: transparent; border: none;
+      color: var(--text-muted); padding: 10px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.15s;
+    }
+    .nav-item:hover { background: rgba(59,130,246,0.1); color: var(--text); }
+    .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+
+    .main { margin-left: 235px; flex: 1; padding: 24px; max-width: 1400px; width: 100%; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 22px;
+    }
+    .page-title { font-size: 22px; font-weight: 700; }
+    .page-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 600; }
+    .kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 22px; font-weight: 700; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    .chart-box { height: 260px; position: relative; }
+
+    .form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 135px; }
+    .form-group label { font-size: 12px; color: var(--text-muted); }
+    .form-group input, .form-group select, .month-select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
+    .clickable-row { cursor: pointer; }
+    .clickable-row:hover { background: rgba(59,130,246,0.08); }
+    .subtle-col { color: var(--text-muted); }
+
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .badge-green { background: rgba(16,185,129,0.16); color: #34d399; }
+    .badge-amber { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .badge-red { background: rgba(239,68,68,0.16); color: #f87171; }
+    .badge-blue { background: rgba(59,130,246,0.16); color: #60a5fa; }
+
+    .month-controls { display: flex; gap: 8px; align-items: center; }
+    .month-total-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; margin-bottom: 12px;
+    }
+    .month-total-lbl { font-size: 12px; color: var(--text-muted); }
+    .month-total-val { font-size: 16px; font-weight: 700; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; padding: 20px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-close { background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
+    .modal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .modal-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .modal-stat-lbl { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .modal-stat-val { font-size: 16px; font-weight: 700; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--surface);
+      border: 1px solid var(--primary); color: var(--text); padding: 12px 16px;
+      border-radius: 12px; font-size: 13px; display: none; z-index: 100;
+    }
+
+    body.privacy-on .sensitive-val { filter: blur(7px); user-select: none; }
+    body.privacy-on .sensitive-chart { filter: blur(8px); }
+
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      body { flex-direction: column; }
+      .sidebar {
+        position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: auto;
+        flex-direction: row; overflow-x: auto; padding: 8px; border-right: none;
+        border-top: 1px solid var(--border); gap: 4px;
+      }
+      .brand { display: none; }
+      .nav-item { width: auto; white-space: nowrap; padding: 8px 10px; font-size: 12px; }
+      .main { margin-left: 0; padding: 16px 14px 84px; }
+      .modal-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+          <polyline points="16 7 22 7 22 13"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Central 360°</div>
+        <div class="brand-sub">Osmani • PWA</div>
+      </div>
+    </div>
+    <button class="nav-item active" onclick="nav('visao', this)">📊 Visão Geral</button>
+    <button class="nav-item" onclick="nav('investimentos', this)">💼 Investimentos</button>
+    <button class="nav-item" onclick="nav('despesas', this)">💸 Despesas</button>
+    <button class="nav-item" onclick="nav('proventos', this)">💰 Renda Passiva</button>
+    <button class="nav-item" onclick="nav('valuation', this)">🎯 Valuation</button>
+    <button class="nav-item" onclick="nav('aporte', this)">🧪 Testar Aporte</button>
+    <button class="nav-item" onclick="nav('simulador', this)">🏦 Simulador RF</button>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="header-title">Visão Geral</div>
+        <div class="page-sub">PWA • Conectado ao Google Sheets &amp; Apps Script</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" id="btn-privacy" onclick="togglePrivacy()">👁️ Ocultar</button>
+        <button class="btn" onclick="toggleTheme()">🌓 Tema</button>
+        <button class="btn" onclick="enviarTelegramWeb()">✈️ Telegram</button>
+        <button class="btn btn-primary" onclick="carregarDados()">🔄 Atualizar</button>
+      </div>
+    </div>
+
+    <!-- 1. VISÃO GERAL -->
+    <section id="sec-visao" class="section active">
+      <div class="grid-4">
+        <div class="card"><div class="kpi-label">Patrimônio Atual</div><div class="kpi-value sensitive-val" id="kpi-patrimonio">—</div><div class="kpi-sub sensitive-val" id="kpi-investido">Investido: —</div></div>
+        <div class="card"><div class="kpi-label">Variação no Mês</div><div class="kpi-value sensitive-val" id="kpi-resultado">—</div><div class="kpi-sub" id="kpi-resultado-pct">Vs mês anterior: —</div></div>
+        <div class="card"><div class="kpi-label">Proventos (Mês)</div><div class="kpi-value sensitive-val" id="kpi-proventos">—</div><div class="kpi-sub">Colhidos + Bolsa</div></div>
+        <div class="card"><div class="kpi-label">Gastos do Mês</div><div class="kpi-value sensitive-val" id="kpi-gastos">—</div><div class="kpi-sub sensitive-val" id="kpi-saldo-mes">Saldo livre: —</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <span class="card-title">🏆 Duelo de Benchmarks</span>
+          <span class="badge badge-blue" id="bench-mes">Ref: —</span>
+        </div>
+        <div class="modal-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom:0;">
+          <div class="modal-stat"><div class="modal-stat-lbl">Sua Carteira</div><div class="modal-stat-val" id="bench-carteira" style="color:var(--primary)">—</div></div>
+          <div class="modal-stat"><div class="modal-stat-lbl">CDI</div><div class="modal-stat-val" id="bench-cdi">—</div></div>
+          <div class="modal-stat"><div class="modal-stat-lbl">IFIX</div><div class="modal-stat-val" id="bench-ifix">—</div></div>
+          <div class="modal-stat"><div class="modal-stat-lbl">IBOVESPA</div><div class="modal-stat-val" id="bench-ibov">—</div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><span class="card-title">Evolução Patrimonial</span></div><div class="chart-box sensitive-chart"><canvas id="chartEvolucao"></canvas></div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Alocação por Classe</span></div><div class="chart-box"><canvas id="chartAlocacao"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Termômetro de Mercado</span></div>
+        <div class="table-wrap"><table id="tbl-termometro"><thead><tr><th>Indicador</th><th>Valor</th><th>Variação</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 2. INVESTIMENTOS -->
+    <section id="sec-investimentos" class="section">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Lançar Ordem (Compra / Venda — Aceita data passada)</span></div>
+        <div class="form-row">
+          <div class="form-group"><label>Data</label><input id="ord-data" type="date"></div>
+          <div class="form-group"><label>Operação</label><select id="ord-tipo"><option value="COMPRA">COMPRA</option><option value="VENDA">VENDA</option></select></div>
+          <div class="form-group"><label>Ticker</label><input id="ord-ticker" placeholder="Ex: MXRF11"></div>
+          <div class="form-group"><label>Quantidade</label><input id="ord-qtde" type="number" placeholder="10"></div>
+          <div class="form-group"><label>Preço Unit. (R$)</label><input id="ord-preco" type="number" step="0.01" placeholder="9.85"></div>
+          <button class="btn btn-primary" onclick="enviarOrdem()">Registrar Ordem</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Renda Variável &amp; Cetipados (Toque no ativo para detalhes)</span></div>
+        <div class="table-wrap"><table id="tbl-rv"><thead><tr><th>Ticker</th><th>Classe</th><th>Qtde</th><th>PM</th><th>Cotação</th><th>Atual</th><th>P/VP</th><th>Retorno</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Renda Fixa &amp; Cripto</span></div>
+        <div class="table-wrap"><table id="tbl-rf"><thead><tr><th>Instituição</th><th>Produto</th><th>Taxa</th><th>Investido</th><th>Atual</th><th>Lucro</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 3. DESPESAS -->
+    <section id="sec-despesas" class="section">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Registrar Gasto Rápido (Aceita data passada)</span></div>
+        <div class="form-row">
+          <div class="form-group"><label>Data</label><input id="gasto-data" type="date"></div>
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="gasto-cat">
+              <option value="comida">Comida / Mercado</option>
+              <option value="fora">Comida Fora</option>
+              <option value="transporte">Transporte / Moto</option>
+              <option value="outros">Outros</option>
+              <option value="aluguel">Aluguel</option>
+              <option value="energia">Energia</option>
+              <option value="agua">Água</option>
+              <option value="internet">Internet</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Valor (R$)</label><input id="gasto-val" type="number" step="0.01" placeholder="0.00"></div>
+          <div class="form-group"><label>Descrição</label><input id="gasto-desc" placeholder="Ex: Espetinho"></div>
+          <button class="btn btn-primary" onclick="enviarGasto()">Registrar Gasto</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><span class="card-title" id="titulo-graf-gastos">Gastos do Mês por Categoria</span></div><div class="chart-box"><canvas id="chartGastos"></canvas></div></div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Gastos por Categoria</span>
+            <div class="month-controls">
+              <select id="filtro-mes-desp" class="month-select" onchange="renderDespesasMes()"></select>
+              <button class="btn btn-sm" onclick="voltarMesAtual('desp')">📅 Mês Atual</button>
+            </div>
+          </div>
+          <div class="month-total-banner">
+            <span class="month-total-lbl" id="lbl-total-desp-mes">Total Gasto no Mês</span>
+            <span class="month-total-val sensitive-val" id="val-total-desp-mes">R$ 0,00</span>
+          </div>
+          <div class="table-wrap"><table id="tbl-cats"><thead><tr><th>Categoria</th><th>Gasto no Mês</th><th class="subtle-col">Média 12M</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. RENDA PASSIVA -->
+    <section id="sec-proventos" class="section">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Registrar Provento (Aceita data passada)</span></div>
+        <div class="form-row">
+          <div class="form-group"><label>Data</label><input id="prov-data" type="date"></div>
+          <div class="form-group"><label>Ticker / Origem</label><input id="prov-ticker" placeholder="Ex: MXRF11"></div>
+          <div class="form-group"><label>Valor Líquido (R$)</label><input id="prov-val" type="number" step="0.01" placeholder="0.00"></div>
+          <button class="btn btn-primary" onclick="enviarProvento()">Registrar Provento</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><span class="card-title">Evolução Mensal de Proventos</span></div><div class="chart-box sensitive-chart"><canvas id="chartProventos"></canvas></div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Radar de Pagamentos</span></div><div class="table-wrap"><table id="tbl-radar-prov"><thead><tr><th>Ativo</th><th>Data</th><th>Valor</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+      </div>
+      <div class="card" style="margin-top:20px;">
+        <div class="card-header">
+          <span class="card-title">Proventos por Ativo (Toque para histórico)</span>
+          <div class="month-controls">
+            <select id="filtro-mes-prov" class="month-select" onchange="renderProventosMes()"></select>
+            <button class="btn btn-sm" onclick="voltarMesAtual('prov')">📅 Mês Atual</button>
+          </div>
+        </div>
+        <div class="month-total-banner">
+          <span class="month-total-lbl" id="lbl-total-prov-mes">Total Recebido</span>
+          <span class="month-total-val sensitive-val" style="color:var(--green)" id="val-total-prov-mes">R$ 0,00</span>
+        </div>
+        <div class="table-wrap"><table id="tbl-prov-ativos"><thead><tr><th>Ativo</th><th>Classe</th><th>Cotas</th><th>Últ. Pgto</th><th>Por Cota</th><th>Total Recebido</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 5. VALUATION -->
+    <section id="sec-valuation" class="section">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Valuation — Ações (Toque para análise detalhada)</span>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="lbl-ultima-brapi">Última atualização Brapi: —</div>
+          </div>
+          <button class="btn btn-primary" onclick="atualizarBrapiWeb()">⚡ Atualizar Brapi</button>
+        </div>
+        <div class="table-wrap"><table id="tbl-val-acoes"><thead><tr><th>Ticker</th><th>Cotação</th><th>Preço Justo</th><th>Margem</th><th>P/VP</th><th>DY</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Valuation — FIIs (Toque para análise detalhada)</span></div>
+        <div class="table-wrap"><table id="tbl-val-fiis"><thead><tr><th>Ticker</th><th>Tipo</th><th>Cotação</th><th>Preço Justo</th><th>Margem</th><th>P/VP</th><th>DY</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 6. TESTAR APORTE -->
+    <section id="sec-aporte" class="section">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Simulador de Aporte na Carteira (Apenas Simulação)</span></div>
+        <div class="form-row" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label>Valor para Simular (R$)</label>
+            <input id="ap-valor" type="number" value="3000" step="50" oninput="simularAporteCarteira()">
+          </div>
+          <div class="form-group">
+            <label>Objetivo / Estratégia</label>
+            <select id="ap-estrategia" onchange="simularAporteCarteira()">
+              <option value="BARATOS">🎯 Priorizar Baratos (Maior Margem no Valuation)</option>
+              <option value="PROVENTOS">💰 Priorizar Proventos (Maior Dividend Yield)</option>
+              <option value="VALORIZACAO">📈 Priorizar Valorização (Potencial de Alta)</option>
+              <option value="REBALANCEAR">⚖️ Equilibrar Carteira (Menores Posições)</option>
+              <option value="PROPORCIONAL">📊 Proporcional ao Peso Atual</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="simularAporteCarteira()">Simular Aporte</button>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:var(--text);">
+          <input id="ap-filtro-seguro" type="checkbox" checked onchange="simularAporteCarteira()" style="width:16px;height:16px;accent-color:var(--primary);">
+          <span>🛡️ <b>Trava de Segurança:</b> Não sugerir ativos caros ou em alerta (Recomendado)</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Sugestão Simulada por Ativo</span>
+          <span class="badge badge-green" id="ap-resumo-sobra">Sobra estimada: R$ 0,00</span>
+        </div>
+        <div class="table-wrap">
+          <table id="tbl-aporte">
+            <thead>
+              <tr><th>Ativo</th><th>Classe</th><th>Cotação</th><th>Status / DY</th><th>Alvo (R$)</th><th>Cotas a Comprar</th><th>Total Gasto</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SIMULADOR RENDA FIXA -->
+    <section id="sec-simulador" class="section">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Simulador de Renda Fixa &amp; Juros Compostos (Taxas Banco Central)</span>
+          <span class="badge badge-blue" id="sim-taxas-bc">Selic: — | CDI: — | IPCA: —</span>
+        </div>
+        <div class="form-row" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label>Produto</label>
+            <select id="sim-produto" onchange="atualizarRegrasSimulador()">
+              <option value="CDB">CDB (% do CDI)</option>
+              <option value="LCI">LCI / LCA (% do CDI — Isento IR)</option>
+              <option value="SELIC">Tesouro Selic (100% Selic)</option>
+              <option value="IPCA">Tesouro IPCA+ (IPCA + Taxa)</option>
+              <option value="CUSTOM">Personalizado (Taxa Anual %)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label id="lbl-sim-taxa">Rentabilidade (% do CDI)</label>
+            <input id="sim-taxa" type="number" value="100" step="0.5" oninput="simularFuturo()">
+          </div>
+          <div class="form-group">
+            <label>Prazo (Meses)</label>
+            <input id="sim-meses" type="number" value="12" min="1" oninput="atualizarRegrasSimulador()">
+          </div>
+          <div class="form-group">
+            <label>Imposto de Renda (IR)</label>
+            <input id="sim-ir-display" type="text" value="20,0% (Regressivo)" readonly style="opacity:0.75;cursor:not-allowed;">
+          </div>
+        </div>
+        <div class="form-row" style="margin-bottom:20px;">
+          <div class="form-group"><label>Valor Inicial (R$)</label><input id="sim-inicial" type="number" value="10000" oninput="simularFuturo()"></div>
+          <div class="form-group"><label>Aporte Mensal (R$)</label><input id="sim-aporte" type="number" value="2000" oninput="simularFuturo()"></div>
+          <button class="btn btn-primary" onclick="simularFuturo()">Calcular Simulação</button>
+        </div>
+        <div id="sim-resultado" class="modal-grid" style="margin-bottom:0;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this) fecharModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-title">Detalhes</div>
+        <button class="modal-close" onclick="fecharModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
