@@ -4,6 +4,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxmO-KEG0cSfYWi7BpWao0o
 let DATA = null;
 let charts = {};
 let isSubmitting = false;
+let MES_COBERTURA = "dez";
 const countUpFrames = new WeakMap();
 
 const fmtBRL = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -218,6 +219,40 @@ function voltarMesAtual(tipo) {
   }
 }
 
+function alternarMesCobertura(mes) {
+  MES_COBERTURA = mes;
+  document.getElementById("btn-cob-dez")?.classList.toggle("active", mes === "dez");
+  document.getElementById("btn-cob-nov")?.classList.toggle("active", mes === "nov");
+  renderCoberturaGastos();
+}
+
+function renderCoberturaGastos() {
+  if (!DATA) return;
+  const { kpis, despesas } = DATA;
+  const provAtual = kpis.proventosMesAtual ?? kpis.proventosMesCard;
+  const histNov = (despesas.historico || []).find(h => h.mes === "nov./26");
+  const gastoNov = histNov ? histNov.gastos : 1914.00;
+  const provNov = kpis.proventosMesAnterior || 2140.63;
+
+  const ehDez = MES_COBERTURA === "dez";
+  const prov = ehDez ? provAtual : provNov;
+  const gasto = ehDez ? (despesas.gastoMes || 0) : gastoNov;
+  const label = ehDez ? "Dez./26" : "Nov./26";
+  const pct = gasto > 0 ? (prov / gasto) * 100 : 0;
+
+  const txtEl = document.getElementById("cob-txt");
+  const badgeEl = document.getElementById("cob-badge");
+  const barEl = document.getElementById("cob-bar");
+  if (!txtEl || !badgeEl || !barEl) return;
+
+  txtEl.innerHTML = `${label}: <b>${fmtBRL(prov)}</b> recebidos ÷ <b>${fmtBRL(gasto)}</b> gastos (<b>${pct.toFixed(1).replace(".", ",")}% coberto</b>)`;
+  badgeEl.textContent = pct >= 90 ? `✅ ${pct.toFixed(1).replace(".", ",")}% Coberto` : `${pct.toFixed(1).replace(".", ",")}%`;
+  badgeEl.className = `badge ${pct >= 90 ? "badge-green" : (pct >= 50 ? "badge-amber" : "badge-red")}`;
+
+  barEl.style.width = `${Math.min(100, pct).toFixed(1)}%`;
+  barEl.className = `prog-fill ${pct >= 90 ? "neon" : (pct >= 50 ? "mid" : "low")}`;
+}
+
 function renderDespesasMes() {
   if (!DATA || !DATA.despesas) return;
   const mesSel = document.getElementById("filtro-mes-desp")?.value || getMesAtualStr();
@@ -267,6 +302,9 @@ function renderDespesasMes() {
 function renderProventosMes() {
   if (!DATA) return;
   const mesSel = document.getElementById("filtro-mes-prov")?.value || "TODOS";
+  const cotMap = {};
+  (DATA.ativosRV || []).forEach(a => { cotMap[a.ticker] = Number(a.cotacao || 0); });
+
   let totalGeral = 0;
   const lista = (DATA.proventosPorAtivo || []).map(p => {
     const itens = mesSel === "TODOS" ? (p.historico || []) : (p.historico || []).filter(h => h.mesRef === mesSel);
@@ -274,15 +312,50 @@ function renderProventosMes() {
     const total = itens.reduce((acc, x) => acc + x.valor, 0);
     totalGeral += total;
     const ult = itens[0];
-    return { ticker: p.ticker, classe: p.classe, qtde: ult.qtde, ultValor: ult.valor, porCota: ult.porCota, total };
+
+    // DY Mês (%): (Provento por Cota ÷ Cotação Atual do Ativo) * 100
+    const cotAtual = cotMap[p.ticker] || 0;
+    const provPorCota = ult.porCota > 0 ? ult.porCota : (ult.qtde > 0 ? ult.valor / ult.qtde : 0);
+    const dyMesPct = (cotAtual > 0 && provPorCota > 0) ? (provPorCota / cotAtual) * 100 : 0;
+
+    // Vs. Mês Ant.: compara provento por cota do item selecionado com o anterior desse ativo
+    const todosHist = p.historico || [];
+    const idxNoTodos = todosHist.findIndex(x => x.data === ult.data && x.mesRef === ult.mesRef && x.valor === ult.valor);
+    const antItem = idxNoTodos >= 0 && idxNoTodos + 1 < todosHist.length ? todosHist[idxNoTodos + 1] : null;
+    const antPorCota = antItem ? (antItem.porCota > 0 ? antItem.porCota : (antItem.qtde > 0 ? antItem.valor / antItem.qtde : 0)) : 0;
+
+    let vsAntHtml = `<span class="badge badge-blue">• =</span>`;
+    if (antItem && antPorCota > 0 && provPorCota > 0) {
+      const diffPct = ((provPorCota - antPorCota) / antPorCota) * 100;
+      if (diffPct > 0.05) {
+        vsAntHtml = `<span class="badge badge-green">▲ +${diffPct.toFixed(1).replace(".", ",")}%</span>`;
+      } else if (diffPct < -0.05) {
+        vsAntHtml = `<span class="badge badge-red">▼ ${diffPct.toFixed(1).replace(".", ",")}%</span>`;
+      }
+    }
+
+    const dyHtml = dyMesPct > 0
+      ? `<span class="badge ${dyMesPct >= 1.0 ? "badge-green" : "badge-blue"}">${dyMesPct.toFixed(2).replace(".", ",")}%</span>`
+      : `<span class="subtle-col">—</span>`;
+
+    return { ticker: p.ticker, classe: p.classe, qtde: ult.qtde, ultValor: ult.valor, porCota: provPorCota, dyHtml, vsAntHtml, total };
   }).filter(Boolean);
 
   document.getElementById("lbl-total-prov-mes").textContent = mesSel === "TODOS" ? "Total Acumulado" : `Total Recebido (${mesSel})`;
   animateCountUp(document.getElementById("val-total-prov-mes"), totalGeral, fmtBRL, 500);
 
   document.querySelector("#tbl-prov-ativos tbody").innerHTML = lista.length
-    ? lista.map(p => `<tr class="clickable-row" onclick="abrirModalProventoAtivo('${p.ticker}')"><td><b>${p.ticker}</b> 🔍</td><td>${badgeClasse(p.classe)}</td><td>${p.qtde || "—"}</td><td class="sensitive-val">${fmtBRL(p.ultValor)}</td><td class="sensitive-val">${p.porCota > 0 ? fmtBRL(p.porCota) : "—"}</td><td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td></tr>`).join("")
-    : `<tr><td colspan="6" style="color:var(--text-muted)">Nenhum provento registrado neste mês.</td></tr>`;
+    ? lista.map(p => `<tr class="clickable-row" onclick="abrirModalProventoAtivo('${p.ticker}')">
+        <td><b>${p.ticker}</b> 🔍</td>
+        <td>${badgeClasse(p.classe)}</td>
+        <td>${p.qtde || "—"}</td>
+        <td class="sensitive-val">${fmtBRL(p.ultValor)}</td>
+        <td class="sensitive-val">${p.porCota > 0 ? fmtBRL(p.porCota) : "—"}</td>
+        <td>${p.dyHtml}</td>
+        <td>${p.vsAntHtml}</td>
+        <td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td>
+      </tr>`).join("")
+    : `<tr><td colspan="8" style="color:var(--text-muted)">Nenhum provento registrado neste mês.</td></tr>`;
 }
 
 function badgeClasse(classe) {
@@ -299,6 +372,8 @@ function renderAll() {
   const { kpis, termometro, alocacao, ativosRV, ativosRF, evolucaoPatrimonio, matrizProv, radarProv, valuationAcoes, valuationFiis, despesas } = DATA;
 
   const provAtual = kpis.proventosMesAtual ?? kpis.proventosMesCard;
+  const previstoMes = kpis.proventosPrevistoMes || 0;
+  const pctRecebido = previstoMes > 0 ? (provAtual / previstoMes) * 100 : 0;
 
   animateCountUp(document.getElementById("kpi-patrimonio"), kpis.patrimonioAtual, fmtBRL);
   document.getElementById("kpi-investido").textContent = "Investido: " + fmtBRL(kpis.totalInvestido);
@@ -306,25 +381,15 @@ function renderAll() {
   document.getElementById("kpi-resultado-pct").textContent = "Vs mês anterior: " + fmtPct(kpis.resultadoPct);
   animateCountUp(document.getElementById("kpi-proventos"), provAtual, fmtBRL);
   if (document.getElementById("kpi-proventos-sub")) {
-    document.getElementById("kpi-proventos-sub").textContent = `Previsto dez.: ${fmtBRL(kpis.proventosPrevistoMes || 1035.32)} | Nov.: ${fmtBRL(kpis.proventosMesAnterior || 2140.63)}`;
+    document.getElementById("kpi-proventos-sub").textContent =
+      `Previsto mês: ${fmtBRL(previstoMes)} (${pctRecebido.toFixed(1).replace(".", ",")}% recebido)`;
   }
   animateCountUp(document.getElementById("kpi-gastos"), despesas.gastoMes, fmtBRL);
   document.getElementById("kpi-saldo-mes").textContent = "Saldo livre: " + fmtBRL(despesas.saldoMes);
 
-  // Cobertura de Gastos pela Renda Passiva
-  const histNov = (despesas.historico || []).find(h => h.mes === "nov./26");
-  const gastoNov = histNov ? histNov.gastos : 1914.00;
-  const provNov = kpis.proventosMesAnterior || 2140.63;
-  const pctNov = gastoNov > 0 ? (provNov / gastoNov) * 100 : 0;
-  const pctDez = despesas.gastoMes > 0 ? (provAtual / despesas.gastoMes) * 100 : 0;
-  if (document.getElementById("cob-nov-txt")) {
-    document.getElementById("cob-nov-txt").innerHTML = `Nov./26 (Fechado): ${fmtBRL(provNov)} ÷ ${fmtBRL(gastoNov)} = <b>${pctNov.toFixed(1).replace(".", ",")}% coberto</b>`;
-    document.getElementById("cob-dez-txt").textContent = `Dez./26 (Parcial): ${fmtBRL(provAtual)} ÷ ${fmtBRL(despesas.gastoMes)} (${pctDez.toFixed(1).replace(".", ",")}%)`;
-    document.getElementById("cob-badge").textContent = pctNov >= 100 ? `✅ ${pctNov.toFixed(1).replace(".", ",")}% Coberto` : `${pctNov.toFixed(1).replace(".", ",")}%`;
-    document.getElementById("cob-bar").style.width = `${Math.min(100, pctNov).toFixed(1)}%`;
-  }
+  renderCoberturaGastos();
 
-  // Meta 1% a.m. em FIIs & Renda
+  // Barra 1: Meta 1% a.m. em FIIs & Renda
   const invFIIs = kpis.valorInvestidoFIIs || 0;
   const provFIIs = kpis.proventosFIIsMesAtual || 0;
   const yocMes = invFIIs > 0 ? (provFIIs / invFIIs) * 100 : 0;
@@ -333,6 +398,19 @@ function renderAll() {
     document.getElementById("yoc-badge").className = `badge ${yocMes >= 1 ? "badge-green" : "badge-blue"}`;
     document.getElementById("yoc-detalhe").textContent = `Proventos FIIs: ${fmtBRL(provFIIs)} ÷ Investido: ${fmtBRL(invFIIs)}`;
     document.getElementById("yoc-bar").style.width = `${Math.min(100, (yocMes / 1.0) * 100).toFixed(1)}%`;
+    document.getElementById("yoc-bar").className = `prog-fill ${yocMes >= 1 ? "neon" : "mid"}`;
+  }
+
+  // Barra 2: Rendimento Total da Carteira no Mês (Patrimônio Completo)
+  const totalInvGeral = kpis.totalInvestido || 0;
+  const yocTotal = totalInvGeral > 0 ? (provAtual / totalInvGeral) * 100 : 0;
+  if (document.getElementById("yoc-total-badge")) {
+    document.getElementById("yoc-total-badge").textContent = `${yocTotal.toFixed(2).replace(".", ",")}% a.m.`;
+    document.getElementById("yoc-total-badge").className = `badge ${yocTotal >= 0.85 ? "badge-green" : "badge-blue"}`;
+    document.getElementById("yoc-total-detalhe").textContent = `Total Recebido no Mês (${fmtBRL(provAtual)}) ÷ Total Investido Geral (${fmtBRL(totalInvGeral)})`;
+    document.getElementById("yoc-total-ref").textContent = `Previsto: ${fmtBRL(previstoMes)} | Meta: 0,85% a.m.`;
+    document.getElementById("yoc-total-bar").style.width = `${Math.min(100, (yocTotal / 0.85) * 100).toFixed(1)}%`;
+    document.getElementById("yoc-total-bar").className = `prog-fill ${yocTotal >= 0.85 ? "neon" : (yocTotal >= 0.45 ? "mid" : "low")}`;
   }
 
   if (DATA.benchmarks) {
@@ -352,12 +430,22 @@ function renderAll() {
       const valFmt = (t.nome.includes("SELIC") || t.nome.includes("IPCA"))
         ? fmtPct(t.valor)
         : (t.nome.includes("PTS") || t.nome.includes("SMLL") ? Number(t.valor).toLocaleString("pt-BR") : fmtBRL(t.valor));
-      let varFmt = "—", clsVar = "";
+      let varHtml = "—", clsVar = "";
       if (typeof t.variacao === "number") {
-        varFmt = (t.variacao > 0 ? "+" : "") + fmtPct(t.variacao);
-        clsVar = t.variacao > 0 ? "up" : (t.variacao < 0 ? "down" : "");
-      } else if (t.variacao) varFmt = String(t.variacao);
-      return `<div class="term-pill"><span class="term-name" title="${t.nome}">${t.nome}</span><span class="term-val">${valFmt}</span><span class="term-var ${clsVar}">${varFmt}</span></div>`;
+        const pctStr = (t.variacao > 0 ? "+" : "") + fmtPct(t.variacao);
+        if (t.variacao > 0) {
+          clsVar = "up";
+          varHtml = `<span class="arrow-up">▲</span> ${pctStr}`;
+        } else if (t.variacao < 0) {
+          clsVar = "down";
+          varHtml = `<span class="arrow-down">▼</span> ${pctStr}`;
+        } else {
+          varHtml = pctStr;
+        }
+      } else if (t.variacao) {
+        varHtml = String(t.variacao);
+      }
+      return `<div class="term-pill"><span class="term-name" title="${t.nome}">${t.nome}</span><span class="term-val">${valFmt}</span><span class="term-var ${clsVar}">${varHtml}</span></div>`;
     }).join("");
   }
 
@@ -369,8 +457,19 @@ function renderAll() {
     `<tr><td><b>${r.instituicao}</b></td><td>${r.produto}</td><td>${r.taxa}</td><td class="sensitive-val">${fmtBRL(r.investido)}</td><td class="sensitive-val"><b>${fmtBRL(r.atual)}</b></td><td class="sensitive-val">${fmtBRL(r.lucro)}</td></tr>`
   ).join("");
 
+  const totalItensRadar = (radarProv || []).length;
+  const pagosRadar = (radarProv || []).filter(p => String(p.status || "").toUpperCase().includes("PAGO")).length;
+  const faltaReceber = (radarProv || [])
+    .filter(p => !String(p.status || "").toUpperCase().includes("PAGO"))
+    .reduce((acc, p) => acc + Number(p.valor || 0), 0);
+  const radarResumoEl = document.getElementById("radar-prov-resumo");
+  if (radarResumoEl) {
+    radarResumoEl.textContent = `${pagosRadar} de ${totalItensRadar} pagos • Faltam ${fmtBRL(faltaReceber)} a receber este mês`;
+    radarResumoEl.className = `badge ${faltaReceber <= 0 ? "badge-green" : "badge-amber"}`;
+  }
+
   document.querySelector("#tbl-radar-prov tbody").innerHTML = (radarProv || []).map(p =>
-    `<tr><td><b>${p.ticker}</b></td><td>${p.data}</td><td class="sensitive-val">${fmtBRL(p.valor)}</td><td><span class="badge badge-blue">${p.status}</span></td></tr>`
+    `<tr><td><b>${p.ticker}</b></td><td>${p.data}</td><td class="sensitive-val">${fmtBRL(p.valor)}</td><td><span class="badge ${String(p.status || "").toUpperCase().includes("PAGO") ? "badge-green" : "badge-blue"}">${p.status}</span></td></tr>`
   ).join("");
 
   const badgeStatus = (s) => {
@@ -466,7 +565,6 @@ function simularAporteCarteira() {
   const pesos = selecionados.map(c => estrategia === "PROVENTOS" ? Math.max(0.02, c.dy) : Math.max(0.05, c.margem + 0.25));
   const somaPesos = pesos.reduce((acc, p) => acc + p, 0);
 
-  // Trava de diversificação: nenhum ativo pode ultrapassar 25% do aporte simulado
   const tetoPorAtivo = aporte * 0.25;
   let alvos = pesos.map(p => aporte * (p / somaPesos));
   let excedente = 0;
