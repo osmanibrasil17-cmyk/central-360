@@ -325,11 +325,29 @@ function renderAll() {
     document.getElementById("lbl-ultima-brapi").textContent = "Última atualização Brapi/Bolsai: " + (DATA.ultimaBrapi || "—");
   }
 
-  document.querySelector("#tbl-termometro tbody").innerHTML = (termometro || []).map(t => {
-    const valFmt = (t.nome.includes("SELIC") || t.nome.includes("IPCA")) ? fmtPct(t.valor) : (t.nome.includes("PTS") || t.nome.includes("SMLL") ? Number(t.valor).toLocaleString("pt-BR") : fmtBRL(t.valor));
-    const varFmt = typeof t.variacao === "number" ? fmtPct(t.variacao) : (t.variacao || "—");
-    return `<tr><td><b>${t.nome}</b></td><td>${valFmt}</td><td>${varFmt}</td></tr>`;
-  }).join("");
+  const gridTerm = document.getElementById("grid-termometro");
+  if (gridTerm) {
+    gridTerm.innerHTML = (termometro || []).map(t => {
+      const valFmt = (t.nome.includes("SELIC") || t.nome.includes("IPCA"))
+        ? fmtPct(t.valor)
+        : (t.nome.includes("PTS") || t.nome.includes("SMLL")
+          ? Number(t.valor).toLocaleString("pt-BR")
+          : fmtBRL(t.valor));
+      let varFmt = "—";
+      let clsVar = "";
+      if (typeof t.variacao === "number") {
+        varFmt = (t.variacao > 0 ? "+" : "") + fmtPct(t.variacao);
+        clsVar = t.variacao > 0 ? "up" : (t.variacao < 0 ? "down" : "");
+      } else if (t.variacao) {
+        varFmt = String(t.variacao);
+      }
+      return `<div class="term-pill">
+        <span class="term-name" title="${t.nome}">${t.nome}</span>
+        <span class="term-val">${valFmt}</span>
+        <span class="term-var ${clsVar}">${varFmt}</span>
+      </div>`;
+    }).join("");
+  }
 
   document.querySelector("#tbl-rv tbody").innerHTML = (ativosRV || []).map(a =>
     `<tr class="clickable-row" onclick="abrirModalAtivo('${a.ticker}')"><td><b>${a.ticker}</b> 🔍</td><td>${a.classe}</td><td>${a.qtde}</td><td class="sensitive-val">${fmtBRL(a.pm)}</td><td class="sensitive-val">${fmtBRL(a.cotacao)}</td><td class="sensitive-val"><b>${fmtBRL(a.atual)}</b></td><td>${a.pvp.toFixed(2)}</td><td class="sensitive-val">${fmtBRL(a.retorno)}</td></tr>`
