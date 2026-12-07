@@ -11,10 +11,10 @@ const MESES_ABREV = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ag
 const fmtBRL = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtPct = (v) => (Number(v || 0) * 100).toFixed(2).replace(".", ",") + "%";
 
-/**
- * Calcula o mês anterior real (ano e mês 1..12) usando new Date(ano, mes - 2, 1).
- * Garante virada de ano automática (ex: jan/27 -> dez/26; fev/27 -> jan/27).
- */
+const CHART_EVENTS = ["mousemove", "mouseout", "click", "touchstart", "touchmove"];
+const CHART_INTERACTION = { mode: "nearest", intersect: true };
+const CHART_TOOLTIP_OPTS = { enabled: true };
+
 function obterMesAnterior(ano, mes) {
   const dt = new Date(Number(ano), Number(mes) - 2, 1);
   const anoAnt = dt.getFullYear();
@@ -46,6 +46,40 @@ function getMesAtualStr() {
 if (typeof Chart !== "undefined" && Chart.defaults) {
   Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   Chart.defaults.animation = { duration: 450, easing: "easeOutQuart" };
+  Chart.defaults.events = CHART_EVENTS;
+  Chart.defaults.interaction = CHART_INTERACTION;
+  if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
+    Chart.defaults.plugins.tooltip.enabled = true;
+  }
+}
+
+function destruirGrafico_(chave) {
+  try {
+    if (charts[chave]) {
+      charts[chave].destroy();
+      delete charts[chave];
+    }
+  } catch (e) {
+    console.error(`Erro ao destruir gráfico ${chave}:`, e);
+  }
+}
+
+function atualizarGraficosVisiveis_(abaId) {
+  requestAnimationFrame(() => {
+    const mapa = abaId === "despesas"
+      ? ["gastos"]
+      : (abaId === "proventos" ? ["prov"] : ["evol", "aloc"]);
+    mapa.forEach((k) => {
+      try {
+        if (charts[k]) {
+          charts[k].resize();
+          charts[k].update();
+        }
+      } catch (e) {
+        console.error(`Erro ao redimensionar gráfico ${k}:`, e);
+      }
+    });
+  });
 }
 
 function temaPorHorario() {
@@ -173,8 +207,15 @@ function nav(id, btn) {
     animateCountUp(document.getElementById("kpi-resultado"), DATA.kpis.resultadoValor, fmtBRL);
     animateCountUp(document.getElementById("kpi-proventos"), DATA.kpis.proventosMesAtual ?? DATA.kpis.proventosMesCard, fmtBRL);
     animateCountUp(document.getElementById("kpi-gastos"), DATA.despesas.gastoMes, fmtBRL);
+    atualizarGraficosVisiveis_("visao");
   }
-  if (id === "despesas" && DATA) renderDespesasMes();
+  if (id === "despesas" && DATA) {
+    renderDespesasMes();
+    atualizarGraficosVisiveis_("despesas");
+  }
+  if (id === "proventos" && DATA) {
+    atualizarGraficosVisiveis_("proventos");
+  }
   if (id === "simulador") atualizarRegrasSimulador();
   if (id === "aporte") simularAporteCarteira();
 }
@@ -438,29 +479,39 @@ function renderDespesasMes() {
   document.getElementById("titulo-graf-gastos").textContent = `Gastos por Categoria (${mesSel})`;
 
   try {
-    if (charts.gastos) charts.gastos.destroy();
-    const catsAtivas = valoresGrafico.filter(c => c.atual > 0);
-    const ctxG = document.getElementById("chartGastos").getContext("2d");
-    charts.gastos = new Chart(ctxG, {
-      type: "doughnut",
-      data: {
-        labels: catsAtivas.map(c => c.nome),
-        datasets: [{
-          data: catsAtivas.map(c => c.atual),
-          backgroundColor: ["#f43f5e", "#f97316", "#22d3ee", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"],
-          borderWidth: 1.5,
-          borderColor: "rgba(15, 23, 42, 0.5)"
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "62%",
-        animation: { duration: 450 },
-        plugins: { legend: { position: "top" } }
-      }
-    });
-  } catch (e) {}
+    destruirGrafico_("gastos");
+    const canvasG = document.getElementById("chartGastos");
+    if (canvasG) {
+      const catsAtivas = valoresGrafico.filter(c => c.atual > 0);
+      const labelsG = catsAtivas.length ? catsAtivas.map(c => c.nome) : ["Sem gastos"];
+      const dataG = catsAtivas.length ? catsAtivas.map(c => c.atual) : [1];
+      charts.gastos = new Chart(canvasG.getContext("2d"), {
+        type: "doughnut",
+        data: {
+          labels: labelsG,
+          datasets: [{
+            data: dataG,
+            backgroundColor: catsAtivas.length
+              ? ["#f43f5e", "#f97316", "#22d3ee", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"]
+              : ["rgba(148, 163, 184, 0.25)"],
+            borderWidth: 1.5,
+            borderColor: "rgba(15, 23, 42, 0.5)"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          animation: { duration: 450 },
+          events: CHART_EVENTS,
+          interaction: CHART_INTERACTION,
+          plugins: { legend: { position: "top" }, tooltip: CHART_TOOLTIP_OPTS }
+        }
+      });
+    }
+  } catch (e) {
+    console.error("Erro ao renderizar chartGastos:", e);
+  }
 }
 
 function renderProventosMes() {
@@ -630,76 +681,103 @@ function renderAll() {
   atualizarRegrasSimulador();
   simularAporteCarteira();
   initVanillaTilt();
+
+  const secAtiva = document.querySelector(".section.active");
+  if (secAtiva) atualizarGraficosVisiveis_(secAtiva.id.replace("sec-", ""));
 }
 
 function renderCharts(evol, aloc, provs) {
-  ["evol", "aloc", "prov"].forEach(k => { if (charts[k]) try { charts[k].destroy(); } catch (e) {} });
-  const baseOpts = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 } };
+  const baseOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 450 },
+    events: CHART_EVENTS,
+    interaction: CHART_INTERACTION,
+    plugins: { tooltip: CHART_TOOLTIP_OPTS }
+  };
 
   try {
-    const ctxEvol = document.getElementById("chartEvolucao").getContext("2d");
-    const gradEvol = ctxEvol.createLinearGradient(0, 0, 0, 260);
-    gradEvol.addColorStop(0, "rgba(34, 211, 238, 0.45)");
-    gradEvol.addColorStop(0.55, "rgba(99, 102, 241, 0.18)");
-    gradEvol.addColorStop(1, "rgba(56, 189, 248, 0.0)");
-    charts.evol = new Chart(ctxEvol, {
-      type: "line",
-      data: {
-        labels: evol.map(e => e.mes),
-        datasets: [{
-          label: "Patrimônio (R$)",
-          data: evol.map(e => e.total),
-          borderColor: "#22d3ee",
-          borderWidth: 2.8,
-          pointBackgroundColor: "#38bdf8",
-          pointRadius: 3.5,
-          backgroundColor: gradEvol,
-          fill: true,
-          tension: 0.35
-        }]
-      },
-      options: Object.assign({}, baseOpts, { scales: { x: { grid: { display: false } }, y: { beginAtZero: false } } })
-    });
-  } catch (e) {}
+    destruirGrafico_("evol");
+    const canvasEvol = document.getElementById("chartEvolucao");
+    if (canvasEvol) {
+      const ctxEvol = canvasEvol.getContext("2d");
+      const gradEvol = ctxEvol.createLinearGradient(0, 0, 0, 260);
+      gradEvol.addColorStop(0, "rgba(34, 211, 238, 0.45)");
+      gradEvol.addColorStop(0.55, "rgba(99, 102, 241, 0.18)");
+      gradEvol.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+      charts.evol = new Chart(ctxEvol, {
+        type: "line",
+        data: {
+          labels: evol.map(e => e.mes),
+          datasets: [{
+            label: "Patrimônio (R$)",
+            data: evol.map(e => e.total),
+            borderColor: "#22d3ee",
+            borderWidth: 2.8,
+            pointBackgroundColor: "#38bdf8",
+            pointRadius: 3.5,
+            backgroundColor: gradEvol,
+            fill: true,
+            tension: 0.35
+          }]
+        },
+        options: Object.assign({}, baseOpts, {
+          scales: { x: { grid: { display: false } }, y: { beginAtZero: false } }
+        })
+      });
+    }
+  } catch (e) {
+    console.error("Erro ao renderizar chartEvolucao:", e);
+  }
 
   try {
-    const ctxAloc = document.getElementById("chartAlocacao").getContext("2d");
-    charts.aloc = new Chart(ctxAloc, {
-      type: "doughnut",
-      data: {
-        labels: aloc.map(a => a.classe),
-        datasets: [{
-          data: aloc.map(a => a.atual),
-          backgroundColor: ["#22d3ee", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#6366f1"],
-          borderWidth: 1.5,
-          borderColor: "rgba(15, 23, 42, 0.5)"
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "62%",
-        animation: { duration: 450 },
-        plugins: { legend: { position: "top" } }
-      }
-    });
-  } catch (e) {}
+    destruirGrafico_("aloc");
+    const canvasAloc = document.getElementById("chartAlocacao");
+    if (canvasAloc) {
+      charts.aloc = new Chart(canvasAloc.getContext("2d"), {
+        type: "doughnut",
+        data: {
+          labels: aloc.map(a => a.classe),
+          datasets: [{
+            data: aloc.map(a => a.atual),
+            backgroundColor: ["#22d3ee", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#6366f1"],
+            borderWidth: 1.5,
+            borderColor: "rgba(15, 23, 42, 0.5)"
+          }]
+        },
+        options: Object.assign({}, baseOpts, {
+          cutout: "62%",
+          plugins: { legend: { position: "top" }, tooltip: CHART_TOOLTIP_OPTS }
+        })
+      });
+    }
+  } catch (e) {
+    console.error("Erro ao renderizar chartAlocacao:", e);
+  }
 
   try {
-    charts.prov = new Chart(document.getElementById("chartProventos"), {
-      type: "bar",
-      data: {
-        labels: provs.map(p => p.mes),
-        datasets: [
-          { label: "FIIs/Infra", data: provs.map(p => p.fiis), backgroundColor: "#22d3ee" },
-          { label: "Ações", data: provs.map(p => p.acoes), backgroundColor: "#10b981" },
-          { label: "Renda Fixa", data: provs.map(p => p.rf), backgroundColor: "#f59e0b" },
-          { label: "Uber/Extra", data: provs.map(p => p.extra), backgroundColor: "#8b5cf6" }
-        ]
-      },
-      options: Object.assign({}, baseOpts, { scales: { x: { stacked: true }, y: { stacked: true } } })
-    });
-  } catch (e) {}
+    destruirGrafico_("prov");
+    const canvasProv = document.getElementById("chartProventos");
+    if (canvasProv) {
+      charts.prov = new Chart(canvasProv.getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: provs.map(p => p.mes),
+          datasets: [
+            { label: "FIIs/Infra", data: provs.map(p => p.fiis), backgroundColor: "#22d3ee" },
+            { label: "Ações", data: provs.map(p => p.acoes), backgroundColor: "#10b981" },
+            { label: "Renda Fixa", data: provs.map(p => p.rf), backgroundColor: "#f59e0b" },
+            { label: "Uber/Extra", data: provs.map(p => p.extra), backgroundColor: "#8b5cf6" }
+          ]
+        },
+        options: Object.assign({}, baseOpts, {
+          scales: { x: { stacked: true }, y: { stacked: true } }
+        })
+      });
+    }
+  } catch (e) {
+    console.error("Erro ao renderizar chartProventos:", e);
+  }
 }
 
 function simularAporteCarteira() {
