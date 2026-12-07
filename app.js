@@ -10,6 +10,11 @@ const countUpFrames = new WeakMap();
 const fmtBRL = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtPct = (v) => (Number(v || 0) * 100).toFixed(2).replace(".", ",") + "%";
 
+if (typeof Chart !== "undefined" && Chart.defaults) {
+  Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  Chart.defaults.animation = { duration: 450, easing: "easeOutQuart" };
+}
+
 function temaPorHorario() {
   const hora = new Date().getHours();
   return (hora >= 6 && hora < 18) ? "light" : "dark";
@@ -43,24 +48,24 @@ function dispararAnimacaoDinheiro(direcao, origemEl) {
 
   const baseX = rect.left + rect.width * 0.5;
   const baseY = rect.top + rect.height * 0.5;
-  const qtd = 7;
+  const qtd = 6;
 
   for (let i = 0; i < qtd; i++) {
     const p = document.createElement("span");
     p.className = `rs-particle ${ehEntrada ? "in" : "out"}`;
     p.textContent = ehEntrada ? "+R$" : "-R$";
-    const offsetX = (i - (qtd - 1) / 2) * 26 + ((Math.random() - 0.5) * 18);
-    const driftX = (Math.random() - 0.5) * 44;
+    const offsetX = (i - (qtd - 1) / 2) * 24 + ((Math.random() - 0.5) * 16);
+    const driftX = (Math.random() - 0.5) * 38;
     p.style.left = `${Math.max(12, Math.min(window.innerWidth - 64, baseX + offsetX))}px`;
-    p.style.top = `${Math.max(24, Math.min(window.innerHeight - 44, baseY + (Math.random() - 0.5) * 14))}px`;
+    p.style.top = `${Math.max(24, Math.min(window.innerHeight - 44, baseY + (Math.random() - 0.5) * 12))}px`;
     p.style.setProperty("--dx", `${driftX.toFixed(1)}px`);
-    p.style.animationDelay = `${(i * 0.055).toFixed(2)}s`;
+    p.style.animationDelay = `${(i * 0.05).toFixed(2)}s`;
     layer.appendChild(p);
-    setTimeout(() => p.remove(), 1450);
+    setTimeout(() => p.remove(), 1350);
   }
 }
 
-function animateCountUp(el, targetValue, formatter, duration = 650) {
+function animateCountUp(el, targetValue, formatter, duration = 450) {
   if (!el) return;
   const prevRaf = countUpFrames.get(el);
   if (prevRaf) cancelAnimationFrame(prevRaf);
@@ -83,10 +88,11 @@ function animateCountUp(el, targetValue, formatter, duration = 650) {
 }
 
 function initVanillaTilt() {
+  if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) return;
   if (typeof VanillaTilt === "undefined") return;
   const targets = document.querySelectorAll(".tilt-card");
   targets.forEach((el) => { if (el.vanillaTilt) el.vanillaTilt.destroy(); });
-  VanillaTilt.init(targets, { max: 6, speed: 400, glare: true, "max-glare": 0.18 });
+  VanillaTilt.init(targets, { max: 5, speed: 350, glare: true, "max-glare": 0.14 });
 }
 
 function showToast(msg) {
@@ -193,7 +199,8 @@ function popularSeletoresMes() {
   const mesAtual = getMesAtualStr();
   const mesesHist = (DATA.despesas && DATA.despesas.historico) ? DATA.despesas.historico.map(h => h.mes) : [];
   const mesesDesp = [...new Set([mesAtual, ...mesesHist, ...((DATA.detalhesDespesas || []).map(d => d.mesRef).filter(Boolean))])];
-  const mesesProv = ["TODOS", ...new Set([mesAtual, ...((DATA.proventosPorAtivo || []).flatMap(p => (p.historico || []).map(h => h.mesRef)).filter(Boolean))])];
+  const mesesMatriz = (DATA.matrizProv || []).map(m => m.mes).filter(Boolean);
+  const mesesProv = ["TODOS", ...new Set([mesAtual, ...mesesMatriz, ...((DATA.proventosPorAtivo || []).flatMap(p => (p.historico || []).map(h => h.mesRef)).filter(Boolean))])];
 
   const selDesp = document.getElementById("filtro-mes-desp");
   if (selDesp) {
@@ -204,7 +211,14 @@ function popularSeletoresMes() {
   const selProv = document.getElementById("filtro-mes-prov");
   if (selProv) {
     selProv.innerHTML = mesesProv.map(m => `<option value="${m}">${m === "TODOS" ? "Todos os meses" : m}</option>`).join("");
-    selProv.value = "TODOS";
+    selProv.value = Array.from(selProv.options).some(o => o.value === mesAtual) ? mesAtual : "TODOS";
+  }
+
+  const selYocTotal = document.getElementById("filtro-mes-yoc-total");
+  if (selYocTotal) {
+    const opcoesMes = [...new Set([mesAtual, ...mesesMatriz])];
+    selYocTotal.innerHTML = opcoesMes.map(m => `<option value="${m}">${m}</option>`).join("");
+    selYocTotal.value = mesAtual;
   }
 }
 
@@ -230,27 +244,78 @@ function renderCoberturaGastos() {
   if (!DATA) return;
   const { kpis, despesas } = DATA;
   const provAtual = kpis.proventosMesAtual ?? kpis.proventosMesCard;
+  const provNov = kpis.proventosMesAnterior || 2140.63;
   const histNov = (despesas.historico || []).find(h => h.mes === "nov./26");
   const gastoNov = histNov ? histNov.gastos : 1914.00;
-  const provNov = kpis.proventosMesAnterior || 2140.63;
+  const gastoDez = despesas.gastoMes || 0;
 
+  // Caixa defasado: no mês atual (dez./26), usa o que entrou no mês anterior (nov./26)
   const ehDez = MES_COBERTURA === "dez";
-  const prov = ehDez ? provAtual : provNov;
-  const gasto = ehDez ? (despesas.gastoMes || 0) : gastoNov;
-  const label = ehDez ? "Dez./26" : "Nov./26";
-  const pct = gasto > 0 ? (prov / gasto) * 100 : 0;
+  const baseOrcamento = ehDez ? provNov : (provAtual || provNov);
+  const gastoAlvo = ehDez ? gastoDez : gastoNov;
+  const pctUsado = baseOrcamento > 0 ? (gastoAlvo / baseOrcamento) * 100 : 0;
+  const sobra = baseOrcamento - gastoAlvo;
 
-  const txtEl = document.getElementById("cob-txt");
   const badgeEl = document.getElementById("cob-badge");
   const barEl = document.getElementById("cob-bar");
-  if (!txtEl || !badgeEl || !barEl) return;
+  const baseGastoEl = document.getElementById("cob-base-gasto");
+  const sobraEl = document.getElementById("cob-sobra");
+  if (!badgeEl || !barEl || !baseGastoEl || !sobraEl) return;
 
-  txtEl.innerHTML = `${label}: <b>${fmtBRL(prov)}</b> recebidos ÷ <b>${fmtBRL(gasto)}</b> gastos (<b>${pct.toFixed(1).replace(".", ",")}% coberto</b>)`;
-  badgeEl.textContent = pct >= 90 ? `✅ ${pct.toFixed(1).replace(".", ",")}% Coberto` : `${pct.toFixed(1).replace(".", ",")}%`;
-  badgeEl.className = `badge ${pct >= 90 ? "badge-green" : (pct >= 50 ? "badge-amber" : "badge-red")}`;
+  badgeEl.textContent = `${pctUsado.toFixed(1).replace(".", ",")}% Usado`;
+  let clsBar = "neon-green", clsBadge = "badge-green";
+  if (pctUsado >= 90) { clsBar = "neon-red"; clsBadge = "badge-red"; }
+  else if (pctUsado >= 60) { clsBar = "neon-amber"; clsBadge = "badge-amber"; }
+  badgeEl.className = `badge ${clsBadge}`;
 
-  barEl.style.width = `${Math.min(100, pct).toFixed(1)}%`;
-  barEl.className = `prog-fill ${pct >= 90 ? "neon" : (pct >= 50 ? "mid" : "low")}`;
+  barEl.style.width = `${Math.min(100, Math.max(0, pctUsado)).toFixed(1)}%`;
+  barEl.className = `prog-fill ${clsBar}`;
+
+  baseGastoEl.textContent = ehDez
+    ? `Base Nov: ${fmtBRL(provNov)} • Gasto Dez: ${fmtBRL(gastoDez)}`
+    : `Base Ant.: ${fmtBRL(baseOrcamento)} • Gasto Nov: ${fmtBRL(gastoNov)}`;
+
+  sobraEl.textContent = sobra >= 0 ? `Sobra: ${fmtBRL(sobra)}` : `Estouro: ${fmtBRL(Math.abs(sobra))}`;
+  sobraEl.style.color = sobra >= 0 ? "#34d399" : "#fb7185";
+}
+
+function renderBarrasRendaPassiva() {
+  if (!DATA) return;
+  const { kpis, matrizProv } = DATA;
+  const mesAtual = getMesAtualStr();
+  const mesSel = document.getElementById("filtro-mes-yoc-total")?.value || mesAtual;
+  const objMes = (matrizProv || []).find(m => m.mes === mesSel);
+
+  // Barra 1: Meta FIIs (1% a.m.)
+  const invFIIs = kpis.valorInvestidoFIIs || 0;
+  const provFIIs = objMes ? objMes.fiis : (kpis.proventosFIIsMesAtual || 0);
+  const yocFIIsPct = invFIIs > 0 ? (provFIIs / invFIIs) * 100 : 0;
+
+  const yocBadge = document.getElementById("yoc-badge");
+  const yocValor = document.getElementById("yoc-valor");
+  const yocBar = document.getElementById("yoc-bar");
+  if (yocBadge && yocValor && yocBar) {
+    yocBadge.textContent = `${yocFIIsPct.toFixed(2).replace(".", ",")}% a.m.`;
+    yocValor.textContent = fmtBRL(provFIIs);
+    yocBar.style.width = `${Math.min(100, (yocFIIsPct / 1.0) * 100).toFixed(1)}%`;
+    yocBar.className = `prog-fill ${yocFIIsPct >= 1.0 ? "neon-green" : "neon-cyan"}`;
+  }
+
+  // Barra 2: Rendimento Total da Carteira
+  const totalInvGeral = kpis.totalInvestido || 0;
+  const totalRecebidoMes = objMes ? objMes.total : (kpis.proventosMesAtual ?? kpis.proventosMesCard ?? 0);
+  const yocTotalPct = totalInvGeral > 0 ? (totalRecebidoMes / totalInvGeral) * 100 : 0;
+  const metaTotalPct = 0.85;
+
+  const yocTotalBadge = document.getElementById("yoc-total-badge");
+  const yocTotalValor = document.getElementById("yoc-total-valor");
+  const yocTotalBar = document.getElementById("yoc-total-bar");
+  if (yocTotalBadge && yocTotalValor && yocTotalBar) {
+    yocTotalBadge.textContent = `${yocTotalPct.toFixed(2).replace(".", ",")}% a.m.`;
+    yocTotalValor.textContent = fmtBRL(totalRecebidoMes);
+    yocTotalBar.style.width = `${Math.min(100, (yocTotalPct / metaTotalPct) * 100).toFixed(1)}%`;
+    yocTotalBar.className = `prog-fill ${yocTotalPct >= metaTotalPct ? "neon-green" : "neon-cyan"}`;
+  }
 }
 
 function renderDespesasMes() {
@@ -271,13 +336,13 @@ function renderDespesasMes() {
     valoresGrafico.push({ nome: c.nome, atual: valFinal });
 
     const ratio = c.media12m > 0 ? (valFinal / c.media12m) * 100 : 0;
-    const clsBar = ratio > 100 ? "danger" : (ratio >= 80 ? "warn" : "");
+    const clsBar = ratio > 100 ? "neon-red" : (ratio >= 80 ? "neon-amber" : "neon-green");
     const iconeSem = ratio > 100 ? "🔴" : (ratio >= 80 ? "🟡" : "🟢");
 
     return `<tr class="clickable-row" onclick="abrirModalCategoria('${c.nome}', '${mesSel}')">
       <td>
         <div><b>${iconeSem} ${c.nome}</b> 🔍</div>
-        <div class="prog-track" style="height:6px;margin:4px 0 0;"><div class="prog-fill ${clsBar}" style="width:${Math.min(100, ratio).toFixed(0)}%"></div></div>
+        <div class="prog-track" style="height:6px;margin-top:4px;"><div class="prog-fill ${clsBar}" style="width:${Math.min(100, ratio).toFixed(0)}%"></div></div>
       </td>
       <td class="sensitive-val"><b>${fmtBRL(valFinal)}</b></td>
       <td class="sensitive-val subtle-col">${fmtBRL(c.media12m)}</td>
@@ -285,23 +350,32 @@ function renderDespesasMes() {
   }).join("");
 
   document.getElementById("lbl-total-desp-mes").textContent = `Total Gasto (${mesSel})`;
-  animateCountUp(document.getElementById("val-total-desp-mes"), histItem && histItem.gastos > 0 ? histItem.gastos : totalMes, fmtBRL, 500);
+  animateCountUp(document.getElementById("val-total-desp-mes"), histItem && histItem.gastos > 0 ? histItem.gastos : totalMes, fmtBRL, 450);
   document.getElementById("titulo-graf-gastos").textContent = `Gastos por Categoria (${mesSel})`;
 
   try {
     if (charts.gastos) charts.gastos.destroy();
     const catsAtivas = valoresGrafico.filter(c => c.atual > 0);
-    charts.gastos = new Chart(document.getElementById("chartGastos"), {
+    const ctxG = document.getElementById("chartGastos").getContext("2d");
+    charts.gastos = new Chart(ctxG, {
       type: "doughnut",
-      data: { labels: catsAtivas.map(c => c.nome), datasets: [{ data: catsAtivas.map(c => c.atual), backgroundColor: ["#ef4444", "#f97316", "#06b6d4", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"] }] },
-      options: { responsive: true, maintainAspectRatio: false }
+      data: {
+        labels: catsAtivas.map(c => c.nome),
+        datasets: [{
+          data: catsAtivas.map(c => c.atual),
+          backgroundColor: ["#f43f5e", "#f97316", "#22d3ee", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"],
+          borderWidth: 1.5,
+          borderColor: "rgba(15, 23, 42, 0.5)"
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, animation: { duration: 450 } }
     });
   } catch (e) {}
 }
 
 function renderProventosMes() {
   if (!DATA) return;
-  const mesSel = document.getElementById("filtro-mes-prov")?.value || "TODOS";
+  const mesSel = document.getElementById("filtro-mes-prov")?.value || getMesAtualStr();
   const cotMap = {};
   (DATA.ativosRV || []).forEach(a => { cotMap[a.ticker] = Number(a.cotacao || 0); });
 
@@ -313,18 +387,16 @@ function renderProventosMes() {
     totalGeral += total;
     const ult = itens[0];
 
-    // DY Mês (%): (Provento por Cota ÷ Cotação Atual do Ativo) * 100
     const cotAtual = cotMap[p.ticker] || 0;
     const provPorCota = ult.porCota > 0 ? ult.porCota : (ult.qtde > 0 ? ult.valor / ult.qtde : 0);
     const dyMesPct = (cotAtual > 0 && provPorCota > 0) ? (provPorCota / cotAtual) * 100 : 0;
 
-    // Vs. Mês Ant.: compara provento por cota do item selecionado com o anterior desse ativo
     const todosHist = p.historico || [];
     const idxNoTodos = todosHist.findIndex(x => x.data === ult.data && x.mesRef === ult.mesRef && x.valor === ult.valor);
     const antItem = idxNoTodos >= 0 && idxNoTodos + 1 < todosHist.length ? todosHist[idxNoTodos + 1] : null;
     const antPorCota = antItem ? (antItem.porCota > 0 ? antItem.porCota : (antItem.qtde > 0 ? antItem.valor / antItem.qtde : 0)) : 0;
 
-    let vsAntHtml = `<span class="badge badge-blue">• =</span>`;
+    let vsAntHtml = `<span class="badge badge-blue">• 0,0%</span>`;
     if (antItem && antPorCota > 0 && provPorCota > 0) {
       const diffPct = ((provPorCota - antPorCota) / antPorCota) * 100;
       if (diffPct > 0.05) {
@@ -335,36 +407,35 @@ function renderProventosMes() {
     }
 
     const dyHtml = dyMesPct > 0
-      ? `<span class="badge ${dyMesPct >= 1.0 ? "badge-green" : "badge-blue"}">${dyMesPct.toFixed(2).replace(".", ",")}%</span>`
+      ? `<span class="badge ${dyMesPct >= 1.0 ? "badge-green" : "badge-cyan"}">${dyMesPct.toFixed(2).replace(".", ",")}%</span>`
       : `<span class="subtle-col">—</span>`;
 
-    return { ticker: p.ticker, classe: p.classe, qtde: ult.qtde, ultValor: ult.valor, porCota: provPorCota, dyHtml, vsAntHtml, total };
+    return { ticker: p.ticker, classe: p.classe, qtde: ult.qtde, porCota: provPorCota, total, dyHtml, vsAntHtml };
   }).filter(Boolean);
 
-  document.getElementById("lbl-total-prov-mes").textContent = mesSel === "TODOS" ? "Total Acumulado" : `Total Recebido (${mesSel})`;
-  animateCountUp(document.getElementById("val-total-prov-mes"), totalGeral, fmtBRL, 500);
+  document.getElementById("lbl-total-prov-mes").textContent = mesSel === "TODOS" ? "Acumulado Total" : `Mês: ${mesSel}`;
+  document.getElementById("val-total-prov-mes").textContent = `Total Recebido: ${fmtBRL(totalGeral)}`;
 
   document.querySelector("#tbl-prov-ativos tbody").innerHTML = lista.length
     ? lista.map(p => `<tr class="clickable-row" onclick="abrirModalProventoAtivo('${p.ticker}')">
         <td><b>${p.ticker}</b> 🔍</td>
         <td>${badgeClasse(p.classe)}</td>
         <td>${p.qtde || "—"}</td>
-        <td class="sensitive-val">${fmtBRL(p.ultValor)}</td>
         <td class="sensitive-val">${p.porCota > 0 ? fmtBRL(p.porCota) : "—"}</td>
+        <td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td>
         <td>${p.dyHtml}</td>
         <td>${p.vsAntHtml}</td>
-        <td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td>
       </tr>`).join("")
-    : `<tr><td colspan="8" style="color:var(--text-muted)">Nenhum provento registrado neste mês.</td></tr>`;
+    : `<tr><td colspan="7" style="color:var(--text-muted)">Nenhum provento registrado neste mês.</td></tr>`;
 }
 
 function badgeClasse(classe) {
   const c = String(classe || "").toLowerCase();
-  if (c.includes("fii") || c.includes("infra") || c.includes("fiagro")) return `<span class="badge badge-blue">${classe}</span>`;
+  if (c.includes("fii") || c.includes("infra") || c.includes("fiagro")) return `<span class="badge badge-cyan">${classe}</span>`;
   if (c.includes("ação") || c.includes("acao")) return `<span class="badge badge-green">${classe}</span>`;
   if (c.includes("renda fixa") || c.includes("cetipado")) return `<span class="badge badge-amber">${classe}</span>`;
   if (c.includes("extra") || c.includes("uber")) return `<span class="badge badge-purple">${classe}</span>`;
-  return `<span class="badge badge-cyan">${classe || "Ativo"}</span>`;
+  return `<span class="badge badge-blue">${classe || "Ativo"}</span>`;
 }
 
 function renderAll() {
@@ -388,30 +459,8 @@ function renderAll() {
   document.getElementById("kpi-saldo-mes").textContent = "Saldo livre: " + fmtBRL(despesas.saldoMes);
 
   renderCoberturaGastos();
-
-  // Barra 1: Meta 1% a.m. em FIIs & Renda
-  const invFIIs = kpis.valorInvestidoFIIs || 0;
-  const provFIIs = kpis.proventosFIIsMesAtual || 0;
-  const yocMes = invFIIs > 0 ? (provFIIs / invFIIs) * 100 : 0;
-  if (document.getElementById("yoc-badge")) {
-    document.getElementById("yoc-badge").textContent = `${yocMes.toFixed(2).replace(".", ",")}% a.m.`;
-    document.getElementById("yoc-badge").className = `badge ${yocMes >= 1 ? "badge-green" : "badge-blue"}`;
-    document.getElementById("yoc-detalhe").textContent = `Proventos FIIs: ${fmtBRL(provFIIs)} ÷ Investido: ${fmtBRL(invFIIs)}`;
-    document.getElementById("yoc-bar").style.width = `${Math.min(100, (yocMes / 1.0) * 100).toFixed(1)}%`;
-    document.getElementById("yoc-bar").className = `prog-fill ${yocMes >= 1 ? "neon" : "mid"}`;
-  }
-
-  // Barra 2: Rendimento Total da Carteira no Mês (Patrimônio Completo)
-  const totalInvGeral = kpis.totalInvestido || 0;
-  const yocTotal = totalInvGeral > 0 ? (provAtual / totalInvGeral) * 100 : 0;
-  if (document.getElementById("yoc-total-badge")) {
-    document.getElementById("yoc-total-badge").textContent = `${yocTotal.toFixed(2).replace(".", ",")}% a.m.`;
-    document.getElementById("yoc-total-badge").className = `badge ${yocTotal >= 0.85 ? "badge-green" : "badge-blue"}`;
-    document.getElementById("yoc-total-detalhe").textContent = `Total Recebido no Mês (${fmtBRL(provAtual)}) ÷ Total Investido Geral (${fmtBRL(totalInvGeral)})`;
-    document.getElementById("yoc-total-ref").textContent = `Previsto: ${fmtBRL(previstoMes)} | Meta: 0,85% a.m.`;
-    document.getElementById("yoc-total-bar").style.width = `${Math.min(100, (yocTotal / 0.85) * 100).toFixed(1)}%`;
-    document.getElementById("yoc-total-bar").className = `prog-fill ${yocTotal >= 0.85 ? "neon" : (yocTotal >= 0.45 ? "mid" : "low")}`;
-  }
+  popularSeletoresMes();
+  renderBarrasRendaPassiva();
 
   if (DATA.benchmarks) {
     document.getElementById("bench-mes").textContent = DATA.benchmarks.mes || "Base: Nov/2026";
@@ -469,7 +518,7 @@ function renderAll() {
   }
 
   document.querySelector("#tbl-radar-prov tbody").innerHTML = (radarProv || []).map(p =>
-    `<tr><td><b>${p.ticker}</b></td><td>${p.data}</td><td class="sensitive-val">${fmtBRL(p.valor)}</td><td><span class="badge ${String(p.status || "").toUpperCase().includes("PAGO") ? "badge-green" : "badge-blue"}">${p.status}</span></td></tr>`
+    `<tr><td><b>${p.ticker}</b></td><td>${p.data}</td><td class="sensitive-val">${fmtBRL(p.valor)}</td><td><span class="badge ${String(p.status || "").toUpperCase().includes("PAGO") ? "badge-green" : "badge-cyan"}">${p.status}</span></td></tr>`
   ).join("");
 
   const badgeStatus = (s) => {
@@ -486,7 +535,6 @@ function renderAll() {
   ).join("");
 
   renderCharts(evolucaoPatrimonio || [], alocacao || [], matrizProv || []);
-  popularSeletoresMes();
   renderDespesasMes();
   renderProventosMes();
   atualizarRegrasSimulador();
@@ -496,37 +544,63 @@ function renderAll() {
 
 function renderCharts(evol, aloc, provs) {
   ["evol", "aloc", "prov"].forEach(k => { if (charts[k]) try { charts[k].destroy(); } catch (e) {} });
+  const baseOpts = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 } };
+
   try {
     const ctxEvol = document.getElementById("chartEvolucao").getContext("2d");
-    const gradEvol = ctxEvol.createLinearGradient(0, 0, 0, 260);
-    gradEvol.addColorStop(0, "rgba(56, 189, 248, 0.42)");
+    const gradEvol = ctxEvol.createLinearGradient(0, 0, 0, 250);
+    gradEvol.addColorStop(0, "rgba(34, 211, 238, 0.45)");
+    gradEvol.addColorStop(0.55, "rgba(99, 102, 241, 0.18)");
     gradEvol.addColorStop(1, "rgba(56, 189, 248, 0.0)");
     charts.evol = new Chart(ctxEvol, {
       type: "line",
-      data: { labels: evol.map(e => e.mes), datasets: [{ label: "Patrimônio (R$)", data: evol.map(e => e.total), borderColor: "#38bdf8", borderWidth: 2.6, backgroundColor: gradEvol, fill: true, tension: 0.36 }] },
-      options: { responsive: true, maintainAspectRatio: false }
+      data: {
+        labels: evol.map(e => e.mes),
+        datasets: [{
+          label: "Patrimônio (R$)",
+          data: evol.map(e => e.total),
+          borderColor: "#22d3ee",
+          borderWidth: 2.8,
+          pointBackgroundColor: "#38bdf8",
+          pointRadius: 3.5,
+          backgroundColor: gradEvol,
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: baseOpts
     });
   } catch (e) {}
+
   try {
     charts.aloc = new Chart(document.getElementById("chartAlocacao"), {
       type: "doughnut",
-      data: { labels: aloc.map(a => a.classe), datasets: [{ data: aloc.map(a => a.atual), backgroundColor: ["#38bdf8", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#64748b"] }] },
-      options: { responsive: true, maintainAspectRatio: false }
+      data: {
+        labels: aloc.map(a => a.classe),
+        datasets: [{
+          data: aloc.map(a => a.atual),
+          backgroundColor: ["#22d3ee", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#6366f1"],
+          borderWidth: 1.5,
+          borderColor: "rgba(15, 23, 42, 0.5)"
+        }]
+      },
+      options: baseOpts
     });
   } catch (e) {}
+
   try {
     charts.prov = new Chart(document.getElementById("chartProventos"), {
       type: "bar",
       data: {
         labels: provs.map(p => p.mes),
         datasets: [
-          { label: "FIIs/Infra", data: provs.map(p => p.fiis), backgroundColor: "#38bdf8" },
+          { label: "FIIs/Infra", data: provs.map(p => p.fiis), backgroundColor: "#22d3ee" },
           { label: "Ações", data: provs.map(p => p.acoes), backgroundColor: "#10b981" },
           { label: "Renda Fixa", data: provs.map(p => p.rf), backgroundColor: "#f59e0b" },
           { label: "Uber/Extra", data: provs.map(p => p.extra), backgroundColor: "#8b5cf6" }
         ]
       },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+      options: Object.assign({}, baseOpts, { scales: { x: { stacked: true }, y: { stacked: true } } })
     });
   } catch (e) {}
 }
