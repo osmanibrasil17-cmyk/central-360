@@ -4,11 +4,44 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxmO-KEG0cSfYWi7BpWao0o
 let DATA = null;
 let charts = {};
 let isSubmitting = false;
-let MES_COBERTURA = "dez";
+let MES_COBERTURA = null;
 const countUpFrames = new WeakMap();
 
+const MESES_ABREV = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 const fmtBRL = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtPct = (v) => (Number(v || 0) * 100).toFixed(2).replace(".", ",") + "%";
+
+/**
+ * Calcula o mês anterior real (ano e mês 1..12) usando new Date(ano, mes - 2, 1).
+ * Garante virada de ano automática (ex: jan/27 -> dez/26; fev/27 -> jan/27).
+ */
+function obterMesAnterior(ano, mes) {
+  const dt = new Date(Number(ano), Number(mes) - 2, 1);
+  const anoAnt = dt.getFullYear();
+  const mesAnt = dt.getMonth() + 1;
+  return {
+    ano: anoAnt,
+    mes: mesAnt,
+    label: `${MESES_ABREV[mesAnt - 1]}/${String(anoAnt).slice(-2)}`,
+    chave: `${anoAnt}-${String(mesAnt).padStart(2, "0")}`
+  };
+}
+
+function parseAnoMesLabel_(labelStr) {
+  const s = String(labelStr || "").replace(/^'+/, "").trim().toLowerCase();
+  const m = s.match(/^([a-z]{3}\.)\/(\d{2})$/);
+  if (!m) return null;
+  const idx = MESES_ABREV.indexOf(m[1]);
+  if (idx === -1) return null;
+  const ano = 2000 + parseInt(m[2], 10);
+  const mes = idx + 1;
+  return { ano, mes, label: `${MESES_ABREV[idx]}/${m[2]}`, chave: `${ano}-${String(mes).padStart(2, "0")}` };
+}
+
+function getMesAtualStr() {
+  const d = new Date();
+  return `${MESES_ABREV[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`;
+}
 
 if (typeof Chart !== "undefined" && Chart.defaults) {
   Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -141,6 +174,7 @@ function nav(id, btn) {
     animateCountUp(document.getElementById("kpi-proventos"), DATA.kpis.proventosMesAtual ?? DATA.kpis.proventosMesCard, fmtBRL);
     animateCountUp(document.getElementById("kpi-gastos"), DATA.despesas.gastoMes, fmtBRL);
   }
+  if (id === "despesas" && DATA) renderDespesasMes();
   if (id === "simulador") atualizarRegrasSimulador();
   if (id === "aporte") simularAporteCarteira();
 }
@@ -188,12 +222,6 @@ async function carregarDados() {
   }
 }
 
-function getMesAtualStr() {
-  const meses = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
-  const d = new Date();
-  return `${meses[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`;
-}
-
 function popularSeletoresMes() {
   if (!DATA) return;
   const mesAtual = getMesAtualStr();
@@ -233,34 +261,95 @@ function voltarMesAtual(tipo) {
   }
 }
 
-function alternarMesCobertura(mes) {
-  MES_COBERTURA = mes;
-  document.getElementById("btn-cob-dez")?.classList.toggle("active", mes === "dez");
-  document.getElementById("btn-cob-nov")?.classList.toggle("active", mes === "nov");
+function alternarMesCobertura(mesAlvo) {
+  const mesAtual = getMesAtualStr();
+  const parsedAtual = parseAnoMesLabel_(mesAtual);
+  const antInfo = parsedAtual ? obterMesAnterior(parsedAtual.ano, parsedAtual.mes) : { label: "nov./26" };
+
+  if (mesAlvo === "dez" || mesAlvo === "atual") {
+    MES_COBERTURA = mesAtual;
+  } else if (mesAlvo === "nov" || mesAlvo === "anterior") {
+    MES_COBERTURA = antInfo.label;
+  } else {
+    MES_COBERTURA = mesAlvo;
+  }
+
+  document.getElementById("btn-cob-dez")?.classList.toggle("active", MES_COBERTURA === mesAtual);
+  document.getElementById("btn-cob-nov")?.classList.toggle("active", MES_COBERTURA !== mesAtual);
   renderCoberturaGastos();
+}
+
+function obterGastoDoMes_(mesLabel) {
+  if (!DATA || !DATA.despesas) return 0;
+  const mesAtual = getMesAtualStr();
+  const hist = (DATA.despesas.historico || []).find(h => h.mes === mesLabel);
+  if (hist && Number(hist.gastos) > 0) return Number(hist.gastos);
+  const somaDiaria = (DATA.detalhesDespesas || [])
+    .filter(d => d.mesRef === mesLabel)
+    .reduce((acc, d) => acc + Number(d.valor || 0), 0);
+  if (somaDiaria > 0) return somaDiaria;
+  return mesLabel === mesAtual ? Number(DATA.despesas.gastoMes || 0) : 0;
+}
+
+function obterProventosDoMes_(mesLabel) {
+  if (!DATA) return 0;
+  const itemMatriz = (DATA.matrizProv || []).find(m => m.mes === mesLabel);
+  if (itemMatriz) return Number(itemMatriz.total || 0);
+  const somaPorAtivo = (DATA.proventosPorAtivo || []).reduce((acc, p) => {
+    const itens = (p.historico || []).filter(h => h.mesRef === mesLabel);
+    return acc + itens.reduce((s, x) => s + Number(x.valor || 0), 0);
+  }, 0);
+  return somaPorAtivo;
 }
 
 function renderCoberturaGastos() {
   if (!DATA) return;
-  const { kpis, despesas } = DATA;
-  const provAtual = kpis.proventosMesAtual ?? kpis.proventosMesCard;
-  const provNov = kpis.proventosMesAnterior || 2140.63;
-  const histNov = (despesas.historico || []).find(h => h.mes === "nov./26");
-  const gastoNov = histNov ? histNov.gastos : 1914.00;
-  const gastoDez = despesas.gastoMes || 0;
+  const mesAtual = getMesAtualStr();
+  const parsedAtual = parseAnoMesLabel_(mesAtual);
+  const antInfo = parsedAtual ? obterMesAnterior(parsedAtual.ano, parsedAtual.mes) : { label: "nov./26" };
 
-  // Caixa defasado: no mês atual (dez./26), usa o que entrou no mês anterior (nov./26)
-  const ehDez = MES_COBERTURA === "dez";
-  const baseOrcamento = ehDez ? provNov : (provAtual || provNov);
-  const gastoAlvo = ehDez ? gastoDez : gastoNov;
-  const pctUsado = baseOrcamento > 0 ? (gastoAlvo / baseOrcamento) * 100 : 0;
-  const sobra = baseOrcamento - gastoAlvo;
+  if (!MES_COBERTURA) MES_COBERTURA = mesAtual;
+
+  const mesSelecionado = (MES_COBERTURA === "dez" || MES_COBERTURA === "atual")
+    ? mesAtual
+    : (MES_COBERTURA === "nov" ? antInfo.label : MES_COBERTURA);
+
+  const parsedSel = parseAnoMesLabel_(mesSelecionado);
+  const mesBaseAnteriorLabel = parsedSel ? obterMesAnterior(parsedSel.ano, parsedSel.mes).label : antInfo.label;
+
+  const btnAtual = document.getElementById("btn-cob-dez");
+  const btnAnt = document.getElementById("btn-cob-nov");
+  if (btnAtual) {
+    btnAtual.textContent = mesAtual.replace(".", "");
+    btnAtual.classList.toggle("active", mesSelecionado === mesAtual);
+  }
+  if (btnAnt) {
+    btnAnt.textContent = mesBaseAnteriorLabel.replace(".", "");
+    btnAnt.classList.toggle("active", mesSelecionado !== mesAtual);
+  }
+
+  const baseOrcamento = Math.max(0, Number(obterProventosDoMes_(mesBaseAnteriorLabel) || 0));
+  const gastoAlvo = Math.max(0, Number(obterGastoDoMes_(mesSelecionado) || 0));
 
   const badgeEl = document.getElementById("cob-badge");
   const barEl = document.getElementById("cob-bar");
   const baseGastoEl = document.getElementById("cob-base-gasto");
   const sobraEl = document.getElementById("cob-sobra");
   if (!badgeEl || !barEl || !baseGastoEl || !sobraEl) return;
+
+  if (baseOrcamento <= 0) {
+    badgeEl.textContent = "0% Usado";
+    badgeEl.className = "badge badge-blue";
+    barEl.style.width = "0%";
+    barEl.className = "prog-fill neon-cyan";
+    baseGastoEl.textContent = `Base ${mesBaseAnteriorLabel.replace(".", "")}: R$ 0,00 • Gasto ${mesSelecionado.replace(".", "")}: ${fmtBRL(gastoAlvo)}`;
+    sobraEl.textContent = gastoAlvo > 0 ? `Falta cobrir: ${fmtBRL(gastoAlvo)}` : "Sobra: R$ 0,00";
+    sobraEl.style.color = gastoAlvo > 0 ? "#fb7185" : "var(--text-muted)";
+    return;
+  }
+
+  const pctUsado = gastoAlvo <= 0 ? 0 : (gastoAlvo / baseOrcamento) * 100;
+  const sobra = baseOrcamento - gastoAlvo;
 
   badgeEl.textContent = `${pctUsado.toFixed(1).replace(".", ",")}% Usado`;
   let clsBar = "neon-green", clsBadge = "badge-green";
@@ -271,10 +360,7 @@ function renderCoberturaGastos() {
   barEl.style.width = `${Math.min(100, Math.max(0, pctUsado)).toFixed(1)}%`;
   barEl.className = `prog-fill ${clsBar}`;
 
-  baseGastoEl.textContent = ehDez
-    ? `Base Nov: ${fmtBRL(provNov)} • Gasto Dez: ${fmtBRL(gastoDez)}`
-    : `Base Ant.: ${fmtBRL(baseOrcamento)} • Gasto Nov: ${fmtBRL(gastoNov)}`;
-
+  baseGastoEl.textContent = `Base ${mesBaseAnteriorLabel.replace(".", "")}: ${fmtBRL(baseOrcamento)} • Gasto ${mesSelecionado.replace(".", "")}: ${fmtBRL(gastoAlvo)}`;
   sobraEl.textContent = sobra >= 0 ? `Sobra: ${fmtBRL(sobra)}` : `Estouro: ${fmtBRL(Math.abs(sobra))}`;
   sobraEl.style.color = sobra >= 0 ? "#34d399" : "#fb7185";
 }
@@ -286,7 +372,6 @@ function renderBarrasRendaPassiva() {
   const mesSel = document.getElementById("filtro-mes-yoc-total")?.value || mesAtual;
   const objMes = (matrizProv || []).find(m => m.mes === mesSel);
 
-  // Barra 1: Meta FIIs (1% a.m.)
   const invFIIs = kpis.valorInvestidoFIIs || 0;
   const provFIIs = objMes ? objMes.fiis : (kpis.proventosFIIsMesAtual || 0);
   const yocFIIsPct = invFIIs > 0 ? (provFIIs / invFIIs) * 100 : 0;
@@ -301,7 +386,6 @@ function renderBarrasRendaPassiva() {
     yocBar.className = `prog-fill ${yocFIIsPct >= 1.0 ? "neon-green" : "neon-cyan"}`;
   }
 
-  // Barra 2: Rendimento Total da Carteira
   const totalInvGeral = kpis.totalInvestido || 0;
   const totalRecebidoMes = objMes ? objMes.total : (kpis.proventosMesAtual ?? kpis.proventosMesCard ?? 0);
   const yocTotalPct = totalInvGeral > 0 ? (totalRecebidoMes / totalInvGeral) * 100 : 0;
@@ -368,7 +452,13 @@ function renderDespesasMes() {
           borderColor: "rgba(15, 23, 42, 0.5)"
         }]
       },
-      options: { responsive: true, maintainAspectRatio: false, animation: { duration: 450 } }
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "62%",
+        animation: { duration: 450 },
+        plugins: { legend: { position: "top" } }
+      }
     });
   } catch (e) {}
 }
@@ -458,8 +548,8 @@ function renderAll() {
   animateCountUp(document.getElementById("kpi-gastos"), despesas.gastoMes, fmtBRL);
   document.getElementById("kpi-saldo-mes").textContent = "Saldo livre: " + fmtBRL(despesas.saldoMes);
 
-  renderCoberturaGastos();
   popularSeletoresMes();
+  renderCoberturaGastos();
   renderBarrasRendaPassiva();
 
   if (DATA.benchmarks) {
@@ -548,7 +638,7 @@ function renderCharts(evol, aloc, provs) {
 
   try {
     const ctxEvol = document.getElementById("chartEvolucao").getContext("2d");
-    const gradEvol = ctxEvol.createLinearGradient(0, 0, 0, 250);
+    const gradEvol = ctxEvol.createLinearGradient(0, 0, 0, 260);
     gradEvol.addColorStop(0, "rgba(34, 211, 238, 0.45)");
     gradEvol.addColorStop(0.55, "rgba(99, 102, 241, 0.18)");
     gradEvol.addColorStop(1, "rgba(56, 189, 248, 0.0)");
@@ -568,12 +658,13 @@ function renderCharts(evol, aloc, provs) {
           tension: 0.35
         }]
       },
-      options: baseOpts
+      options: Object.assign({}, baseOpts, { scales: { x: { grid: { display: false } }, y: { beginAtZero: false } } })
     });
   } catch (e) {}
 
   try {
-    charts.aloc = new Chart(document.getElementById("chartAlocacao"), {
+    const ctxAloc = document.getElementById("chartAlocacao").getContext("2d");
+    charts.aloc = new Chart(ctxAloc, {
       type: "doughnut",
       data: {
         labels: aloc.map(a => a.classe),
@@ -584,7 +675,13 @@ function renderCharts(evol, aloc, provs) {
           borderColor: "rgba(15, 23, 42, 0.5)"
         }]
       },
-      options: baseOpts
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "62%",
+        animation: { duration: 450 },
+        plugins: { legend: { position: "top" } }
+      }
     });
   } catch (e) {}
 
