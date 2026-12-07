@@ -19,10 +19,10 @@
   <style>
     :root {
       --bg: #050914;
-      --surface: rgba(15, 23, 42, 0.62);
+      --surface: rgba(15, 23, 42, 0.72);
       --surface-solid: #0f172a;
-      --border: rgba(255, 255, 255, 0.12);
-      --border-glow: rgba(56, 189, 248, 0.35);
+      --border: rgba(56, 189, 248, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.45);
       --text: #f8fafc;
       --text-muted: #94a3b8;
       --primary: #38bdf8;
@@ -32,21 +32,19 @@
       --red: #f43f5e;
       --orb1: rgba(56, 189, 248, 0.22);
       --orb2: rgba(139, 92, 246, 0.20);
-      --orb3: rgba(16, 185, 129, 0.14);
     }
     [data-theme="light"] {
       --bg: #eef2ff;
-      --surface: rgba(255, 255, 255, 0.78);
+      --surface: rgba(255, 255, 255, 0.86);
       --surface-solid: #ffffff;
-      --border: rgba(15, 23, 42, 0.10);
-      --border-glow: rgba(59, 130, 246, 0.35);
+      --border: rgba(37, 99, 235, 0.14);
+      --border-glow: rgba(37, 99, 235, 0.38);
       --text: #0f172a;
       --text-muted: #475569;
       --primary: #2563eb;
       --accent: #7c3aed;
-      --orb1: rgba(56, 189, 248, 0.24);
-      --orb2: rgba(139, 92, 246, 0.18);
-      --orb3: rgba(16, 185, 129, 0.16);
+      --orb1: rgba(56, 189, 248, 0.22);
+      --orb2: rgba(139, 92, 246, 0.16);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -61,284 +59,270 @@
     }
 
     .aurora-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-      background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 45%),
-                  radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.09), transparent 50%);
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+      background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.10), transparent 45%),
+                  radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.10), transparent 50%);
     }
     .aurora-orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(78px);
-      will-change: transform;
+      position: absolute; border-radius: 50%; filter: blur(68px);
+      transform: translateZ(0); will-change: transform;
     }
     .aurora-orb-1 {
-      width: 420px; height: 420px; top: -110px; left: 120px;
-      background: radial-gradient(circle, var(--orb1), var(--orb3) 70%, transparent);
-      animation: auroraFloatA 16s ease-in-out infinite alternate;
+      width: 380px; height: 380px; top: -100px; left: 120px;
+      background: radial-gradient(circle, var(--orb1), transparent 72%);
+      animation: auroraFloatA 18s ease-in-out infinite alternate;
     }
     .aurora-orb-2 {
-      width: 460px; height: 460px; bottom: -140px; right: -60px;
-      background: radial-gradient(circle, var(--orb2), rgba(56, 189, 248, 0.10) 70%, transparent);
-      animation: auroraFloatB 20s ease-in-out infinite alternate;
+      width: 420px; height: 420px; bottom: -120px; right: -60px;
+      background: radial-gradient(circle, var(--orb2), transparent 72%);
+      animation: auroraFloatB 22s ease-in-out infinite alternate;
     }
     @keyframes auroraFloatA {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(48px, 34px, 0) scale(1.06); }
-      100% { transform: translate3d(-24px, 56px, 0) scale(0.97); }
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(36px, 42px, 0); }
     }
     @keyframes auroraFloatB {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(-44px, -36px, 0) scale(1.05); }
-      100% { transform: translate3d(20px, -50px, 0) scale(0.98); }
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-36px, -40px, 0); }
     }
 
-    .money-fx-layer {
-      position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden;
-    }
-    .money-pulse-in { animation: pulseEmerald 0.85s ease-out; }
-    .money-pulse-out { animation: pulseCoral 0.85s ease-out; }
+    .money-fx-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+    .money-pulse-in { animation: pulseEmerald 0.8s ease-out; }
+    .money-pulse-out { animation: pulseCoral 0.8s ease-out; }
     @keyframes pulseEmerald {
-      0% { box-shadow: inset 0 0 0 rgba(16, 185, 129, 0), 0 0 0 rgba(16, 185, 129, 0); }
-      45% { box-shadow: inset 0 0 42px rgba(16, 185, 129, 0.24), 0 0 28px rgba(16, 185, 129, 0.25); }
-      100% { box-shadow: inset 0 0 0 rgba(16, 185, 129, 0), 0 0 0 rgba(16, 185, 129, 0); }
+      0% { box-shadow: inset 0 0 0 rgba(16, 185, 129, 0); }
+      45% { box-shadow: inset 0 0 36px rgba(16, 185, 129, 0.25); }
+      100% { box-shadow: inset 0 0 0 rgba(16, 185, 129, 0); }
     }
     @keyframes pulseCoral {
-      0% { box-shadow: inset 0 0 0 rgba(244, 63, 94, 0), 0 0 0 rgba(244, 63, 94, 0); }
-      45% { box-shadow: inset 0 0 42px rgba(244, 63, 94, 0.24), 0 0 28px rgba(244, 63, 94, 0.25); }
-      100% { box-shadow: inset 0 0 0 rgba(244, 63, 94, 0), 0 0 0 rgba(244, 63, 94, 0); }
+      0% { box-shadow: inset 0 0 0 rgba(244, 63, 94, 0); }
+      45% { box-shadow: inset 0 0 36px rgba(244, 63, 94, 0.25); }
+      100% { box-shadow: inset 0 0 0 rgba(244, 63, 94, 0); }
     }
     .rs-particle {
-      position: fixed; font-weight: 800; font-size: 16px; letter-spacing: -0.02em;
-      padding: 4px 10px; border-radius: 999px; pointer-events: none; z-index: 95;
-      filter: blur(0.2px); will-change: transform, opacity;
+      position: fixed; font-weight: 800; font-size: 15px; padding: 4px 10px; border-radius: 999px;
+      pointer-events: none; z-index: 95; transform: translateZ(0); will-change: transform, opacity;
     }
     .rs-particle.in {
-      color: #34d399; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.35);
-      text-shadow: 0 0 12px rgba(16, 185, 129, 0.55); animation: rsFloatUp 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      color: #34d399; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.4);
+      animation: rsFloatUp 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .rs-particle.out {
-      color: #fb7185; background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(251, 113, 133, 0.35);
-      text-shadow: 0 0 12px rgba(244, 63, 94, 0.55); animation: rsFloatDown 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      color: #fb7185; background: rgba(244, 63, 94, 0.18); border: 1px solid rgba(251, 113, 133, 0.4);
+      animation: rsFloatDown 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes rsFloatUp {
-      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.85); }
+      0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.88); }
       20% { opacity: 1; }
-      100% { opacity: 0; transform: translate3d(var(--dx, 0px), -78px, 0) scale(1.08); }
+      100% { opacity: 0; transform: translate3d(var(--dx, 0px), -70px, 0) scale(1.06); }
     }
     @keyframes rsFloatDown {
-      0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.85); }
+      0% { opacity: 0; transform: translate3d(0, -12px, 0) scale(0.88); }
       20% { opacity: 1; }
-      100% { opacity: 0; transform: translate3d(var(--dx, 0px), 78px, 0) scale(1.08); }
+      100% { opacity: 0; transform: translate3d(var(--dx, 0px), 70px, 0) scale(1.06); }
     }
 
     .sidebar {
-      width: 235px; background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border-right: 1px solid var(--border); box-shadow: inset -1px 0 0 rgba(255,255,255,0.04);
-      padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20;
+      width: 235px; background: var(--surface); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-right: 1px solid var(--border); padding: 20px 14px; display: flex; flex-direction: column; gap: 6px;
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; transform: translateZ(0);
     }
     .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
     .brand-icon {
       width: 36px; height: 36px; border-radius: 11px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35); display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #22d3ee, #3b82f6, #8b5cf6);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45); display: flex; align-items: center; justify-content: center;
     }
     .brand-title { font-weight: 800; font-size: 15px; letter-spacing: -0.01em; }
     .brand-sub { font-size: 11px; color: var(--text-muted); }
     .nav-item {
       width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
       color: var(--text-muted); padding: 10px 12px; border-radius: 11px; font-size: 13px; font-weight: 500; cursor: pointer;
-      transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
     }
-    .nav-item:hover { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.22); color: var(--text); transform: translateX(2px); }
+    .nav-item:hover { background: rgba(56, 189, 248, 0.12); color: var(--text); transform: translateX(2px); }
     .nav-item.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.92), rgba(139, 92, 246, 0.88));
-      border-color: rgba(255, 255, 255, 0.22); color: #fff; font-weight: 600; box-shadow: 0 6px 22px rgba(56, 189, 248, 0.28);
+      background: linear-gradient(135deg, #06b6d4, #6366f1, #8b5cf6);
+      color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(56, 189, 248, 0.35);
     }
 
-    .main { position: relative; z-index: 1; margin-left: 235px; flex: 1; padding: 24px; max-width: 1400px; width: 100%; }
-    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .main { position: relative; z-index: 1; margin-left: 235px; flex: 1; padding: 22px; max-width: 1400px; width: 100%; transform: translateZ(0); }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
     .page-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
     .page-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
     .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .btn {
-      background: var(--surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px;
-      font-size: 13px; font-weight: 500; cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 8px 14px;
+      border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .btn:hover { border-color: var(--border-glow); box-shadow: 0 0 16px rgba(56, 189, 248, 0.18); transform: translateY(-1px); }
-    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn:hover { border-color: var(--border-glow); box-shadow: 0 0 14px rgba(56, 189, 248, 0.22); }
+    .btn:active { transform: scale(0.97); }
     .btn-primary {
-      background: linear-gradient(135deg, #38bdf8, #6366f1); border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(56, 189, 248, 0.26);
+      background: linear-gradient(135deg, #06b6d4, #3b82f6, #8b5cf6);
+      border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; font-weight: 600;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.32);
     }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
 
     .section { display: none; }
-    .section.active { display: block; animation: tabCascadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .section.active > * { animation: itemSlideFade 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    @keyframes tabCascadeIn { from { opacity: 0.35; } to { opacity: 1; } }
-    @keyframes itemSlideFade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .section.active { display: block; animation: tabFadeIn 0.28s ease-out both; }
+    @keyframes tabFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 18px; }
+    .stack-2 { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
 
     .term-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
     .term-pill {
-      background: rgba(2, 6, 23, 0.42); border: 1px solid var(--border); border-radius: 12px;
+      background: rgba(2, 6, 23, 0.45); border: 1px solid var(--border); border-radius: 12px;
       padding: 10px 12px; display: flex; flex-direction: column; gap: 3px;
     }
-    [data-theme="light"] .term-pill { background: rgba(248, 250, 252, 0.85); }
+    [data-theme="light"] .term-pill { background: rgba(248, 250, 252, 0.9); }
     .term-name { font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .term-val { font-size: 14px; font-weight: 800; color: var(--text); }
-    .term-var { font-size: 11px; font-weight: 600; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; }
+    .term-var { font-size: 11px; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; }
     .term-var.up { color: #34d399; }
     .term-var.down { color: #fb7185; }
 
     .arrow-up {
-      display: inline-block;
-      color: #10b981;
-      animation: arrowPulseUp 1.5s ease-in-out infinite;
+      display: inline-block; color: #10b981; text-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+      animation: arrowUpMove 1.4s ease-in-out infinite;
     }
     .arrow-down {
-      display: inline-block;
-      color: #f43f5e;
-      animation: arrowPulseDown 1.5s ease-in-out infinite;
+      display: inline-block; color: #f43f5e; text-shadow: 0 0 8px rgba(244, 63, 94, 0.7);
+      animation: arrowDownMove 1.4s ease-in-out infinite;
     }
-    @keyframes arrowPulseUp {
-      0%, 100% { transform: translateY(0); opacity: 0.85; }
-      50% { transform: translateY(-2.5px); opacity: 1; }
+    @keyframes arrowUpMove {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
     }
-    @keyframes arrowPulseDown {
-      0%, 100% { transform: translateY(0); opacity: 0.85; }
-      50% { transform: translateY(2.5px); opacity: 1; }
+    @keyframes arrowDownMove {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(2.5px); }
     }
 
+    /* BARRAS COM DEGRADÊ NEON FLUORESCENTE */
     .prog-track {
-      width: 100%; height: 10px; border-radius: 999px;
-      background: rgba(148, 163, 184, 0.18); overflow: hidden; margin: 8px 0;
+      width: 100%; height: 12px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16); overflow: hidden; margin-top: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
     .prog-fill {
       height: 100%; border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #10b981);
-      transition: width 0.6s ease;
+      background: linear-gradient(90deg, #22d3ee, #3b82f6, #8b5cf6);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .prog-fill.low { background: linear-gradient(90deg, #fb7185, #f97316); }
-    .prog-fill.mid { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-    .prog-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-    .prog-fill.danger { background: linear-gradient(90deg, #f43f5e, #fb7185); }
-    .prog-fill.neon {
-      background: linear-gradient(90deg, #10b981, #34d399);
-      box-shadow: 0 0 14px rgba(16, 185, 129, 0.8);
+    .prog-fill.neon-green {
+      background: linear-gradient(90deg, #6ee7b7, #10b981, #059669);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.7);
+    }
+    .prog-fill.neon-cyan {
+      background: linear-gradient(90deg, #67e8f9, #06b6d4, #3b82f6);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.7);
+    }
+    .prog-fill.neon-amber {
+      background: linear-gradient(90deg, #fde047, #f59e0b, #ea580c);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.65);
+    }
+    .prog-fill.neon-red {
+      background: linear-gradient(90deg, #fb7185, #f43f5e, #e11d48);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.72);
     }
 
     .pill-toggle {
-      display: inline-flex;
-      background: rgba(148, 163, 184, 0.14);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 2px;
-      gap: 2px;
+      display: inline-flex; background: rgba(148, 163, 184, 0.14); border: 1px solid var(--border);
+      border-radius: 999px; padding: 2px; gap: 2px;
     }
     .pill-toggle button {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
+      background: transparent; border: none; color: var(--text-muted);
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer;
     }
     .pill-toggle button.active {
-      background: var(--primary);
-      color: #fff;
+      background: linear-gradient(135deg, #06b6d4, #6366f1); color: #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
     }
 
     .card {
-      background: var(--surface); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.24);
-      border-radius: 16px; padding: 18px; transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+      background: var(--surface); border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.22);
+      border-radius: 16px; padding: 16px; transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .card:hover { border-color: rgba(56, 189, 248, 0.24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.30); }
+    .card:hover { border-color: var(--border-glow); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 20px rgba(56, 189, 248, 0.14); }
     .kpi-clickable { cursor: pointer; }
-    .kpi-clickable:hover { border-color: var(--border-glow); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 22px rgba(56, 189, 248, 0.20); }
+    .kpi-clickable:hover { border-color: var(--border-glow); }
     .kpi-clickable:active { transform: scale(0.985); }
     .tilt-card { transform-style: preserve-3d; will-change: transform; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
     .kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
-    .kpi-value { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-value { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
 
-    .chart-box { height: 260px; position: relative; }
+    .chart-box { height: 250px; position: relative; }
 
-    .form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-    .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 135px; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 130px; }
     .form-group label { font-size: 12px; color: var(--text-muted); }
     .form-group input, .form-group select, .month-select {
       background: rgba(2, 6, 23, 0.55); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
+      border-radius: 10px; padding: 8px 11px; font-size: 13px; outline: none;
     }
     [data-theme="light"] .form-group input,
     [data-theme="light"] .form-group select,
-    [data-theme="light"] .month-select { background: rgba(255, 255, 255, 0.85); }
+    [data-theme="light"] .month-select { background: rgba(255, 255, 255, 0.88); }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; }
+    th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
     .clickable-row { cursor: pointer; transition: background 0.15s ease; }
     .clickable-row:hover { background: rgba(56, 189, 248, 0.09); }
     .subtle-col { color: var(--text-muted); }
 
-    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
-    .badge-green { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
-    .badge-amber { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
-    .badge-red { background: rgba(244,63,94,0.16); color: #fb7185; border: 1px solid rgba(244,63,94,0.25); }
-    .badge-blue { background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.25); }
-    .badge-purple { background: rgba(139,92,246,0.16); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.28); }
-    .badge-cyan { background: rgba(6,182,212,0.16); color: #67e8f9; border: 1px solid rgba(6,182,212,0.28); }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge-green { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(52,211,153,0.35); box-shadow: 0 0 10px rgba(16,185,129,0.22); }
+    .badge-amber { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(251,191,36,0.35); box-shadow: 0 0 10px rgba(245,158,11,0.20); }
+    .badge-red { background: rgba(244,63,94,0.18); color: #fb7185; border: 1px solid rgba(251,113,133,0.35); box-shadow: 0 0 10px rgba(244,63,94,0.22); }
+    .badge-blue { background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); box-shadow: 0 0 10px rgba(56,189,248,0.22); }
+    .badge-purple { background: rgba(139,92,246,0.18); color: #c4b5fd; border: 1px solid rgba(196,181,253,0.35); box-shadow: 0 0 10px rgba(139,92,246,0.22); }
+    .badge-cyan { background: rgba(6,182,212,0.18); color: #67e8f9; border: 1px solid rgba(103,232,249,0.35); box-shadow: 0 0 10px rgba(6,182,212,0.22); }
 
     .month-controls { display: flex; gap: 8px; align-items: center; }
     .month-total-banner {
       display: flex; justify-content: space-between; align-items: center;
-      background: rgba(2, 6, 23, 0.42); border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.45); border: 1px solid var(--border);
       border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
     }
-    [data-theme="light"] .month-total-banner { background: rgba(248, 250, 252, 0.75); }
+    [data-theme="light"] .month-total-banner { background: rgba(248, 250, 252, 0.85); }
     .month-total-lbl { font-size: 12px; color: var(--text-muted); }
-    .month-total-val { font-size: 16px; font-weight: 700; }
+    .month-total-val { font-size: 16px; font-weight: 800; }
 
     .modal-overlay {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.74);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-overlay.open { display: flex; }
     .modal-card {
-      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 18px; width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; padding: 20px;
+      background: var(--surface-solid); border: 1px solid var(--border-glow);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); border-radius: 18px;
+      width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; padding: 20px;
     }
-    [data-theme="light"] .modal-card { background: rgba(255, 255, 255, 0.94); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .modal-title { font-size: 17px; font-weight: 700; }
     .modal-close { background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
     .modal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
     .modal-stat { background: rgba(2, 6, 23, 0.45); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    [data-theme="light"] .modal-stat { background: rgba(248, 250, 252, 0.85); }
+    [data-theme="light"] .modal-stat { background: rgba(248, 250, 252, 0.88); }
     .modal-stat-lbl { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
     .modal-stat-val { font-size: 16px; font-weight: 700; }
 
     .toast {
-      position: fixed; bottom: 20px; right: 20px; background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-glow); color: var(--text); padding: 12px 16px; border-radius: 12px; font-size: 13px; display: none; z-index: 100;
+      position: fixed; bottom: 20px; right: 20px; background: var(--surface-solid);
+      border: 1px solid var(--border-glow); box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+      color: var(--text); padding: 12px 16px; border-radius: 12px; font-size: 13px; display: none; z-index: 100;
     }
 
     body.privacy-on .sensitive-val { filter: blur(7px); user-select: none; }
@@ -351,11 +335,13 @@
       .term-grid { grid-template-columns: repeat(2, 1fr); }
       .sidebar {
         position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: auto;
-        flex-direction: row; overflow-x: auto; padding: 8px; border-right: none; border-top: 1px solid var(--border); gap: 4px;
+        flex-direction: row; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        padding: 8px; border-right: none; border-top: 1px solid var(--border); gap: 4px;
       }
       .brand { display: none; }
       .nav-item { width: auto; white-space: nowrap; padding: 8px 10px; font-size: 12px; }
-      .main { margin-left: 0; padding: 16px 14px 84px; }
+      .main { margin-left: 0; padding: 14px 12px 84px; }
+      .kpi-value { font-size: 19px; }
       .modal-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -428,29 +414,31 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:20px;">
+      <!-- COBERTURA DE GASTOS (CAIXA DEFASADO: MÊS ANTERIOR -> MÊS ATUAL) -->
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <span class="card-title">🛡️ Cobertura de Gastos pela Renda Passiva</span>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="badge badge-green" id="cob-badge">—</span>
+            <span class="badge badge-green" id="cob-badge">0,0% Usado</span>
             <div class="pill-toggle">
               <button id="btn-cob-dez" class="active" onclick="alternarMesCobertura('dez')">Dez/26</button>
               <button id="btn-cob-nov" onclick="alternarMesCobertura('nov')">Nov/26</button>
             </div>
           </div>
         </div>
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;margin-bottom:4px;">
-          <span id="cob-txt">—</span>
+        <div class="prog-track"><div class="prog-fill neon-green" id="cob-bar" style="width:0%"></div></div>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:10px;">
+          <span id="cob-base-gasto" style="color:var(--text-muted)">Base Nov: — • Gasto Dez: —</span>
+          <span id="cob-sobra" class="sensitive-val" style="font-weight:700;color:var(--green)">Sobra: —</span>
         </div>
-        <div class="prog-track"><div class="prog-fill" id="cob-bar" style="width:0%"></div></div>
       </div>
 
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">🌡️ Termômetro de Mercado</span></div>
         <div class="term-grid" id="grid-termometro"></div>
       </div>
 
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <span class="card-title">🏆 Duelo de Benchmarks</span>
           <span class="badge badge-blue" id="bench-mes">Ref: —</span>
@@ -471,7 +459,7 @@
 
     <!-- 2. INVESTIMENTOS -->
     <section id="sec-investimentos" class="section">
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">Lançar Ordem (Compra / Venda — Aceita data passada)</span></div>
         <div class="form-row">
           <div class="form-group"><label>Data</label><input id="ord-data" type="date"></div>
@@ -482,7 +470,7 @@
           <button class="btn btn-primary" onclick="enviarOrdem()">Registrar Ordem</button>
         </div>
       </div>
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">Renda Variável &amp; Cetipados (Toque no ativo para detalhes)</span></div>
         <div class="table-wrap"><table id="tbl-rv"><thead><tr><th>Ticker</th><th>Classe</th><th>Qtde</th><th>PM</th><th>Cotação</th><th>Atual</th><th>P/VP</th><th>Retorno</th></tr></thead><tbody></tbody></table></div>
       </div>
@@ -494,7 +482,7 @@
 
     <!-- 3. DESPESAS -->
     <section id="sec-despesas" class="section">
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">Registrar Gasto Rápido (Aceita data passada)</span></div>
         <div class="form-row">
           <div class="form-group"><label>Data</label><input id="gasto-data" type="date"></div>
@@ -537,7 +525,7 @@
 
     <!-- 4. RENDA PASSIVA -->
     <section id="sec-proventos" class="section">
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">Registrar Provento (Aceita data passada)</span></div>
         <div class="form-row">
           <div class="form-group"><label>Data</label><input id="prov-data" type="date"></div>
@@ -562,41 +550,34 @@
         </div>
       </div>
 
-      <!-- DUAS BARRAS GÊMEAS DE META -->
-      <div class="grid-2">
+      <!-- DUAS BARRAS RETANGULARES LARGAS EMPILHADAS -->
+      <div class="stack-2">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">🎯 Meta 1% a.m. em FIIs &amp; Renda (Yield on Cost)</span>
-            <span class="badge badge-blue" id="yoc-badge">0,00% a.m.</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="card-title">Meta FIIs (1% a.m.)</span>
+              <span class="badge badge-green" id="yoc-badge">0,00% a.m.</span>
+            </div>
+            <span class="sensitive-val" id="yoc-valor" style="font-size:17px;font-weight:800;color:#34d399;">R$ 0,00</span>
           </div>
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;margin-bottom:4px;">
-            <span id="yoc-detalhe">Proventos FIIs: — ÷ Investido: —</span>
-            <span style="color:var(--text-muted)">Meta: 1,00% a.m.</span>
-          </div>
-          <div class="prog-track"><div class="prog-fill" id="yoc-bar" style="width:0%"></div></div>
+          <div class="prog-track"><div class="prog-fill neon-green" id="yoc-bar" style="width:0%"></div></div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <span class="card-title">💼 Rendimento Total da Carteira no Mês (Patrimônio Completo)</span>
-            <span class="badge badge-blue" id="yoc-total-badge">0,00% a.m.</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="card-title">Rendimento Total da Carteira</span>
+              <select id="filtro-mes-yoc-total" class="month-select" style="padding:4px 8px;font-size:12px;" onchange="renderBarrasRendaPassiva()"></select>
+              <span class="badge badge-cyan" id="yoc-total-badge">0,00% a.m.</span>
+            </div>
+            <span class="sensitive-val" id="yoc-total-valor" style="font-size:17px;font-weight:800;color:#67e8f9;">R$ 0,00</span>
           </div>
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;margin-bottom:4px;">
-            <span id="yoc-total-detalhe">Total Recebido no Mês (—) ÷ Total Investido Geral (—)</span>
-            <span id="yoc-total-ref" style="color:var(--text-muted)">Previsto: — | Meta: 0,85% a.m.</span>
-          </div>
-          <div class="prog-track"><div class="prog-fill" id="yoc-total-bar" style="width:0%"></div></div>
+          <div class="prog-track"><div class="prog-fill neon-cyan" id="yoc-total-bar" style="width:0%"></div></div>
         </div>
       </div>
 
-      <!-- GRÁFICO MENSAL -->
-      <div class="card" style="margin-bottom:20px;">
-        <div class="card-header"><span class="card-title">Evolução Mensal de Proventos</span></div>
-        <div class="chart-box sensitive-chart"><canvas id="chartProventos"></canvas></div>
-      </div>
-
-      <!-- PROVENTOS POR ATIVO (NO TOPO EM DESTAQUE) -->
-      <div class="card" style="margin-bottom:20px;">
+      <!-- PROVENTOS POR ATIVO EM DESTAQUE NO TOPO -->
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <span class="card-title">Proventos por Ativo (Toque para histórico)</span>
           <div class="month-controls">
@@ -606,19 +587,25 @@
         </div>
         <div class="month-total-banner">
           <span class="month-total-lbl" id="lbl-total-prov-mes">Total Recebido</span>
-          <span class="month-total-val sensitive-val" style="color:var(--green)" id="val-total-prov-mes">R$ 0,00</span>
+          <span class="badge badge-green sensitive-val" id="val-total-prov-mes" style="font-size:13px;">Total Recebido: R$ 0,00</span>
         </div>
         <div class="table-wrap">
           <table id="tbl-prov-ativos">
             <thead>
-              <tr><th>Ativo</th><th>Classe</th><th>Cotas</th><th>Últ. Pgto</th><th>Por Cota</th><th>DY Mês (%)</th><th>Vs. Mês Ant.</th><th>Total Recebido</th></tr>
+              <tr><th>Ativo</th><th>Classe</th><th>Cotas</th><th>Por Cota</th><th>Total Pago</th><th>DY Mês (%)</th><th>Vs. Mês Ant.</th></tr>
             </thead>
             <tbody></tbody>
           </table>
         </div>
       </div>
 
-      <!-- RADAR DE PAGAMENTOS (NA PARTE INFERIOR, COMPACTO) -->
+      <!-- GRÁFICO MENSAL -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header"><span class="card-title">Evolução Mensal de Proventos</span></div>
+        <div class="chart-box sensitive-chart"><canvas id="chartProventos"></canvas></div>
+      </div>
+
+      <!-- RADAR DE PAGAMENTOS COMPACTO NA PARTE INFERIOR -->
       <div class="card">
         <div class="card-header">
           <span class="card-title">Radar de Pagamentos</span>
@@ -630,7 +617,7 @@
 
     <!-- 5. VALUATION -->
     <section id="sec-valuation" class="section">
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">Lupa: Analisar Qualquer Ativo (Sem Salvar na Carteira)</span></div>
         <div class="form-row">
           <div class="form-group"><label>Ticker</label><input id="lupa-ticker" placeholder="Ex: TAEE11, PETR4, HGLG11" style="text-transform:uppercase;"></div>
@@ -649,7 +636,7 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <div>
             <span class="card-title">Valuation — Ações (Toque para análise detalhada)</span>
@@ -667,7 +654,7 @@
 
     <!-- 6. TESTAR APORTE -->
     <section id="sec-aporte" class="section">
-      <div class="card" style="margin-bottom:20px;">
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">Simulador de Aporte na Carteira (Máx. 25% por Ativo)</span></div>
         <div class="form-row" style="margin-bottom:14px;">
           <div class="form-group"><label>Valor para Simular (R$)</label><input id="ap-valor" type="number" value="3000" step="50" oninput="simularAporteCarteira()"></div>
