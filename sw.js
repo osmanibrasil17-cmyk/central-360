@@ -1,25 +1,29 @@
-const CACHE_NAME = "central-360-v1";
-const STATIC_ASSETS = [
+const CACHE_NAME = "central-360-aurora-v2";
+const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./app.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE).catch(() => {}))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -29,17 +33,16 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+      const rede = fetch(event.request)
+        .then((resp) => {
+          if (resp && resp.status === 200 && resp.type === "basic") {
+            const copia = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
           }
-          return res;
+          return resp;
         })
         .catch(() => cached);
-
-      return cached || networkFetch;
+      return cached || rede;
     })
   );
 });
