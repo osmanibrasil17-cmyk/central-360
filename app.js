@@ -440,7 +440,8 @@ function renderGraficoGastos_(valoresGrafico) {
     if (!canvasG) return;
     const ativas = (valoresGrafico || []).filter(c => Number(c.atual) > 0);
     const labels = ativas.length ? ativas.map(c => c.nome) : ["Sem gastos"];
-    const dados = ativas.length ? ativas.map(c => Number(c.atual)) :;
+    const dados = ativas.length ? ativas.map(c => Number(c.atual)) : new Array(1).fill(1);
+
     charts.gastos = new Chart(canvasG, {
       type: "doughnut",
       data: {
