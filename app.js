@@ -64,7 +64,7 @@ function atualizarGraficosVisiveis_(abaId) {
       try {
         if (charts[k]) {
           charts[k].resize();
-          charts[k].update("none");
+          charts[k].update();
         }
       } catch (e) {
         console.error(`Erro ao atualizar gráfico ${k}:`, e);
