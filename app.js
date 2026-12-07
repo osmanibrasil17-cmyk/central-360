@@ -846,12 +846,13 @@ async function enviarProvento() {
   const btn = document.querySelector("#sec-proventos .btn-primary");
   const dataStr = document.getElementById("prov-data").value;
   const ticker = document.getElementById("prov-ticker").value.trim().toUpperCase();
+  const categoria = document.getElementById("prov-cat") ? document.getElementById("prov-cat").value : "";
   const val = Number(document.getElementById("prov-val").value);
   if (!ticker || !Number.isFinite(val) || val <= 0) return showToast("Preencha ticker e valor válidos.");
   isSubmitting = true;
   try {
     showToast("Registrando provento...");
-    const res = await apiPost({ action: "provento", ticker, valor: val, dataStr });
+    const res = await apiPost({ action: "provento", ticker, valor: val, dataStr, categoria });
     DATA = res.data;
     renderAll();
     dispararAnimacaoDinheiro("in", btn);
