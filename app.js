@@ -9,6 +9,58 @@ const countUpFrames = new WeakMap();
 const fmtBRL = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtPct = (v) => (Number(v || 0) * 100).toFixed(2).replace(".", ",") + "%";
 
+function temaPorHorario() {
+  const hora = new Date().getHours();
+  return (hora >= 6 && hora < 18) ? "light" : "dark";
+}
+
+function aplicarTemaInicial() {
+  const salvoManual = localStorage.getItem("theme_manual");
+  const temaSalvo = localStorage.getItem("theme");
+  const tema = (salvoManual === "1" && (temaSalvo === "light" || temaSalvo === "dark"))
+    ? temaSalvo
+    : temaPorHorario();
+  document.documentElement.setAttribute("data-theme", tema);
+  if (salvoManual !== "1") {
+    localStorage.setItem("theme", tema);
+  }
+}
+
+function dispararAnimacaoDinheiro(direcao, origemEl) {
+  const ehEntrada = direcao === "in";
+  const mainEl = document.querySelector(".main");
+  if (mainEl) {
+    mainEl.classList.remove("money-pulse-in", "money-pulse-out");
+    void mainEl.offsetWidth;
+    mainEl.classList.add(ehEntrada ? "money-pulse-in" : "money-pulse-out");
+  }
+
+  const layer = document.getElementById("money-fx-layer");
+  if (!layer) return;
+
+  const rect = origemEl && origemEl.getBoundingClientRect
+    ? origemEl.getBoundingClientRect()
+    : { left: window.innerWidth * 0.5, top: window.innerHeight * 0.5, width: 120, height: 40 };
+
+  const baseX = rect.left + rect.width * 0.5;
+  const baseY = rect.top + rect.height * 0.5;
+  const qtd = 7;
+
+  for (let i = 0; i < qtd; i++) {
+    const p = document.createElement("span");
+    p.className = `rs-particle ${ehEntrada ? "in" : "out"}`;
+    p.textContent = ehEntrada ? "+R$" : "-R$";
+    const offsetX = (i - (qtd - 1) / 2) * 26 + ((Math.random() - 0.5) * 18);
+    const driftX = (Math.random() - 0.5) * 44;
+    p.style.left = `${Math.max(12, Math.min(window.innerWidth - 64, baseX + offsetX))}px`;
+    p.style.top = `${Math.max(24, Math.min(window.innerHeight - 44, baseY + (Math.random() - 0.5) * 14))}px`;
+    p.style.setProperty("--dx", `${driftX.toFixed(1)}px`);
+    p.style.animationDelay = `${(i * 0.055).toFixed(2)}s`;
+    layer.appendChild(p);
+    setTimeout(() => p.remove(), 1450);
+  }
+}
+
 function animateCountUp(el, targetValue, formatter, duration = 650) {
   if (!el) return;
   const prevRaf = countUpFrames.get(el);
@@ -90,8 +142,11 @@ function nav(id, btn) {
   const targetSec = document.getElementById("sec-" + id);
   void targetSec.offsetWidth;
   targetSec.classList.add("active");
-  btn.classList.add("active");
-  document.getElementById("header-title").textContent = btn.textContent.replace(/^[^\s]+\s/, "");
+  const navBtn = btn || document.querySelector(`.nav-item[data-nav="${id}"]`);
+  if (navBtn) {
+    navBtn.classList.add("active");
+    document.getElementById("header-title").textContent = navBtn.textContent.replace(/^[^\s]+\s/, "");
+  }
   if (id === "visao" && DATA) {
     animateCountUp(document.getElementById("kpi-patrimonio"), DATA.kpis.patrimonioAtual, fmtBRL);
     animateCountUp(document.getElementById("kpi-resultado"), DATA.kpis.resultadoValor, fmtBRL);
@@ -108,10 +163,28 @@ function nav(id, btn) {
   if (id === "aporte") simularAporteCarteira();
 }
 
+function abrirAbaViaKpi(id, opts = {}) {
+  const btn = document.querySelector(`.nav-item[data-nav="${id}"]`);
+  nav(id, btn);
+  if (id === "despesas" && opts.mes === "ATUAL") {
+    voltarMesAtual("desp");
+  } else if (id === "proventos" && opts.mes === "ATUAL") {
+    const selProv = document.getElementById("filtro-mes-prov");
+    if (selProv) {
+      const mesAtual = getMesAtualStr();
+      const temMes = Array.from(selProv.options).some(o => o.value === mesAtual);
+      selProv.value = temMes ? mesAtual : "TODOS";
+      renderProventosMes();
+    }
+  }
+}
+
 function toggleTheme() {
   const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  document.documentElement.setAttribute("data-theme", isLight ? "dark" : "light");
-  localStorage.setItem("theme", isLight ? "dark" : "light");
+  const proximo = isLight ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", proximo);
+  localStorage.setItem("theme", proximo);
+  localStorage.setItem("theme_manual", "1");
   if (DATA) renderAll();
 }
 
@@ -744,6 +817,7 @@ function abrirModalProventoAtivo(ticker) {
 
 async function enviarGasto() {
   if (isSubmitting) return;
+  const btn = document.querySelector("#sec-despesas .btn-primary");
   const dataStr = document.getElementById("gasto-data").value;
   const cat = document.getElementById("gasto-cat").value;
   const val = Number(document.getElementById("gasto-val").value);
@@ -755,6 +829,7 @@ async function enviarGasto() {
     const res = await apiPost({ action: "gasto", cat, valor: val, desc, dataStr });
     DATA = res.data;
     renderAll();
+    dispararAnimacaoDinheiro("out", btn);
     document.getElementById("gasto-val").value = "";
     document.getElementById("gasto-desc").value = "";
     document.getElementById("gasto-data").value = new Date().toISOString().split("T")[0];
@@ -768,6 +843,7 @@ async function enviarGasto() {
 
 async function enviarProvento() {
   if (isSubmitting) return;
+  const btn = document.querySelector("#sec-proventos .btn-primary");
   const dataStr = document.getElementById("prov-data").value;
   const ticker = document.getElementById("prov-ticker").value.trim().toUpperCase();
   const val = Number(document.getElementById("prov-val").value);
@@ -778,6 +854,7 @@ async function enviarProvento() {
     const res = await apiPost({ action: "provento", ticker, valor: val, dataStr });
     DATA = res.data;
     renderAll();
+    dispararAnimacaoDinheiro("in", btn);
     document.getElementById("prov-ticker").value = "";
     document.getElementById("prov-val").value = "";
     document.getElementById("prov-data").value = new Date().toISOString().split("T")[0];
@@ -791,6 +868,7 @@ async function enviarProvento() {
 
 async function enviarOrdem() {
   if (isSubmitting) return;
+  const btn = document.querySelector("#sec-investimentos .btn-primary");
   const dataStr = document.getElementById("ord-data").value;
   const tipo = document.getElementById("ord-tipo").value;
   const ticker = document.getElementById("ord-ticker").value.trim().toUpperCase();
@@ -803,6 +881,7 @@ async function enviarOrdem() {
     const res = await apiPost({ action: "ordem", tipo, ticker, qtde, preco, taxas: 0, dataStr });
     DATA = res.data;
     renderAll();
+    dispararAnimacaoDinheiro(tipo === "VENDA" ? "out" : "in", btn);
     document.getElementById("ord-data").value = new Date().toISOString().split("T")[0];
     showToast("Ordem registrada!");
   } catch (err) {
@@ -843,7 +922,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-if (localStorage.getItem("theme") === "light") document.documentElement.setAttribute("data-theme", "light");
+aplicarTemaInicial();
 if (localStorage.getItem("privacy_mode") === "1") togglePrivacy();
 const hojeISO = new Date().toISOString().split("T")[0];
 document.getElementById("gasto-data").value = hojeISO;
