@@ -11,10 +11,6 @@ const MESES_ABREV = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ag
 const fmtBRL = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtPct = (v) => (Number(v || 0) * 100).toFixed(2).replace(".", ",") + "%";
 
-const CHART_EVENTS = ["mousemove", "mouseout", "click", "touchstart", "touchmove"];
-const CHART_INTERACTION = { mode: "nearest", intersect: true };
-const CHART_TOOLTIP_OPTS = { enabled: true };
-
 function obterMesAnterior(ano, mes) {
   const dt = new Date(Number(ano), Number(mes) - 2, 1);
   const anoAnt = dt.getFullYear();
@@ -45,12 +41,7 @@ function getMesAtualStr() {
 
 if (typeof Chart !== "undefined" && Chart.defaults) {
   Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-  Chart.defaults.animation = { duration: 450, easing: "easeOutQuart" };
-  Chart.defaults.events = CHART_EVENTS;
-  Chart.defaults.interaction = CHART_INTERACTION;
-  if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
-    Chart.defaults.plugins.tooltip.enabled = true;
-  }
+  Chart.defaults.animation = { duration: 400 };
 }
 
 function destruirGrafico_(chave) {
@@ -66,17 +57,17 @@ function destruirGrafico_(chave) {
 
 function atualizarGraficosVisiveis_(abaId) {
   requestAnimationFrame(() => {
-    const mapa = abaId === "despesas"
+    const chaves = abaId === "despesas"
       ? ["gastos"]
       : (abaId === "proventos" ? ["prov"] : ["evol", "aloc"]);
-    mapa.forEach((k) => {
+    chaves.forEach((k) => {
       try {
         if (charts[k]) {
           charts[k].resize();
-          charts[k].update();
+          charts[k].update("none");
         }
       } catch (e) {
-        console.error(`Erro ao redimensionar gráfico ${k}:`, e);
+        console.error(`Erro ao atualizar gráfico ${k}:`, e);
       }
     });
   });
@@ -207,6 +198,7 @@ function nav(id, btn) {
     animateCountUp(document.getElementById("kpi-resultado"), DATA.kpis.resultadoValor, fmtBRL);
     animateCountUp(document.getElementById("kpi-proventos"), DATA.kpis.proventosMesAtual ?? DATA.kpis.proventosMesCard, fmtBRL);
     animateCountUp(document.getElementById("kpi-gastos"), DATA.despesas.gastoMes, fmtBRL);
+    renderCharts(DATA.evolucaoPatrimonio || [], DATA.alocacao || [], DATA.matrizProv || []);
     atualizarGraficosVisiveis_("visao");
   }
   if (id === "despesas" && DATA) {
@@ -214,6 +206,7 @@ function nav(id, btn) {
     atualizarGraficosVisiveis_("despesas");
   }
   if (id === "proventos" && DATA) {
+    renderCharts(DATA.evolucaoPatrimonio || [], DATA.alocacao || [], DATA.matrizProv || []);
     atualizarGraficosVisiveis_("proventos");
   }
   if (id === "simulador") atualizarRegrasSimulador();
@@ -502,10 +495,7 @@ function renderDespesasMes() {
           responsive: true,
           maintainAspectRatio: false,
           cutout: "62%",
-          animation: { duration: 450 },
-          events: CHART_EVENTS,
-          interaction: CHART_INTERACTION,
-          plugins: { legend: { position: "top" }, tooltip: CHART_TOOLTIP_OPTS }
+          plugins: { legend: { position: "top" } }
         }
       });
     }
@@ -690,10 +680,7 @@ function renderCharts(evol, aloc, provs) {
   const baseOpts = {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 450 },
-    events: CHART_EVENTS,
-    interaction: CHART_INTERACTION,
-    plugins: { tooltip: CHART_TOOLTIP_OPTS }
+    animation: { duration: 400 }
   };
 
   try {
@@ -747,7 +734,7 @@ function renderCharts(evol, aloc, provs) {
         },
         options: Object.assign({}, baseOpts, {
           cutout: "62%",
-          plugins: { legend: { position: "top" }, tooltip: CHART_TOOLTIP_OPTS }
+          plugins: { legend: { position: "top" } }
         })
       });
     }
