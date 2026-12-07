@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Central 360°">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cpath d='M25 65 L42 48 L56 58 L75 35' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='44' fill='url(%23g)'/%3E%3Cpath d='M44 126 L78 92 L106 112 L148 64' stroke='white' stroke-width='14' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -36,7 +36,7 @@
     }
     [data-theme="light"] {
       --bg: #eef2ff;
-      --surface: rgba(255, 255, 255, 0.76);
+      --surface: rgba(255, 255, 255, 0.78);
       --surface-solid: #ffffff;
       --border: rgba(15, 23, 42, 0.10);
       --border-glow: rgba(59, 130, 246, 0.35);
@@ -57,6 +57,7 @@
       min-height: 100vh;
       overflow-x: hidden;
       position: relative;
+      transition: background 0.25s ease, color 0.25s ease;
     }
 
     .aurora-bg {
@@ -99,6 +100,67 @@
       0% { transform: translate3d(0, 0, 0) scale(1); }
       50% { transform: translate3d(-44px, -36px, 0) scale(1.05); }
       100% { transform: translate3d(20px, -50px, 0) scale(0.98); }
+    }
+
+    /* ANIMAÇÃO DE DINHEIRO (ENTRADA VERDE / SAÍDA VERMELHA) */
+    .money-fx-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .money-pulse-in {
+      animation: pulseEmerald 0.85s ease-out;
+    }
+    .money-pulse-out {
+      animation: pulseCoral 0.85s ease-out;
+    }
+    @keyframes pulseEmerald {
+      0% { box-shadow: inset 0 0 0 rgba(16, 185, 129, 0), 0 0 0 rgba(16, 185, 129, 0); }
+      45% { box-shadow: inset 0 0 42px rgba(16, 185, 129, 0.24), 0 0 28px rgba(16, 185, 129, 0.25); }
+      100% { box-shadow: inset 0 0 0 rgba(16, 185, 129, 0), 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    @keyframes pulseCoral {
+      0% { box-shadow: inset 0 0 0 rgba(244, 63, 94, 0), 0 0 0 rgba(244, 63, 94, 0); }
+      45% { box-shadow: inset 0 0 42px rgba(244, 63, 94, 0.24), 0 0 28px rgba(244, 63, 94, 0.25); }
+      100% { box-shadow: inset 0 0 0 rgba(244, 63, 94, 0), 0 0 0 rgba(244, 63, 94, 0); }
+    }
+    .rs-particle {
+      position: fixed;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 95;
+      filter: blur(0.2px);
+      will-change: transform, opacity;
+    }
+    .rs-particle.in {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      text-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+      animation: rsFloatUp 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .rs-particle.out {
+      color: #fb7185;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      text-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+      animation: rsFloatDown 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes rsFloatUp {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.85); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate3d(var(--dx, 0px), -78px, 0) scale(1.08); }
+    }
+    @keyframes rsFloatDown {
+      0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.85); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate3d(var(--dx, 0px), 78px, 0) scale(1.08); }
     }
 
     .sidebar {
@@ -225,11 +287,21 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.24);
       border-radius: 16px;
       padding: 18px;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
     }
     .card:hover {
       border-color: rgba(56, 189, 248, 0.24);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.30);
+    }
+    .kpi-clickable {
+      cursor: pointer;
+    }
+    .kpi-clickable:hover {
+      border-color: var(--border-glow);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 22px rgba(56, 189, 248, 0.20);
+    }
+    .kpi-clickable:active {
+      transform: scale(0.985);
     }
     .tilt-card {
       transform-style: preserve-3d;
@@ -262,7 +334,7 @@
     [data-theme="light"] .form-group input,
     [data-theme="light"] .form-group select,
     [data-theme="light"] .month-select {
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.85);
     }
     .form-group input:focus, .form-group select:focus, .month-select:focus {
       border-color: var(--primary);
@@ -305,7 +377,7 @@
     }
     .modal-overlay.open { display: flex; }
     .modal-card {
-      background: rgba(15, 23, 42, 0.84);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
@@ -314,7 +386,7 @@
       width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; padding: 20px;
       animation: itemSlideFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    [data-theme="light"] .modal-card { background: rgba(255, 255, 255, 0.92); }
+    [data-theme="light"] .modal-card { background: rgba(255, 255, 255, 0.94); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .modal-title { font-size: 17px; font-weight: 700; }
     .modal-close { background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
@@ -370,6 +442,7 @@
     <div class="aurora-orb aurora-orb-1"></div>
     <div class="aurora-orb aurora-orb-2"></div>
   </div>
+  <div class="money-fx-layer" id="money-fx-layer" aria-hidden="true"></div>
 
   <aside class="sidebar">
     <div class="brand">
@@ -384,13 +457,13 @@
         <div class="brand-sub">Osmani • PWA</div>
       </div>
     </div>
-    <button class="nav-item active" onclick="nav('visao', this)">📊 Visão Geral</button>
-    <button class="nav-item" onclick="nav('investimentos', this)">💼 Investimentos</button>
-    <button class="nav-item" onclick="nav('despesas', this)">💸 Despesas</button>
-    <button class="nav-item" onclick="nav('proventos', this)">💰 Renda Passiva</button>
-    <button class="nav-item" onclick="nav('valuation', this)">🎯 Valuation</button>
-    <button class="nav-item" onclick="nav('aporte', this)">🧪 Testar Aporte</button>
-    <button class="nav-item" onclick="nav('simulador', this)">🏦 Simulador RF</button>
+    <button class="nav-item active" data-nav="visao" onclick="nav('visao', this)">📊 Visão Geral</button>
+    <button class="nav-item" data-nav="investimentos" onclick="nav('investimentos', this)">💼 Investimentos</button>
+    <button class="nav-item" data-nav="despesas" onclick="nav('despesas', this)">💸 Despesas</button>
+    <button class="nav-item" data-nav="proventos" onclick="nav('proventos', this)">💰 Renda Passiva</button>
+    <button class="nav-item" data-nav="valuation" onclick="nav('valuation', this)">🎯 Valuation</button>
+    <button class="nav-item" data-nav="aporte" onclick="nav('aporte', this)">🧪 Testar Aporte</button>
+    <button class="nav-item" data-nav="simulador" onclick="nav('simulador', this)">🏦 Simulador RF</button>
   </aside>
 
   <main class="main">
@@ -410,10 +483,26 @@
     <!-- 1. VISÃO GERAL -->
     <section id="sec-visao" class="section active">
       <div class="grid-4">
-        <div class="card tilt-card"><div class="kpi-label">Patrimônio Atual</div><div class="kpi-value sensitive-val" id="kpi-patrimonio">—</div><div class="kpi-sub sensitive-val" id="kpi-investido">Investido: —</div></div>
-        <div class="card tilt-card"><div class="kpi-label">Variação no Mês</div><div class="kpi-value sensitive-val" id="kpi-resultado">—</div><div class="kpi-sub" id="kpi-resultado-pct">Vs mês anterior: —</div></div>
-        <div class="card tilt-card"><div class="kpi-label">Proventos (Mês)</div><div class="kpi-value sensitive-val" id="kpi-proventos">—</div><div class="kpi-sub">Colhidos + Bolsa</div></div>
-        <div class="card tilt-card"><div class="kpi-label">Gastos do Mês</div><div class="kpi-value sensitive-val" id="kpi-gastos">—</div><div class="kpi-sub sensitive-val" id="kpi-saldo-mes">Saldo livre: —</div></div>
+        <div class="card tilt-card kpi-clickable" onclick="abrirAbaViaKpi('investimentos')" title="Abrir Investimentos">
+          <div class="kpi-label">Patrimônio Atual</div>
+          <div class="kpi-value sensitive-val" id="kpi-patrimonio">—</div>
+          <div class="kpi-sub sensitive-val" id="kpi-investido">Investido: —</div>
+        </div>
+        <div class="card tilt-card kpi-clickable" onclick="abrirAbaViaKpi('investimentos')" title="Abrir Investimentos">
+          <div class="kpi-label">Variação no Mês</div>
+          <div class="kpi-value sensitive-val" id="kpi-resultado">—</div>
+          <div class="kpi-sub" id="kpi-resultado-pct">Vs mês anterior: —</div>
+        </div>
+        <div class="card tilt-card kpi-clickable" onclick="abrirAbaViaKpi('proventos', { mes: 'ATUAL' })" title="Ver Proventos do Mês">
+          <div class="kpi-label">Proventos (Mês)</div>
+          <div class="kpi-value sensitive-val" id="kpi-proventos">—</div>
+          <div class="kpi-sub">Colhidos + Bolsa</div>
+        </div>
+        <div class="card tilt-card kpi-clickable" onclick="abrirAbaViaKpi('despesas', { mes: 'ATUAL' })" title="Ver Gastos do Mês">
+          <div class="kpi-label">Gastos do Mês</div>
+          <div class="kpi-value sensitive-val" id="kpi-gastos">—</div>
+          <div class="kpi-sub sensitive-val" id="kpi-saldo-mes">Saldo livre: —</div>
+        </div>
       </div>
 
       <div class="card" style="margin-bottom:20px;">
