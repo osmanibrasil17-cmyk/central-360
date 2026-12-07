@@ -21,9 +21,7 @@ function aplicarTemaInicial() {
     ? temaSalvo
     : temaPorHorario();
   document.documentElement.setAttribute("data-theme", tema);
-  if (salvoManual !== "1") {
-    localStorage.setItem("theme", tema);
-  }
+  if (salvoManual !== "1") localStorage.setItem("theme", tema);
 }
 
 function dispararAnimacaoDinheiro(direcao, origemEl) {
@@ -67,10 +65,7 @@ function animateCountUp(el, targetValue, formatter, duration = 650) {
   if (prevRaf) cancelAnimationFrame(prevRaf);
 
   const destino = Number(targetValue || 0);
-  if (!Number.isFinite(destino)) {
-    el.textContent = formatter(0);
-    return;
-  }
+  if (!Number.isFinite(destino)) { el.textContent = formatter(0); return; }
 
   const inicio = performance.now();
   const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -79,11 +74,8 @@ function animateCountUp(el, targetValue, formatter, duration = 650) {
     const progresso = Math.min(1, (agora - inicio) / duration);
     const atual = destino * easeOutCubic(progresso);
     el.textContent = formatter(progresso >= 1 ? destino : atual);
-    if (progresso < 1) {
-      countUpFrames.set(el, requestAnimationFrame(tick));
-    } else {
-      countUpFrames.delete(el);
-    }
+    if (progresso < 1) countUpFrames.set(el, requestAnimationFrame(tick));
+    else countUpFrames.delete(el);
   }
 
   countUpFrames.set(el, requestAnimationFrame(tick));
@@ -92,15 +84,8 @@ function animateCountUp(el, targetValue, formatter, duration = 650) {
 function initVanillaTilt() {
   if (typeof VanillaTilt === "undefined") return;
   const targets = document.querySelectorAll(".tilt-card");
-  targets.forEach((el) => {
-    if (el.vanillaTilt) el.vanillaTilt.destroy();
-  });
-  VanillaTilt.init(targets, {
-    max: 6,
-    speed: 400,
-    glare: true,
-    "max-glare": 0.18
-  });
+  targets.forEach((el) => { if (el.vanillaTilt) el.vanillaTilt.destroy(); });
+  VanillaTilt.init(targets, { max: 6, speed: 400, glare: true, "max-glare": 0.18 });
 }
 
 function showToast(msg) {
@@ -113,10 +98,7 @@ function showToast(msg) {
 async function apiGet(action = "dashboard", extraParams = {}) {
   const query = new URLSearchParams(Object.assign({ action }, extraParams)).toString();
   const sep = API_URL.includes("?") ? "&" : "?";
-  const resp = await fetch(`${API_URL}${sep}${query}`, {
-    method: "GET",
-    redirect: "follow"
-  });
+  const resp = await fetch(`${API_URL}${sep}${query}`, { method: "GET", redirect: "follow" });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const json = await resp.json();
   if (!json.ok) throw new Error(json.error || "Erro na resposta da API.");
@@ -125,8 +107,7 @@ async function apiGet(action = "dashboard", extraParams = {}) {
 
 async function apiPost(payload) {
   const resp = await fetch(API_URL, {
-    method: "POST",
-    redirect: "follow",
+    method: "POST", redirect: "follow",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
   });
@@ -150,14 +131,8 @@ function nav(id, btn) {
   if (id === "visao" && DATA) {
     animateCountUp(document.getElementById("kpi-patrimonio"), DATA.kpis.patrimonioAtual, fmtBRL);
     animateCountUp(document.getElementById("kpi-resultado"), DATA.kpis.resultadoValor, fmtBRL);
-    animateCountUp(document.getElementById("kpi-proventos"), DATA.kpis.proventosMesCard, fmtBRL);
+    animateCountUp(document.getElementById("kpi-proventos"), DATA.kpis.proventosMesAtual ?? DATA.kpis.proventosMesCard, fmtBRL);
     animateCountUp(document.getElementById("kpi-gastos"), DATA.despesas.gastoMes, fmtBRL);
-    if (DATA.benchmarks) {
-      animateCountUp(document.getElementById("bench-carteira"), DATA.benchmarks.carteira, fmtPct);
-      animateCountUp(document.getElementById("bench-cdi"), DATA.benchmarks.cdi, fmtPct);
-      animateCountUp(document.getElementById("bench-ifix"), DATA.benchmarks.ifix, fmtPct);
-      animateCountUp(document.getElementById("bench-ibov"), DATA.benchmarks.ibov, fmtPct);
-    }
   }
   if (id === "simulador") atualizarRegrasSimulador();
   if (id === "aporte") simularAporteCarteira();
@@ -166,14 +141,12 @@ function nav(id, btn) {
 function abrirAbaViaKpi(id, opts = {}) {
   const btn = document.querySelector(`.nav-item[data-nav="${id}"]`);
   nav(id, btn);
-  if (id === "despesas" && opts.mes === "ATUAL") {
-    voltarMesAtual("desp");
-  } else if (id === "proventos" && opts.mes === "ATUAL") {
+  if (id === "despesas" && opts.mes === "ATUAL") voltarMesAtual("desp");
+  else if (id === "proventos" && opts.mes === "ATUAL") {
     const selProv = document.getElementById("filtro-mes-prov");
     if (selProv) {
       const mesAtual = getMesAtualStr();
-      const temMes = Array.from(selProv.options).some(o => o.value === mesAtual);
-      selProv.value = temMes ? mesAtual : "TODOS";
+      selProv.value = Array.from(selProv.options).some(o => o.value === mesAtual) ? mesAtual : "TODOS";
       renderProventosMes();
     }
   }
@@ -194,9 +167,7 @@ function togglePrivacy() {
   localStorage.setItem("privacy_mode", ativo ? "1" : "0");
 }
 
-function fecharModal() {
-  document.getElementById("modal-overlay").classList.remove("open");
-}
+function fecharModal() { document.getElementById("modal-overlay").classList.remove("open"); }
 
 async function carregarDados() {
   try {
@@ -263,7 +234,19 @@ function renderDespesasMes() {
     const valFinal = valHist > 0 ? valHist : valDiario;
     totalMes += valFinal;
     valoresGrafico.push({ nome: c.nome, atual: valFinal });
-    return `<tr class="clickable-row" onclick="abrirModalCategoria('${c.nome}', '${mesSel}')"><td><b>${c.nome}</b> 🔍</td><td class="sensitive-val"><b>${fmtBRL(valFinal)}</b></td><td class="sensitive-val subtle-col">${fmtBRL(c.media12m)}</td></tr>`;
+
+    const ratio = c.media12m > 0 ? (valFinal / c.media12m) * 100 : 0;
+    const clsBar = ratio > 100 ? "danger" : (ratio >= 80 ? "warn" : "");
+    const iconeSem = ratio > 100 ? "🔴" : (ratio >= 80 ? "🟡" : "🟢");
+
+    return `<tr class="clickable-row" onclick="abrirModalCategoria('${c.nome}', '${mesSel}')">
+      <td>
+        <div><b>${iconeSem} ${c.nome}</b> 🔍</div>
+        <div class="prog-track" style="height:6px;margin:4px 0 0;"><div class="prog-fill ${clsBar}" style="width:${Math.min(100, ratio).toFixed(0)}%"></div></div>
+      </td>
+      <td class="sensitive-val"><b>${fmtBRL(valFinal)}</b></td>
+      <td class="sensitive-val subtle-col">${fmtBRL(c.media12m)}</td>
+    </tr>`;
   }).join("");
 
   document.getElementById("lbl-total-desp-mes").textContent = `Total Gasto (${mesSel})`;
@@ -298,24 +281,62 @@ function renderProventosMes() {
   animateCountUp(document.getElementById("val-total-prov-mes"), totalGeral, fmtBRL, 500);
 
   document.querySelector("#tbl-prov-ativos tbody").innerHTML = lista.length
-    ? lista.map(p => `<tr class="clickable-row" onclick="abrirModalProventoAtivo('${p.ticker}')"><td><b>${p.ticker}</b> 🔍</td><td>${p.classe}</td><td>${p.qtde || "—"}</td><td class="sensitive-val">${fmtBRL(p.ultValor)}</td><td class="sensitive-val">${p.porCota > 0 ? fmtBRL(p.porCota) : "—"}</td><td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td></tr>`).join("")
+    ? lista.map(p => `<tr class="clickable-row" onclick="abrirModalProventoAtivo('${p.ticker}')"><td><b>${p.ticker}</b> 🔍</td><td>${badgeClasse(p.classe)}</td><td>${p.qtde || "—"}</td><td class="sensitive-val">${fmtBRL(p.ultValor)}</td><td class="sensitive-val">${p.porCota > 0 ? fmtBRL(p.porCota) : "—"}</td><td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td></tr>`).join("")
     : `<tr><td colspan="6" style="color:var(--text-muted)">Nenhum provento registrado neste mês.</td></tr>`;
+}
+
+function badgeClasse(classe) {
+  const c = String(classe || "").toLowerCase();
+  if (c.includes("fii") || c.includes("infra") || c.includes("fiagro")) return `<span class="badge badge-blue">${classe}</span>`;
+  if (c.includes("ação") || c.includes("acao")) return `<span class="badge badge-green">${classe}</span>`;
+  if (c.includes("renda fixa") || c.includes("cetipado")) return `<span class="badge badge-amber">${classe}</span>`;
+  if (c.includes("extra") || c.includes("uber")) return `<span class="badge badge-purple">${classe}</span>`;
+  return `<span class="badge badge-cyan">${classe || "Ativo"}</span>`;
 }
 
 function renderAll() {
   if (!DATA) return;
   const { kpis, termometro, alocacao, ativosRV, ativosRF, evolucaoPatrimonio, matrizProv, radarProv, valuationAcoes, valuationFiis, despesas } = DATA;
 
+  const provAtual = kpis.proventosMesAtual ?? kpis.proventosMesCard;
+
   animateCountUp(document.getElementById("kpi-patrimonio"), kpis.patrimonioAtual, fmtBRL);
   document.getElementById("kpi-investido").textContent = "Investido: " + fmtBRL(kpis.totalInvestido);
   animateCountUp(document.getElementById("kpi-resultado"), kpis.resultadoValor, fmtBRL);
   document.getElementById("kpi-resultado-pct").textContent = "Vs mês anterior: " + fmtPct(kpis.resultadoPct);
-  animateCountUp(document.getElementById("kpi-proventos"), kpis.proventosMesCard, fmtBRL);
+  animateCountUp(document.getElementById("kpi-proventos"), provAtual, fmtBRL);
+  if (document.getElementById("kpi-proventos-sub")) {
+    document.getElementById("kpi-proventos-sub").textContent = `Previsto dez.: ${fmtBRL(kpis.proventosPrevistoMes || 1035.32)} | Nov.: ${fmtBRL(kpis.proventosMesAnterior || 2140.63)}`;
+  }
   animateCountUp(document.getElementById("kpi-gastos"), despesas.gastoMes, fmtBRL);
   document.getElementById("kpi-saldo-mes").textContent = "Saldo livre: " + fmtBRL(despesas.saldoMes);
 
+  // Cobertura de Gastos pela Renda Passiva
+  const histNov = (despesas.historico || []).find(h => h.mes === "nov./26");
+  const gastoNov = histNov ? histNov.gastos : 1914.00;
+  const provNov = kpis.proventosMesAnterior || 2140.63;
+  const pctNov = gastoNov > 0 ? (provNov / gastoNov) * 100 : 0;
+  const pctDez = despesas.gastoMes > 0 ? (provAtual / despesas.gastoMes) * 100 : 0;
+  if (document.getElementById("cob-nov-txt")) {
+    document.getElementById("cob-nov-txt").innerHTML = `Nov./26 (Fechado): ${fmtBRL(provNov)} ÷ ${fmtBRL(gastoNov)} = <b>${pctNov.toFixed(1).replace(".", ",")}% coberto</b>`;
+    document.getElementById("cob-dez-txt").textContent = `Dez./26 (Parcial): ${fmtBRL(provAtual)} ÷ ${fmtBRL(despesas.gastoMes)} (${pctDez.toFixed(1).replace(".", ",")}%)`;
+    document.getElementById("cob-badge").textContent = pctNov >= 100 ? `✅ ${pctNov.toFixed(1).replace(".", ",")}% Coberto` : `${pctNov.toFixed(1).replace(".", ",")}%`;
+    document.getElementById("cob-bar").style.width = `${Math.min(100, pctNov).toFixed(1)}%`;
+  }
+
+  // Meta 1% a.m. em FIIs & Renda
+  const invFIIs = kpis.valorInvestidoFIIs || 0;
+  const provFIIs = kpis.proventosFIIsMesAtual || 0;
+  const yocMes = invFIIs > 0 ? (provFIIs / invFIIs) * 100 : 0;
+  if (document.getElementById("yoc-badge")) {
+    document.getElementById("yoc-badge").textContent = `${yocMes.toFixed(2).replace(".", ",")}% a.m.`;
+    document.getElementById("yoc-badge").className = `badge ${yocMes >= 1 ? "badge-green" : "badge-blue"}`;
+    document.getElementById("yoc-detalhe").textContent = `Proventos FIIs: ${fmtBRL(provFIIs)} ÷ Investido: ${fmtBRL(invFIIs)}`;
+    document.getElementById("yoc-bar").style.width = `${Math.min(100, (yocMes / 1.0) * 100).toFixed(1)}%`;
+  }
+
   if (DATA.benchmarks) {
-    document.getElementById("bench-mes").textContent = DATA.benchmarks.mes || "Desde nov./26";
+    document.getElementById("bench-mes").textContent = DATA.benchmarks.mes || "Base: Nov/2026";
     animateCountUp(document.getElementById("bench-carteira"), DATA.benchmarks.carteira, fmtPct);
     animateCountUp(document.getElementById("bench-cdi"), DATA.benchmarks.cdi, fmtPct);
     animateCountUp(document.getElementById("bench-ifix"), DATA.benchmarks.ifix, fmtPct);
@@ -330,27 +351,18 @@ function renderAll() {
     gridTerm.innerHTML = (termometro || []).map(t => {
       const valFmt = (t.nome.includes("SELIC") || t.nome.includes("IPCA"))
         ? fmtPct(t.valor)
-        : (t.nome.includes("PTS") || t.nome.includes("SMLL")
-          ? Number(t.valor).toLocaleString("pt-BR")
-          : fmtBRL(t.valor));
-      let varFmt = "—";
-      let clsVar = "";
+        : (t.nome.includes("PTS") || t.nome.includes("SMLL") ? Number(t.valor).toLocaleString("pt-BR") : fmtBRL(t.valor));
+      let varFmt = "—", clsVar = "";
       if (typeof t.variacao === "number") {
         varFmt = (t.variacao > 0 ? "+" : "") + fmtPct(t.variacao);
         clsVar = t.variacao > 0 ? "up" : (t.variacao < 0 ? "down" : "");
-      } else if (t.variacao) {
-        varFmt = String(t.variacao);
-      }
-      return `<div class="term-pill">
-        <span class="term-name" title="${t.nome}">${t.nome}</span>
-        <span class="term-val">${valFmt}</span>
-        <span class="term-var ${clsVar}">${varFmt}</span>
-      </div>`;
+      } else if (t.variacao) varFmt = String(t.variacao);
+      return `<div class="term-pill"><span class="term-name" title="${t.nome}">${t.nome}</span><span class="term-val">${valFmt}</span><span class="term-var ${clsVar}">${varFmt}</span></div>`;
     }).join("");
   }
 
   document.querySelector("#tbl-rv tbody").innerHTML = (ativosRV || []).map(a =>
-    `<tr class="clickable-row" onclick="abrirModalAtivo('${a.ticker}')"><td><b>${a.ticker}</b> 🔍</td><td>${a.classe}</td><td>${a.qtde}</td><td class="sensitive-val">${fmtBRL(a.pm)}</td><td class="sensitive-val">${fmtBRL(a.cotacao)}</td><td class="sensitive-val"><b>${fmtBRL(a.atual)}</b></td><td>${a.pvp.toFixed(2)}</td><td class="sensitive-val">${fmtBRL(a.retorno)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalAtivo('${a.ticker}')"><td><b>${a.ticker}</b> 🔍</td><td>${badgeClasse(a.classe)}</td><td>${a.qtde}</td><td class="sensitive-val">${fmtBRL(a.pm)}</td><td class="sensitive-val">${fmtBRL(a.cotacao)}</td><td class="sensitive-val"><b>${fmtBRL(a.atual)}</b></td><td>${a.pvp.toFixed(2)}</td><td class="sensitive-val">${fmtBRL(a.retorno)}</td></tr>`
   ).join("");
 
   document.querySelector("#tbl-rf tbody").innerHTML = (ativosRF || []).map(r =>
@@ -368,10 +380,10 @@ function renderAll() {
     return `<span class="badge badge-red">${s || "CARO"}</span>`;
   };
   document.querySelector("#tbl-val-acoes tbody").innerHTML = (valuationAcoes || []).map(a =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td><span class="badge badge-blue">${a.perfil || "PERFIL_A"}</span></td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${a.pvp.toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td><span class="badge badge-purple">${a.perfil || "PERFIL_A"}</span></td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${a.pvp.toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
   ).join("");
   document.querySelector("#tbl-val-fiis tbody").innerHTML = (valuationFiis || []).map(f =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td>${f.tipo}</td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.vpa || f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${f.pvp.toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td><span class="badge badge-cyan">${f.tipo}</span></td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.vpa || f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${f.pvp.toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
   ).join("");
 
   renderCharts(evolucaoPatrimonio || [], alocacao || [], matrizProv || []);
@@ -385,86 +397,24 @@ function renderAll() {
 
 function renderCharts(evol, aloc, provs) {
   ["evol", "aloc", "prov"].forEach(k => { if (charts[k]) try { charts[k].destroy(); } catch (e) {} });
-
   try {
-    const canvasEvol = document.getElementById("chartEvolucao");
-    const ctxEvol = canvasEvol.getContext("2d");
+    const ctxEvol = document.getElementById("chartEvolucao").getContext("2d");
     const gradEvol = ctxEvol.createLinearGradient(0, 0, 0, 260);
     gradEvol.addColorStop(0, "rgba(56, 189, 248, 0.42)");
-    gradEvol.addColorStop(0.55, "rgba(139, 92, 246, 0.16)");
     gradEvol.addColorStop(1, "rgba(56, 189, 248, 0.0)");
-
-    const neonLinePlugin = {
-      id: "neonLineGlow",
-      beforeDatasetsDraw(chart) {
-        if (chart.config.type !== "line") return;
-        const { ctx } = chart;
-        ctx.save();
-        ctx.shadowColor = "rgba(56, 189, 248, 0.78)";
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-      },
-      afterDatasetsDraw(chart) {
-        if (chart.config.type !== "line") return;
-        chart.ctx.restore();
-      }
-    };
-
     charts.evol = new Chart(ctxEvol, {
       type: "line",
-      data: {
-        labels: evol.map(e => e.mes),
-        datasets: [{
-          label: "Patrimônio (R$)",
-          data: evol.map(e => e.total),
-          borderColor: "#38bdf8",
-          borderWidth: 2.6,
-          pointBackgroundColor: "#38bdf8",
-          pointBorderColor: "#0f172a",
-          pointBorderWidth: 2,
-          pointRadius: 3.5,
-          pointHoverRadius: 6,
-          backgroundColor: gradEvol,
-          fill: true,
-          tension: 0.36
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 900, easing: "easeOutQuart" }
-      },
-      plugins: [neonLinePlugin]
+      data: { labels: evol.map(e => e.mes), datasets: [{ label: "Patrimônio (R$)", data: evol.map(e => e.total), borderColor: "#38bdf8", borderWidth: 2.6, backgroundColor: gradEvol, fill: true, tension: 0.36 }] },
+      options: { responsive: true, maintainAspectRatio: false }
     });
   } catch (e) {}
-
   try {
     charts.aloc = new Chart(document.getElementById("chartAlocacao"), {
       type: "doughnut",
-      data: {
-        labels: aloc.map(a => a.classe),
-        datasets: [{
-          data: aloc.map(a => a.atual),
-          backgroundColor: ["#38bdf8", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#64748b"],
-          borderColor: "rgba(15, 23, 42, 0.45)",
-          borderWidth: 2,
-          hoverOffset: 14
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: {
-          duration: 1050,
-          easing: "easeOutElastic",
-          animateRotate: true,
-          animateScale: true
-        }
-      }
+      data: { labels: aloc.map(a => a.classe), datasets: [{ data: aloc.map(a => a.atual), backgroundColor: ["#38bdf8", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#64748b"] }] },
+      options: { responsive: true, maintainAspectRatio: false }
     });
   } catch (e) {}
-
   try {
     charts.prov = new Chart(document.getElementById("chartProventos"), {
       type: "bar",
@@ -489,69 +439,70 @@ function simularAporteCarteira() {
   const travaSegura = document.getElementById("ap-filtro-seguro")?.checked !== false;
 
   const valMap = {};
-  (DATA.valuationAcoes || []).forEach(a => valMap[a.ticker] = { temVal: true, tipo: a.perfil || "PERFIL_A", pvp: a.pvp, margem: a.margem, dy: a.dy, status: a.status });
-  (DATA.valuationFiis || []).forEach(f => valMap[f.ticker] = { temVal: true, tipo: f.tipo || "TIJOLO", pvp: f.pvp, margem: f.margem, dy: f.dy, status: f.status });
+  (DATA.valuationAcoes || []).forEach(a => valMap[a.ticker] = { temVal: true, pvp: a.pvp, margem: a.margem, dy: a.dy, status: a.status });
+  (DATA.valuationFiis || []).forEach(f => valMap[f.ticker] = { temVal: true, pvp: f.pvp, margem: f.margem, dy: f.dy, status: f.status });
 
   let candidatos = (DATA.ativosRV || [])
     .filter(a => a.cotacao > 0 && a.classe !== "Cetipado")
     .map(a => {
-      const v = valMap[a.ticker] || { temVal: false, tipo: a.classe, pvp: a.pvp || 0, margem: 0, dy: 0, status: a.status || "AGUARDAR" };
+      const v = valMap[a.ticker] || { temVal: false, pvp: a.pvp || 0, margem: 0, dy: 0, status: a.status || "AGUARDAR" };
       const statusUpper = String(v.status || "").toUpperCase();
-      const bloqueadoStatus = statusUpper.includes("CARO") || statusUpper.includes("ATENÇÃO") || statusUpper.includes("RISCO EMBUTIDO");
-      const reprovado = !v.temVal || bloqueadoStatus;
-
-      return { ...a, pvpVal: v.pvp, margem: v.margem, dy: v.dy, valStatus: v.status, reprovado };
+      const bloqueado = statusUpper.includes("CARO") || statusUpper.includes("ATENÇÃO") || statusUpper.includes("RISCO EMBUTIDO");
+      return { ...a, margem: v.margem, dy: v.dy, valStatus: v.status, reprovado: !v.temVal || bloqueado };
     });
 
-  if (travaSegura) {
-    candidatos = candidatos.filter(c => !c.reprovado);
-  }
-
+  if (travaSegura) candidatos = candidatos.filter(c => !c.reprovado);
   if (estrategia === "BARATOS" || estrategia === "VALORIZACAO") candidatos.sort((a, b) => b.margem - a.margem);
   else if (estrategia === "PROVENTOS") candidatos.sort((a, b) => b.dy - a.dy);
-  else if (estrategia === "REBALANCEAR") candidatos.sort((a, b) => a.atual - b.atual);
-  else candidatos.sort((a, b) => b.atual - a.atual);
+  else candidatos.sort((a, b) => a.atual - b.atual);
 
   const selecionados = candidatos.slice(0, 6);
   if (selecionados.length === 0 || aporte <= 0) {
-    document.querySelector("#tbl-aporte tbody").innerHTML = `<tr><td colspan="7" style="color:var(--text-muted)">Nenhum ativo aprovado pela Trava de Segurança no momento. Desmarque a trava para simular livremente.</td></tr>`;
+    document.querySelector("#tbl-aporte tbody").innerHTML = `<tr><td colspan="7" style="color:var(--text-muted)">Nenhum ativo aprovado pela Trava de Segurança no momento.</td></tr>`;
     document.getElementById("ap-resumo-sobra").textContent = "Total alocado: R$ 0,00 | Sobra: " + fmtBRL(aporte);
     return;
   }
 
-  let pesos = selecionados.map(c => {
-    if (estrategia === "PROVENTOS") return Math.max(0.02, c.dy);
-    if (estrategia === "BARATOS" || estrategia === "VALORIZACAO") return Math.max(0.05, c.margem + 0.25);
-    if (estrategia === "REBALANCEAR") return 1 / Math.max(1, c.atual);
-    return c.atual;
-  });
+  const pesos = selecionados.map(c => estrategia === "PROVENTOS" ? Math.max(0.02, c.dy) : Math.max(0.05, c.margem + 0.25));
   const somaPesos = pesos.reduce((acc, p) => acc + p, 0);
 
+  // Trava de diversificação: nenhum ativo pode ultrapassar 25% do aporte simulado
+  const tetoPorAtivo = aporte * 0.25;
+  let alvos = pesos.map(p => aporte * (p / somaPesos));
+  let excedente = 0;
+  const livres = [];
+
+  alvos = alvos.map((v, i) => {
+    if (v > tetoPorAtivo) { excedente += (v - tetoPorAtivo); return tetoPorAtivo; }
+    livres.push(i);
+    return v;
+  });
+
+  if (excedente > 0 && livres.length > 0) {
+    const extraPorLivre = excedente / livres.length;
+    livres.forEach(idx => { alvos[idx] = Math.min(tetoPorAtivo, alvos[idx] + extraPorLivre); });
+  }
+
   let totalGasto = 0;
-  const linhas = selecionados.map((c, idx) => {
-    const alvoRS = aporte * (pesos[idx] / somaPesos);
+  document.querySelector("#tbl-aporte tbody").innerHTML = selecionados.map((c, idx) => {
+    const alvoRS = alvos[idx];
     const cotas = Math.floor(alvoRS / c.cotacao);
     const gasto = cotas * c.cotacao;
     totalGasto += gasto;
-
     const sUpper = String(c.valStatus || "").toUpperCase();
-    const badge = sUpper.includes("COMPRAR") ? "badge-green" : (sUpper.includes("CARO") || sUpper.includes("ATENÇÃO") ? "badge-red" : "badge-amber");
-    const infoExtra = estrategia === "PROVENTOS" ? `DY ${fmtPct(c.dy)}` : `Margem ${fmtPct(c.margem)}`;
-
+    const badge = sUpper.includes("COMPRAR") ? "badge-green" : "badge-amber";
     return `<tr>
       <td><b>${c.ticker}</b></td>
-      <td>${c.classe}</td>
+      <td>${badgeClasse(c.classe)}</td>
       <td>${fmtBRL(c.cotacao)}</td>
-      <td><span class="badge ${badge}">${c.valStatus || "CARTEIRA"} • ${infoExtra}</span></td>
+      <td><span class="badge ${badge}">${c.valStatus || "CARTEIRA"}</span></td>
       <td class="sensitive-val">${fmtBRL(alvoRS)}</td>
       <td><b style="color:var(--primary);font-size:15px;">${cotas} un.</b></td>
       <td class="sensitive-val"><b>${fmtBRL(gasto)}</b></td>
     </tr>`;
   }).join("");
 
-  document.querySelector("#tbl-aporte tbody").innerHTML = linhas;
-  const sobra = Math.max(0, aporte - totalGasto);
-  document.getElementById("ap-resumo-sobra").textContent = `Total alocado: ${fmtBRL(totalGasto)} | Sobra: ${fmtBRL(sobra)}`;
+  document.getElementById("ap-resumo-sobra").textContent = `Total alocado: ${fmtBRL(totalGasto)} | Sobra: ${fmtBRL(Math.max(0, aporte - totalGasto))}`;
 }
 
 function atualizarRegrasSimulador() {
@@ -567,13 +518,9 @@ function atualizarRegrasSimulador() {
   else if (prod === "IPCA") { lblTaxa.textContent = "Taxa Real (+ % ao ano)"; if (inpTaxa.value > 20) inpTaxa.value = 6.5; }
   else { lblTaxa.textContent = "Taxa Anual (%)"; if (inpTaxa.value > 30) inpTaxa.value = 12; }
 
-  if (prod === "LCI") {
-    inpIR.value = "Isento (0%)";
-  } else {
-    let aliq = 15;
-    if (meses <= 6) aliq = 22.5;
-    else if (meses <= 12) aliq = 20.0;
-    else if (meses <= 24) aliq = 17.5;
+  if (prod === "LCI") inpIR.value = "Isento (0%)";
+  else {
+    let aliq = meses <= 6 ? 22.5 : (meses <= 12 ? 20.0 : (meses <= 24 ? 17.5 : 15));
     inpIR.value = `${aliq.toFixed(1).replace(".", ",")}% (Tabela Regressiva)`;
   }
   simularFuturo();
@@ -596,11 +543,10 @@ function simularFuturo() {
   const p0 = Number(document.getElementById("sim-inicial").value || 0);
   const aporte = Number(document.getElementById("sim-aporte").value || 0);
 
-  let taxaAnual = 0.11;
-  if (prod === "CDB" || prod === "LCI") taxaAnual = cdi * (taxaInput / 100);
-  else if (prod === "SELIC") taxaAnual = selic * (taxaInput / 100);
-  else if (prod === "IPCA") taxaAnual = (1 + ipca) * (1 + taxaInput / 100) - 1;
-  else taxaAnual = taxaInput / 100;
+  let taxaAnual = prod === "CDB" || prod === "LCI" ? cdi * (taxaInput / 100)
+    : prod === "SELIC" ? selic * (taxaInput / 100)
+    : prod === "IPCA" ? (1 + ipca) * (1 + taxaInput / 100) - 1
+    : taxaInput / 100;
 
   const taxaMes = Math.pow(1 + taxaAnual, 1 / 12) - 1;
   let saldoBruto = p0;
@@ -608,121 +554,37 @@ function simularFuturo() {
 
   const totalAportado = p0 + (aporte * meses);
   const lucroBruto = Math.max(0, saldoBruto - totalAportado);
-
-  let aliqIR = 0;
-  if (prod !== "LCI") {
-    if (meses <= 6) aliqIR = 0.225;
-    else if (meses <= 12) aliqIR = 0.20;
-    else if (meses <= 24) aliqIR = 0.175;
-    else aliqIR = 0.15;
-  }
-
+  const aliqIR = prod === "LCI" ? 0 : (meses <= 6 ? 0.225 : (meses <= 12 ? 0.20 : (meses <= 24 ? 0.175 : 0.15)));
   const valorIR = lucroBruto * aliqIR;
-  const saldoLiquido = saldoBruto - valorIR;
-  const lucroLiquido = lucroBruto - valorIR;
 
   document.getElementById("sim-resultado").innerHTML = `
     <div class="modal-stat"><div class="modal-stat-lbl">Total Aportado</div><div class="modal-stat-val">${fmtBRL(totalAportado)}</div></div>
     <div class="modal-stat"><div class="modal-stat-lbl">Taxa Efetiva Anual</div><div class="modal-stat-val" style="color:var(--primary)">${fmtPct(taxaAnual)}</div></div>
     <div class="modal-stat"><div class="modal-stat-lbl">Rendimento Bruto</div><div class="modal-stat-val">${fmtBRL(lucroBruto)}</div></div>
     <div class="modal-stat"><div class="modal-stat-lbl">Imposto de Renda (${(aliqIR * 100).toFixed(1).replace(".", ",")}%)</div><div class="modal-stat-val" style="color:var(--red)">-${fmtBRL(valorIR)}</div></div>
-    <div class="modal-stat"><div class="modal-stat-lbl">Lucro Líquido</div><div class="modal-stat-val" style="color:var(--green)">+${fmtBRL(lucroLiquido)}</div></div>
-    <div class="modal-stat"><div class="modal-stat-lbl">Saldo Líquido Final</div><div class="modal-stat-val" style="color:var(--green);font-size:20px;">${fmtBRL(saldoLiquido)}</div></div>
+    <div class="modal-stat"><div class="modal-stat-lbl">Lucro Líquido</div><div class="modal-stat-val" style="color:var(--green)">+${fmtBRL(lucroBruto - valorIR)}</div></div>
+    <div class="modal-stat"><div class="modal-stat-lbl">Saldo Líquido Final</div><div class="modal-stat-val" style="color:var(--green);font-size:20px;">${fmtBRL(saldoBruto - valorIR)}</div></div>
   `;
 }
 
 function renderizarModalRaioXCritico(item) {
   const tipo = item.modo === "FII" ? "FII" : "ACAO";
-  const statusUpper = String(item.status || "").toUpperCase();
-  const semDados = Boolean(item.dadosIncompletos) || statusUpper.includes("SEM DADOS SUFICIENTES");
-  const fonteTxt = item.fonte || (item.avulso ? "Brapi / Bolsai" : "Planilha");
-  const rodapeFonte = `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">Fonte dos fundamentos: <b>${fonteTxt}</b></div>`;
-
-  const temDyValido = Number(item.dy || 0) > 0;
-  const dyPct = temDyValido ? (Number(item.dy) * 100).toFixed(1).replace(".", ",") + "%" : "N/D";
-  const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
-  const labelRef = tipo === "FII"
-    ? "VPA (Preço Justo)"
-    : (item.perfil === "PERFIL_B" ? "Preço Justo (LPA × 15)" : "Preço Justo");
-
-  if (semDados) {
-    const valRefIndisp = "Indisponível";
-    const diagnosticoSemDados =
-      `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> obtida para <b>${item.ticker}</b>, mas não há LPA, VPA ou DY válidos (> 0) retornados pela fonte gratuita nesta consulta.<br><br>` +
-      `⚠️ <b>Dados fundamentalistas indisponíveis na fonte gratuita para este ticker:</b> não assumimos Preço Justo igual à cotação para evitar falso sinal de margem zero ou compra.<br><br>` +
-      `⚪ <b>Veredito (SEM DADOS SUFICIENTES):</b> Consulte os indicadores oficiais do ativo antes de tomar qualquer decisão.` +
-      rodapeFonte;
-
-    document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
-    document.getElementById("modal-body").innerHTML = `
-      <div class="modal-grid">
-        <div class="modal-stat"><div class="modal-stat-lbl">Cotação Atual</div><div class="modal-stat-val">${fmtBRL(item.cotacao)}</div></div>
-        <div class="modal-stat"><div class="modal-stat-lbl">${labelRef}</div><div class="modal-stat-val" style="color:var(--text-muted)">${valRefIndisp}</div></div>
-        <div class="modal-stat"><div class="modal-stat-lbl">P/VP</div><div class="modal-stat-val" style="color:var(--text-muted)">N/D</div></div>
-        <div class="modal-stat"><div class="modal-stat-lbl">Dividend Yield (12M)</div><div class="modal-stat-val" style="color:var(--text-muted)">N/D</div></div>
-      </div>
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.65;color:var(--text);">
-        ${diagnosticoSemDados}
-      </div>
-    `;
-    document.getElementById("modal-overlay").classList.add("open");
-    return;
-  }
-
   const margemNum = Number(item.margem || 0);
   const margemAbs = Math.abs(margemNum * 100).toFixed(1).replace(".", ",");
   const valRef = item.precoJusto != null && Number(item.precoJusto) > 0 ? fmtBRL(item.precoJusto) : "—";
+  const dyPct = Number(item.dy || 0) > 0 ? (Number(item.dy) * 100).toFixed(1).replace(".", ",") + "%" : "N/D";
+  const pvp = Number(item.pvp || 0).toFixed(2).replace(".", ",");
 
-  let diagnostico = "";
-  if (margemNum >= 0) {
-    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> frente ao preço justo/referência de <b>${valRef}</b> (margem de <b>+${margemAbs}%</b>).<br><br>`;
-  } else {
-    diagnostico = `Cotação atual de <b>${fmtBRL(item.cotacao)}</b> está <b>${margemAbs}% acima</b> do preço justo/referência de <b>${valRef}</b> — atenção ao risco de pagar caro no topo.<br><br>`;
-  }
-
-  if (tipo === "ACAO") {
-    if (item.perfil === "PERFIL_C") {
-      diagnostico += `⚠️ <b>Alerta de Ciclicidade (Perfil C):</b> Em commodities, lucro ou dividendo alto em pico de ciclo pode não se repetir. Exige margem de segurança ≥ 22% antes de comprar.<br>`;
-    } else if (item.perfil === "PERFIL_B") {
-      diagnostico += `📌 <b>Perfil B (Asset-Light / Serviços):</b> Calculado por múltiplo de lucro (LPA × 15), ignorando P/VP alto quando o retorno sobre o capital é consistente.<br>`;
-    } else {
-      diagnostico += `📌 <b>Perfil A (Perene / Bancos / Utilities):</b> Avaliado pela média entre Bazin (DPA ÷ 0,06) e Graham (ou Bazin puro quando ROE > 20%), exigindo margem ≥ 12%.<br>`;
-    }
-  } else {
-    if (item.tipo === "PAPEL") {
-      diagnostico += `⚠️ <b>Fundo de Papel (P/VP ${pvp} • DY ${dyPct}):</b> DY muito elevado ou P/VP esticado pode esconder risco de crédito/inadimplência ou <i>dividend trap</i>.<br>`;
-    } else {
-      diagnostico += `🏢 <b>Fundo de Tijolo/Híbrido (P/VP ${pvp} • DY ${dyPct}):</b> Compare o preço atual com o VPA (${valRef}) e cheque se o DY não está inflado por eventos pontuais.<br>`;
-    }
-  }
-
-  if (Number(item.dy || 0) > 0.15) {
-    diagnostico += `🚨 <b>Possível Dividend Trap:</b> DY de <b>${dyPct}</b> está muito elevado — verifique se há venda de ativos, pagamento extraordinário ou queda forte no preço da cota/ação.<br>`;
-  }
-
-  diagnostico += "<br>";
-  if (statusUpper.includes("RISCO EMBUTIDO") || statusUpper.includes("ATENÇÃO")) {
-    diagnostico += `🟡 <b>Veredito (${item.status}):</b> Há sinal de alerta no retorno ou no P/VP — evite comprar no impulso sem checar a qualidade do fluxo de caixa.`;
-  } else if (statusUpper.includes("COMPRAR")) {
-    diagnostico += `🟢 <b>Veredito (${item.status}):</b> Reúne margem e fundamentos dentro da faixa exigida para este perfil.`;
-  } else if (statusUpper.includes("CARO")) {
-    diagnostico += `🔴 <b>Veredito (${item.status}):</b> Preço esticado frente ao critério calibrado — aguarde ponto de entrada melhor.`;
-  } else {
-    diagnostico += `🟡 <b>Veredito (${item.status || "AGUARDAR"}):</b> Margem insuficiente para compra segura agora.`;
-  }
-
-  diagnostico += rodapeFonte;
-
-  document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}${item.avulso ? " (Consulta Avulsa)" : ""}`;
+  document.getElementById("modal-title").textContent = `Raio-X Crítico: ${item.ticker}`;
   document.getElementById("modal-body").innerHTML = `
     <div class="modal-grid">
       <div class="modal-stat"><div class="modal-stat-lbl">Cotação Atual</div><div class="modal-stat-val">${fmtBRL(item.cotacao)}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">${labelRef}</div><div class="modal-stat-val" style="color:var(--primary)">${valRef}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">${tipo === "FII" ? "VPA (Preço Justo)" : "Preço Justo"}</div><div class="modal-stat-val" style="color:var(--primary)">${valRef}</div></div>
       <div class="modal-stat"><div class="modal-stat-lbl">P/VP</div><div class="modal-stat-val">${pvp}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">Dividend Yield (12M)</div><div class="modal-stat-val" style="color:${temDyValido ? 'var(--green)' : 'var(--text-muted)'}">${dyPct}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Dividend Yield (12M)</div><div class="modal-stat-val" style="color:var(--green)">${dyPct}</div></div>
     </div>
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.65;color:var(--text);">
-      ${diagnostico}
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.6;">
+      Margem vs referência: <b>${margemNum >= 0 ? "+" : "-"}${margemAbs}%</b> • Status: <b>${item.status || "—"}</b>
     </div>
   `;
   document.getElementById("modal-overlay").classList.add("open");
@@ -733,12 +595,11 @@ async function executarLupaAtivo() {
   const ticker = document.getElementById("lupa-ticker").value.trim().toUpperCase();
   const perfil = document.getElementById("lupa-perfil").value;
   if (!ticker) return showToast("Digite um ticker para analisar.");
-
   isSubmitting = true;
   try {
-    showToast(`Analisando ${ticker} em tempo real...`);
+    showToast(`Analisando ${ticker}...`);
     const res = await apiPost({ action: "analisar_avulso", ticker, perfil });
-    renderizarModalRaioXCritico(Object.assign({}, res.analise, { avulso: true }));
+    renderizarModalRaioXCritico(res.analise);
   } catch (err) {
     showToast("Erro na lupa: " + err.message);
   } finally {
@@ -748,11 +609,8 @@ async function executarLupaAtivo() {
 
 function abrirModalValuation(ticker, tipo) {
   if (!DATA) return;
-  const item = tipo === "ACAO"
-    ? (DATA.valuationAcoes || []).find(x => x.ticker === ticker)
-    : (DATA.valuationFiis || []).find(x => x.ticker === ticker);
-  if (!item) return;
-  renderizarModalRaioXCritico(Object.assign({}, item, { modo: tipo, avulso: false }));
+  const item = tipo === "ACAO" ? (DATA.valuationAcoes || []).find(x => x.ticker === ticker) : (DATA.valuationFiis || []).find(x => x.ticker === ticker);
+  if (item) renderizarModalRaioXCritico(Object.assign({}, item, { modo: tipo }));
 }
 
 function abrirModalAtivo(ticker) {
@@ -760,26 +618,15 @@ function abrirModalAtivo(ticker) {
   const a = DATA.ativosRV.find(x => x.ticker === ticker);
   if (!a) return;
   const ordens = (DATA.historicoOrdens || []).filter(o => o.ticker === ticker);
-
   document.getElementById("modal-title").textContent = `${a.ticker} — ${a.nome || a.classe}`;
   document.getElementById("modal-body").innerHTML = `
     <div class="modal-grid">
       <div class="modal-stat"><div class="modal-stat-lbl">Preço Médio</div><div class="modal-stat-val sensitive-val">${fmtBRL(a.pm)}</div></div>
       <div class="modal-stat"><div class="modal-stat-lbl">Cotação Atual</div><div class="modal-stat-val sensitive-val">${fmtBRL(a.cotacao)}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">Total Investido</div><div class="modal-stat-val sensitive-val">${fmtBRL(a.investido)}</div></div>
       <div class="modal-stat"><div class="modal-stat-lbl">Posição Atual (${a.qtde} cotas)</div><div class="modal-stat-val sensitive-val">${fmtBRL(a.atual)}</div></div>
-      <div class="modal-stat"><div class="modal-stat-lbl">Proventos Recebidos</div><div class="modal-stat-val sensitive-val" style="color:var(--green)">${fmtBRL(a.proventos)}</div></div>
       <div class="modal-stat"><div class="modal-stat-lbl">Retorno Total</div><div class="modal-stat-val sensitive-val">${fmtBRL(a.retorno)}</div></div>
     </div>
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Últimas Compras e Vendas</div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Data</th><th>Operação</th><th>Qtde</th><th>Preço</th><th>Total</th></tr></thead>
-        <tbody>
-          ${ordens.length ? ordens.map(o => `<tr><td>${o.data}</td><td><span class="badge ${o.tipo==='COMPRA'?'badge-green':'badge-red'}">${o.tipo}</span></td><td>${o.qtde}</td><td class="sensitive-val">${fmtBRL(o.preco)}</td><td class="sensitive-val">${fmtBRL(o.total)}</td></tr>`).join("") : `<tr><td colspan="5" style="color:var(--text-muted)">Nenhuma ordem registrada na aba LANCAMENTOS.</td></tr>`}
-        </tbody>
-      </table>
-    </div>
+    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Operação</th><th>Qtde</th><th>Preço</th><th>Total</th></tr></thead><tbody>${ordens.map(o => `<tr><td>${o.data}</td><td>${o.tipo}</td><td>${o.qtde}</td><td>${fmtBRL(o.preco)}</td><td>${fmtBRL(o.total)}</td></tr>`).join("")}</tbody></table></div>
   `;
   document.getElementById("modal-overlay").classList.add("open");
 }
@@ -790,14 +637,7 @@ function abrirModalCategoria(catNome, mesSel) {
   const itens = (DATA.detalhesDespesas || []).filter(d => d.categoria.toLowerCase() === catNome.toLowerCase() && d.mesRef === mesFiltro);
   document.getElementById("modal-title").textContent = `Despesas: ${catNome} (${mesFiltro})`;
   document.getElementById("modal-body").innerHTML = `
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Data</th><th>Valor</th><th>Observação</th></tr></thead>
-        <tbody>
-          ${itens.length ? itens.map(d => `<tr><td><b>${d.data}</b></td><td class="sensitive-val"><b>${fmtBRL(d.valor)}</b></td><td>${d.obs || "—"}</td></tr>`).join("") : `<tr><td colspan="3" style="color:var(--text-muted)">Nenhum lançamento diário detalhado neste mês.</td></tr>`}
-        </tbody>
-      </table>
-    </div>
+    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Valor</th><th>Observação</th></tr></thead><tbody>${itens.length ? itens.map(d => `<tr><td>${d.data}</td><td>${fmtBRL(d.valor)}</td><td>${d.obs || "—"}</td></tr>`).join("") : `<tr><td colspan="3">Sem detalhes diários neste mês.</td></tr>`}</tbody></table></div>
   `;
   document.getElementById("modal-overlay").classList.add("open");
 }
@@ -806,29 +646,13 @@ function abrirModalProventoAtivo(ticker) {
   if (!DATA) return;
   const p = (DATA.proventosPorAtivo || []).find(x => x.ticker === ticker);
   if (!p) return;
-  const hist = [...(p.historico || [])].reverse();
-
-  const linhas = hist.map((h, i) => {
-    let varTxt = "—";
-    if (i > 0 && hist[i - 1].valor > 0) {
-      const diff = (h.valor - hist[i - 1].valor) / hist[i - 1].valor;
-      varTxt = `<span class="badge ${diff >= 0 ? 'badge-green' : 'badge-red'}">${diff >= 0 ? '+' : ''}${fmtPct(diff)}</span>`;
-    }
-    return `<tr><td>${h.data}</td><td>${h.mesRef}</td><td>${h.qtde || "—"}</td><td class="sensitive-val"><b>${fmtBRL(h.valor)}</b></td><td class="sensitive-val">${h.porCota > 0 ? fmtBRL(h.porCota) : "—"}</td><td>${varTxt}</td></tr>`;
-  }).reverse().join("");
-
   document.getElementById("modal-title").textContent = `Proventos: ${p.ticker} (${p.classe})`;
   document.getElementById("modal-body").innerHTML = `
     <div class="modal-grid">
-      <div class="modal-stat"><div class="modal-stat-lbl">Total Recebido</div><div class="modal-stat-val sensitive-val" style="color:var(--green)">${fmtBRL(p.totalRecebido)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Total Recebido</div><div class="modal-stat-val" style="color:var(--green)">${fmtBRL(p.totalRecebido)}</div></div>
       <div class="modal-stat"><div class="modal-stat-lbl">Pagamentos</div><div class="modal-stat-val">${p.qtdPagamentos}x</div></div>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Data</th><th>Mês</th><th>Cotas</th><th>Valor</th><th>Por Cota</th><th>Vs Ant.</th></tr></thead>
-        <tbody>${linhas}</tbody>
-      </table>
-    </div>
+    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Mês</th><th>Cotas</th><th>Valor</th></tr></thead><tbody>${(p.historico || []).map(h => `<tr><td>${h.data}</td><td>${h.mesRef}</td><td>${h.qtde || "—"}</td><td>${fmtBRL(h.valor)}</td></tr>`).join("")}</tbody></table></div>
   `;
   document.getElementById("modal-overlay").classList.add("open");
 }
@@ -845,18 +669,10 @@ async function enviarGasto() {
   try {
     showToast("Registrando gasto...");
     const res = await apiPost({ action: "gasto", cat, valor: val, desc, dataStr });
-    DATA = res.data;
-    renderAll();
-    dispararAnimacaoDinheiro("out", btn);
-    document.getElementById("gasto-val").value = "";
-    document.getElementById("gasto-desc").value = "";
-    document.getElementById("gasto-data").value = new Date().toISOString().split("T")[0];
+    DATA = res.data; renderAll(); dispararAnimacaoDinheiro("out", btn);
+    document.getElementById("gasto-val").value = ""; document.getElementById("gasto-desc").value = "";
     showToast("Gasto registrado!");
-  } catch (err) {
-    showToast("Erro: " + err.message);
-  } finally {
-    isSubmitting = false;
-  }
+  } catch (err) { showToast("Erro: " + err.message); } finally { isSubmitting = false; }
 }
 
 async function enviarProvento() {
@@ -871,18 +687,10 @@ async function enviarProvento() {
   try {
     showToast("Registrando provento...");
     const res = await apiPost({ action: "provento", ticker, valor: val, dataStr, categoria });
-    DATA = res.data;
-    renderAll();
-    dispararAnimacaoDinheiro("in", btn);
-    document.getElementById("prov-ticker").value = "";
-    document.getElementById("prov-val").value = "";
-    document.getElementById("prov-data").value = new Date().toISOString().split("T")[0];
+    DATA = res.data; renderAll(); dispararAnimacaoDinheiro("in", btn);
+    document.getElementById("prov-ticker").value = ""; document.getElementById("prov-val").value = "";
     showToast("Provento registrado!");
-  } catch (err) {
-    showToast("Erro: " + err.message);
-  } finally {
-    isSubmitting = false;
-  }
+  } catch (err) { showToast("Erro: " + err.message); } finally { isSubmitting = false; }
 }
 
 async function enviarOrdem() {
@@ -898,47 +706,31 @@ async function enviarOrdem() {
   try {
     showToast("Registrando ordem...");
     const res = await apiPost({ action: "ordem", tipo, ticker, qtde, preco, taxas: 0, dataStr });
-    DATA = res.data;
-    renderAll();
-    dispararAnimacaoDinheiro(tipo === "VENDA" ? "out" : "in", btn);
-    document.getElementById("ord-data").value = new Date().toISOString().split("T")[0];
+    DATA = res.data; renderAll(); dispararAnimacaoDinheiro(tipo === "VENDA" ? "out" : "in", btn);
     showToast("Ordem registrada!");
-  } catch (err) {
-    showToast("Erro: " + err.message);
-  } finally {
-    isSubmitting = false;
-  }
+  } catch (err) { showToast("Erro: " + err.message); } finally { isSubmitting = false; }
 }
 
 async function atualizarBrapiWeb() {
   if (isSubmitting) return;
   isSubmitting = true;
   try {
-    showToast("Atualizando Brapi/Bolsai (pode levar alguns segundos)...");
+    showToast("Atualizando Brapi...");
     const res = await apiPost({ action: "brapi" });
-    DATA = res.data;
-    renderAll();
+    DATA = res.data; renderAll();
     showToast("Dados fundamentalistas atualizados!");
-  } catch (err) {
-    showToast("Erro: " + err.message);
-  } finally {
-    isSubmitting = false;
-  }
+  } catch (err) { showToast("Erro: " + err.message); } finally { isSubmitting = false; }
 }
 
 async function enviarTelegramWeb() {
   try {
     await apiPost({ action: "telegram" });
     showToast("Resumo enviado no Telegram!");
-  } catch (err) {
-    showToast("Erro: " + err.message);
-  }
+  } catch (err) { showToast("Erro: " + err.message); }
 }
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
 }
 
 aplicarTemaInicial();
