@@ -128,10 +128,12 @@ function animateCountUp(el, targetValue, formatter, duration = 350) {
 function initVanillaTilt() {
   if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) return;
   if (typeof VanillaTilt === "undefined") return;
-  const targets = document.querySelectorAll(".tilt-card");
+  const targets = Array.from(document.querySelectorAll(".tilt-card"))
+    .filter((el) => !el.querySelector("canvas"));
   targets.forEach((el) => { if (el.vanillaTilt) el.vanillaTilt.destroy(); });
   VanillaTilt.init(targets, { max: 5, speed: 350, glare: true, "max-glare": 0.14 });
 }
+
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -174,7 +176,7 @@ function nav(id, btn) {
     document.getElementById("header-title").textContent = navBtn.textContent.replace(/^[^\s]+\s/, "");
   }
   if (DATA) {
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       if (id === "visao") {
         renderGraficoEvolucao_(DATA.evolucaoPatrimonio || []);
         renderGraficoAlocacao_(DATA.alocacao || []);
@@ -183,11 +185,12 @@ function nav(id, btn) {
       } else if (id === "proventos") {
         renderGraficoProventos_(DATA.matrizProv || []);
       }
-    });
+    }, 80);
   }
   if (id === "simulador") atualizarRegrasSimulador();
   if (id === "aporte") simularAporteCarteira();
 }
+
 
 function abrirAbaViaKpi(id, opts = {}) {
   const btn = document.querySelector(`.nav-item[data-nav="${id}"]`);
@@ -412,14 +415,32 @@ function renderBarrasRendaPassiva() {
   }
 }
 
+function prepararCanvas_(idCanvas, chave, alturaPx = 260) {
+  destruirGrafico_(chave);
+  const canvas = document.getElementById(idCanvas);
+  if (!canvas) return null;
+  try {
+    const existente = (typeof Chart !== "undefined" && Chart.getChart) ? Chart.getChart(canvas) : null;
+    if (existente) existente.destroy();
+  } catch (e) {}
+  if (canvas.parentElement) {
+    canvas.parentElement.style.position = "relative";
+    canvas.parentElement.style.minHeight = alturaPx + "px";
+    canvas.parentElement.style.height = alturaPx + "px";
+    canvas.parentElement.style.width = "100%";
+  }
+  canvas.style.pointerEvents = "auto";
+  canvas.style.touchAction = "manipulation";
+  return canvas;
+}
+
 function renderGraficoGastos_(valoresGrafico) {
   try {
-    destruirGrafico_("gastos");
-    const canvasG = document.getElementById("chartGastos");
+    const canvasG = prepararCanvas_("chartGastos", "gastos", 260);
     if (!canvasG) return;
     const ativas = (valoresGrafico || []).filter(c => Number(c.atual) > 0);
     const labels = ativas.length ? ativas.map(c => c.nome) : ["Sem gastos"];
-    const dados = ativas.length ? ativas.map(c => Number(c.atual)) : [1];
+    const dados = ativas.length ? ativas.map(c => Number(c.atual)) :;
     charts.gastos = new Chart(canvasG, {
       type: "doughnut",
       data: {
@@ -435,7 +456,7 @@ function renderGraficoGastos_(valoresGrafico) {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        plugins: { legend: { position: "top" } }
+        plugins: { legend: { position: "top" }, tooltip: { enabled: true } }
       }
     });
   } catch (e) {}
@@ -443,8 +464,7 @@ function renderGraficoGastos_(valoresGrafico) {
 
 function renderGraficoEvolucao_(evol) {
   try {
-    destruirGrafico_("evol");
-    const canvasE = document.getElementById("chartEvolucao");
+    const canvasE = prepararCanvas_("chartEvolucao", "evol", 260);
     if (!canvasE) return;
     const lista = Array.isArray(evol) ? evol : [];
     charts.evol = new Chart(canvasE, {
@@ -463,7 +483,8 @@ function renderGraficoEvolucao_(evol) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: false
+        animation: false,
+        plugins: { tooltip: { enabled: true } }
       }
     });
   } catch (e) {}
@@ -471,8 +492,7 @@ function renderGraficoEvolucao_(evol) {
 
 function renderGraficoAlocacao_(aloc) {
   try {
-    destruirGrafico_("aloc");
-    const canvasA = document.getElementById("chartAlocacao");
+    const canvasA = prepararCanvas_("chartAlocacao", "aloc", 260);
     if (!canvasA) return;
     const lista = Array.isArray(aloc) ? aloc : [];
     charts.aloc = new Chart(canvasA, {
@@ -488,7 +508,7 @@ function renderGraficoAlocacao_(aloc) {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        plugins: { legend: { position: "top" } }
+        plugins: { legend: { position: "top" }, tooltip: { enabled: true } }
       }
     });
   } catch (e) {}
@@ -496,8 +516,7 @@ function renderGraficoAlocacao_(aloc) {
 
 function renderGraficoProventos_(provs) {
   try {
-    destruirGrafico_("prov");
-    const canvasP = document.getElementById("chartProventos");
+    const canvasP = prepararCanvas_("chartProventos", "prov", 260);
     if (!canvasP) return;
     const lista = Array.isArray(provs) ? provs : [];
     charts.prov = new Chart(canvasP, {
@@ -515,11 +534,13 @@ function renderGraficoProventos_(provs) {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
+        plugins: { tooltip: { enabled: true } },
         scales: { x: { stacked: true }, y: { stacked: true } }
       }
     });
   } catch (e) {}
 }
+
 
 function renderDespesasMes() {
   if (!DATA || !DATA.despesas) return;
