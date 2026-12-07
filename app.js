@@ -1058,3 +1058,479 @@ document.getElementById("gasto-data").value = hojeISO;
 document.getElementById("ord-data").value = hojeISO;
 document.getElementById("prov-data").value = hojeISO;
 window.onload = carregarDados;
+
+/* === EXTRAS 360 - PASSO 1: FOTO DA CARTEIRA === */
+function injetarBotaoFotoCarteira_() {
+  const secInv = document.getElementById("sec-investimentos");
+  if (!secInv || document.getElementById("btn-foto-carteira")) return;
+  const primeiroCard = secInv.querySelector(".card");
+  if (!primeiroCard) return;
+
+  const barra = document.createElement("div");
+  barra.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:12px;";
+  barra.innerHTML = `<button id="btn-foto-carteira" type="button" class="btn-primary" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);border:none;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;">📸 Gerar Resumo da Carteira (PNG)</button>`;
+  secInv.insertBefore(barra, primeiroCard);
+  document.getElementById("btn-foto-carteira").addEventListener("click", gerarImagemResumoCarteira_);
+}
+
+function gerarImagemResumoCarteira_() {
+  if (!DATA || !DATA.kpis) return showToast("Aguarde carregar os dados da carteira.");
+  showToast("Gerando imagem executiva...");
+
+  const w = 900, h = 1040;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, "#090d16");
+  bgGrad.addColorStop(1, "#111b2e");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = "rgba(34,211,238,0.35)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+
+  ctx.fillStyle = "#22d3ee";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText("CENTRAL 360° • RESUMO EXECUTIVO DA CARTEIRA", 54, 78);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "16px sans-serif";
+  ctx.fillText(`Posição Consolidada • Gerado em ${new Date().toLocaleString("pt-BR")}`, 54, 108);
+
+  const k = DATA.kpis;
+  const cardsTop = [
+    { titulo: "PATRIMÔNIO ATUAL", valor: fmtBRL(k.patrimonioAtual), cor: "#34d399" },
+    { titulo: "TOTAL INVESTIDO", valor: fmtBRL(k.totalInvestido), cor: "#38bdf8" },
+    { titulo: "RENDA MENSAL MÉDIA", valor: fmtBRL(k.proventosMesAtual || k.proventosMesCard), cor: "#fbbf24" }
+  ];
+  cardsTop.forEach((c, i) => {
+    const x = 54 + i * 270;
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.fillRect(x, 138, 252, 108);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText(c.titulo, x + 18, 170);
+    ctx.fillStyle = c.cor;
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText(c.valor, x + 18, 212);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("ALOCAÇÃO POR CLASSE DE ATIVO", 54, 295);
+
+  const aloc = Array.isArray(DATA.alocacao) ? DATA.alocacao : [];
+  const totalPat = Math.max(1, Number(k.patrimonioAtual || 1));
+  const paleta = ["#22d3ee", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#6366f1"];
+
+  aloc.slice(0, 6).forEach((a, idx) => {
+    const y = 325 + idx * 54;
+    const val = Number(a.atual || 0);
+    const pct = (val / totalPat) * 100;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(`${a.classe}`, 54, y + 18);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${fmtBRL(val)} (${pct.toFixed(1).replace(".", ",")}%)`, 620, y + 18);
+
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(54, y + 26, 792, 12);
+    ctx.fillStyle = paleta[idx % paleta.length];
+    ctx.fillRect(54, y + 26, Math.max(8, (Math.min(100, pct) / 100) * 792), 12);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("PRINCIPAIS POSIÇÕES EM RENDA VARIÁVEL", 54, 685);
+
+  const topAtivos = [...(DATA.ativosRV || [])]
+    .sort((a, b) => Number(b.atual || 0) - Number(a.atual || 0))
+    .slice(0, 6);
+
+  topAtivos.forEach((at, idx) => {
+    const y = 720 + idx * 42;
+    ctx.fillStyle = idx % 2 === 0 ? "rgba(255,255,255,0.04)" : "transparent";
+    ctx.fillRect(54, y - 22, 792, 36);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(at.ticker, 68, y);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "15px sans-serif";
+    ctx.fillText(at.classe || "", 210, y);
+    ctx.fillText(`${at.qtde} cotas`, 430, y);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(fmtBRL(at.atual), 670, y);
+  });
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Relatório gerado automaticamente pelo PWA Central 360° • Uso informativo.", 54, h - 46);
+
+  const link = document.createElement("a");
+  link.download = `Resumo-Carteira-360-${new Date().toISOString().slice(0, 10)}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  showToast("Foto da carteira salva no aparelho!");
+}
+
+/* === EXTRAS 360 - PASSO 1: FOTO DA CARTEIRA === */
+function injetarBotaoFotoCarteira_() {
+  const secInv = document.getElementById("sec-investimentos");
+  if (!secInv || document.getElementById("btn-foto-carteira")) return;
+  const primeiroCard = secInv.querySelector(".card");
+  if (!primeiroCard) return;
+
+  const barra = document.createElement("div");
+  barra.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:12px;";
+  barra.innerHTML = `<button id="btn-foto-carteira" type="button" class="btn-primary" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);border:none;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;">📸 Gerar Resumo da Carteira (PNG)</button>`;
+  secInv.insertBefore(barra, primeiroCard);
+  document.getElementById("btn-foto-carteira").addEventListener("click", gerarImagemResumoCarteira_);
+}
+
+function gerarImagemResumoCarteira_() {
+  if (!DATA || !DATA.kpis) return showToast("Aguarde carregar os dados da carteira.");
+  showToast("Gerando imagem executiva...");
+
+  const w = 900, h = 1040;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, "#090d16");
+  bgGrad.addColorStop(1, "#111b2e");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = "rgba(34,211,238,0.35)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+
+  ctx.fillStyle = "#22d3ee";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText("CENTRAL 360° • RESUMO EXECUTIVO DA CARTEIRA", 54, 78);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "16px sans-serif";
+  ctx.fillText(`Posição Consolidada • Gerado em ${new Date().toLocaleString("pt-BR")}`, 54, 108);
+
+  const k = DATA.kpis;
+  const cardsTop = [
+    { titulo: "PATRIMÔNIO ATUAL", valor: fmtBRL(k.patrimonioAtual), cor: "#34d399" },
+    { titulo: "TOTAL INVESTIDO", valor: fmtBRL(k.totalInvestido), cor: "#38bdf8" },
+    { titulo: "RENDA MENSAL MÉDIA", valor: fmtBRL(k.proventosMesAtual || k.proventosMesCard), cor: "#fbbf24" }
+  ];
+  cardsTop.forEach((c, i) => {
+    const x = 54 + i * 270;
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.fillRect(x, 138, 252, 108);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText(c.titulo, x + 18, 170);
+    ctx.fillStyle = c.cor;
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText(c.valor, x + 18, 212);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("ALOCAÇÃO POR CLASSE DE ATIVO", 54, 295);
+
+  const aloc = Array.isArray(DATA.alocacao) ? DATA.alocacao : [];
+  const totalPat = Math.max(1, Number(k.patrimonioAtual || 1));
+  const paleta = ["#22d3ee", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#6366f1"];
+
+  aloc.slice(0, 6).forEach((a, idx) => {
+    const y = 325 + idx * 54;
+    const val = Number(a.atual || 0);
+    const pct = (val / totalPat) * 100;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(`${a.classe}`, 54, y + 18);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${fmtBRL(val)} (${pct.toFixed(1).replace(".", ",")}%)`, 620, y + 18);
+
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(54, y + 26, 792, 12);
+    ctx.fillStyle = paleta[idx % paleta.length];
+    ctx.fillRect(54, y + 26, Math.max(8, (Math.min(100, pct) / 100) * 792), 12);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("PRINCIPAIS POSIÇÕES EM RENDA VARIÁVEL", 54, 685);
+
+  const topAtivos = [...(DATA.ativosRV || [])]
+    .sort((a, b) => Number(b.atual || 0) - Number(a.atual || 0))
+    .slice(0, 6);
+
+  topAtivos.forEach((at, idx) => {
+    const y = 720 + idx * 42;
+    ctx.fillStyle = idx % 2 === 0 ? "rgba(255,255,255,0.04)" : "transparent";
+    ctx.fillRect(54, y - 22, 792, 36);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(at.ticker, 68, y);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "15px sans-serif";
+    ctx.fillText(at.classe || "", 210, y);
+    ctx.fillText(`${at.qtde} cotas`, 430, y);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(fmtBRL(at.atual), 670, y);
+  });
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Relatório gerado automaticamente pelo PWA Central 360° • Uso informativo.", 54, h - 46);
+
+  const link = document.createElement("a");
+  link.download = `Resumo-Carteira-360-${new Date().toISOString().slice(0, 10)}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  showToast("Foto da carteira salva no aparelho!");
+}
+
+/* === EXTRAS 360 - PASSO 1: FOTO DA CARTEIRA === */
+function injetarBotaoFotoCarteira_() {
+  const secInv = document.getElementById("sec-investimentos");
+  if (!secInv || document.getElementById("btn-foto-carteira")) return;
+  const primeiroCard = secInv.querySelector(".card");
+  if (!primeiroCard) return;
+
+  const barra = document.createElement("div");
+  barra.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:12px;";
+  barra.innerHTML = `<button id="btn-foto-carteira" type="button" class="btn-primary" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);border:none;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;">📸 Gerar Resumo da Carteira (PNG)</button>`;
+  secInv.insertBefore(barra, primeiroCard);
+  document.getElementById("btn-foto-carteira").addEventListener("click", gerarImagemResumoCarteira_);
+}
+
+function gerarImagemResumoCarteira_() {
+  if (!DATA || !DATA.kpis) return showToast("Aguarde carregar os dados da carteira.");
+  showToast("Gerando imagem executiva...");
+
+  const w = 900, h = 1040;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, "#090d16");
+  bgGrad.addColorStop(1, "#111b2e");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = "rgba(34,211,238,0.35)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+
+  ctx.fillStyle = "#22d3ee";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText("CENTRAL 360° • RESUMO EXECUTIVO DA CARTEIRA", 54, 78);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "16px sans-serif";
+  ctx.fillText(`Posição Consolidada • Gerado em ${new Date().toLocaleString("pt-BR")}`, 54, 108);
+
+  const k = DATA.kpis;
+  const cardsTop = [
+    { titulo: "PATRIMÔNIO ATUAL", valor: fmtBRL(k.patrimonioAtual), cor: "#34d399" },
+    { titulo: "TOTAL INVESTIDO", valor: fmtBRL(k.totalInvestido), cor: "#38bdf8" },
+    { titulo: "RENDA MENSAL MÉDIA", valor: fmtBRL(k.proventosMesAtual || k.proventosMesCard), cor: "#fbbf24" }
+  ];
+  cardsTop.forEach((c, i) => {
+    const x = 54 + i * 270;
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.fillRect(x, 138, 252, 108);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText(c.titulo, x + 18, 170);
+    ctx.fillStyle = c.cor;
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText(c.valor, x + 18, 212);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("ALOCAÇÃO POR CLASSE DE ATIVO", 54, 295);
+
+  const aloc = Array.isArray(DATA.alocacao) ? DATA.alocacao : [];
+  const totalPat = Math.max(1, Number(k.patrimonioAtual || 1));
+  const paleta = ["#22d3ee", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#6366f1"];
+
+  aloc.slice(0, 6).forEach((a, idx) => {
+    const y = 325 + idx * 54;
+    const val = Number(a.atual || 0);
+    const pct = (val / totalPat) * 100;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(`${a.classe}`, 54, y + 18);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${fmtBRL(val)} (${pct.toFixed(1).replace(".", ",")}%)`, 620, y + 18);
+
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(54, y + 26, 792, 12);
+    ctx.fillStyle = paleta[idx % paleta.length];
+    ctx.fillRect(54, y + 26, Math.max(8, (Math.min(100, pct) / 100) * 792), 12);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("PRINCIPAIS POSIÇÕES EM RENDA VARIÁVEL", 54, 685);
+
+  const topAtivos = [...(DATA.ativosRV || [])]
+    .sort((a, b) => Number(b.atual || 0) - Number(a.atual || 0))
+    .slice(0, 6);
+
+  topAtivos.forEach((at, idx) => {
+    const y = 720 + idx * 42;
+    ctx.fillStyle = idx % 2 === 0 ? "rgba(255,255,255,0.04)" : "transparent";
+    ctx.fillRect(54, y - 22, 792, 36);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(at.ticker, 68, y);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "15px sans-serif";
+    ctx.fillText(at.classe || "", 210, y);
+    ctx.fillText(`${at.qtde} cotas`, 430, y);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(fmtBRL(at.atual), 670, y);
+  });
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Relatório gerado automaticamente pelo PWA Central 360° • Uso informativo.", 54, h - 46);
+
+  const link = document.createElement("a");
+  link.download = `Resumo-Carteira-360-${new Date().toISOString().slice(0, 10)}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  showToast("Foto da carteira salva no aparelho!");
+}
+
+/* === EXTRAS 360 - PASSO 1: FOTO DA CARTEIRA === */
+function injetarBotaoFotoCarteira_() {
+  const secInv = document.getElementById("sec-investimentos");
+  if (!secInv || document.getElementById("btn-foto-carteira")) return;
+  const primeiroCard = secInv.querySelector(".card");
+  if (!primeiroCard) return;
+
+  const barra = document.createElement("div");
+  barra.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:12px;";
+  barra.innerHTML = `<button id="btn-foto-carteira" type="button" class="btn-primary" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);border:none;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;">📸 Gerar Resumo da Carteira (PNG)</button>`;
+  secInv.insertBefore(barra, primeiroCard);
+  document.getElementById("btn-foto-carteira").addEventListener("click", gerarImagemResumoCarteira_);
+}
+
+function gerarImagemResumoCarteira_() {
+  if (!DATA || !DATA.kpis) return showToast("Aguarde carregar os dados da carteira.");
+  showToast("Gerando imagem executiva...");
+
+  const w = 900, h = 1040;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, "#090d16");
+  bgGrad.addColorStop(1, "#111b2e");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = "rgba(34,211,238,0.35)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+
+  ctx.fillStyle = "#22d3ee";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText("CENTRAL 360° • RESUMO EXECUTIVO DA CARTEIRA", 54, 78);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "16px sans-serif";
+  ctx.fillText(`Posição Consolidada • Gerado em ${new Date().toLocaleString("pt-BR")}`, 54, 108);
+
+  const k = DATA.kpis;
+  const cardsTop = [
+    { titulo: "PATRIMÔNIO ATUAL", valor: fmtBRL(k.patrimonioAtual), cor: "#34d399" },
+    { titulo: "TOTAL INVESTIDO", valor: fmtBRL(k.totalInvestido), cor: "#38bdf8" },
+    { titulo: "RENDA MENSAL MÉDIA", valor: fmtBRL(k.proventosMesAtual || k.proventosMesCard), cor: "#fbbf24" }
+  ];
+  cardsTop.forEach((c, i) => {
+    const x = 54 + i * 270;
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.fillRect(x, 138, 252, 108);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText(c.titulo, x + 18, 170);
+    ctx.fillStyle = c.cor;
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText(c.valor, x + 18, 212);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("ALOCAÇÃO POR CLASSE DE ATIVO", 54, 295);
+
+  const aloc = Array.isArray(DATA.alocacao) ? DATA.alocacao : [];
+  const totalPat = Math.max(1, Number(k.patrimonioAtual || 1));
+  const paleta = ["#22d3ee", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#6366f1"];
+
+  aloc.slice(0, 6).forEach((a, idx) => {
+    const y = 325 + idx * 54;
+    const val = Number(a.atual || 0);
+    const pct = (val / totalPat) * 100;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(`${a.classe}`, 54, y + 18);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${fmtBRL(val)} (${pct.toFixed(1).replace(".", ",")}%)`, 620, y + 18);
+
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(54, y + 26, 792, 12);
+    ctx.fillStyle = paleta[idx % paleta.length];
+    ctx.fillRect(54, y + 26, Math.max(8, (Math.min(100, pct) / 100) * 792), 12);
+  });
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("PRINCIPAIS POSIÇÕES EM RENDA VARIÁVEL", 54, 685);
+
+  const topAtivos = [...(DATA.ativosRV || [])]
+    .sort((a, b) => Number(b.atual || 0) - Number(a.atual || 0))
+    .slice(0, 6);
+
+  topAtivos.forEach((at, idx) => {
+    const y = 720 + idx * 42;
+    ctx.fillStyle = idx % 2 === 0 ? "rgba(255,255,255,0.04)" : "transparent";
+    ctx.fillRect(54, y - 22, 792, 36);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(at.ticker, 68, y);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "15px sans-serif";
+    ctx.fillText(at.classe || "", 210, y);
+    ctx.fillText(`${at.qtde} cotas`, 430, y);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(fmtBRL(at.atual), 670, y);
+  });
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Relatório gerado automaticamente pelo PWA Central 360° • Uso informativo.", 54, h - 46);
+
+  const link = document.createElement("a");
+  link.download = `Resumo-Carteira-360-${new Date().toISOString().slice(0, 10)}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  showToast("Foto da carteira salva no aparelho!");
+}
