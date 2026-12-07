@@ -50,7 +50,6 @@
     html, body, .main, .main-content, .section {
       max-width: 100vw;
       overflow-x: hidden;
-      touch-action: pan-y;
     }
     body {
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -69,7 +68,7 @@
     }
     .aurora-orb {
       position: absolute; border-radius: 50%; filter: blur(68px);
-      transform: translateZ(0); will-change: transform;
+      transform: translateZ(0); will-change: transform; pointer-events: none;
     }
     .aurora-orb-1 {
       width: 380px; height: 380px; top: -100px; left: 120px;
@@ -271,12 +270,15 @@
       max-width: 100%;
       height: 260px;
       overflow: hidden;
+      pointer-events: auto;
+      touch-action: manipulation;
     }
     .chart-box canvas {
       display: block;
-      width: 100% !important;
-      max-width: 100% !important;
-      height: 100% !important;
+      width: 100%;
+      height: 100%;
+      pointer-events: auto;
+      touch-action: manipulation;
     }
 
     .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
@@ -430,7 +432,6 @@
         </div>
       </div>
 
-      <!-- COBERTURA DE GASTOS (CAIXA DEFASADO: MÊS ANTERIOR -> MÊS ATUAL) -->
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <span class="card-title">🛡️ Cobertura de Gastos pela Renda Passiva</span>
