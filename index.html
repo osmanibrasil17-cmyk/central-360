@@ -109,12 +109,8 @@
       pointer-events: none;
       overflow: hidden;
     }
-    .money-pulse-in {
-      animation: pulseEmerald 0.85s ease-out;
-    }
-    .money-pulse-out {
-      animation: pulseCoral 0.85s ease-out;
-    }
+    .money-pulse-in { animation: pulseEmerald 0.85s ease-out; }
+    .money-pulse-out { animation: pulseCoral 0.85s ease-out; }
     @keyframes pulseEmerald {
       0% { box-shadow: inset 0 0 0 rgba(16, 185, 129, 0), 0 0 0 rgba(16, 185, 129, 0); }
       45% { box-shadow: inset 0 0 42px rgba(16, 185, 129, 0.24), 0 0 28px rgba(16, 185, 129, 0.25); }
@@ -278,6 +274,45 @@
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
 
+    /* TERMÔMETRO COMPACTO EM MINI-CARDS */
+    .term-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .term-pill {
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    [data-theme="light"] .term-pill {
+      background: rgba(248, 250, 252, 0.85);
+    }
+    .term-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .term-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .term-var {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .term-var.up { color: #34d399; }
+    .term-var.down { color: #fb7185; }
+
     .card {
       background: var(--surface);
       backdrop-filter: blur(14px);
@@ -292,20 +327,13 @@
       border-color: rgba(56, 189, 248, 0.24);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.30);
     }
-    .kpi-clickable {
-      cursor: pointer;
-    }
+    .kpi-clickable { cursor: pointer; }
     .kpi-clickable:hover {
       border-color: var(--border-glow);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 22px rgba(56, 189, 248, 0.20);
     }
-    .kpi-clickable:active {
-      transform: scale(0.985);
-    }
-    .tilt-card {
-      transform-style: preserve-3d;
-      will-change: transform;
-    }
+    .kpi-clickable:active { transform: scale(0.985); }
+    .tilt-card { transform-style: preserve-3d; will-change: transform; }
     .card-header {
       display: flex; justify-content: space-between; align-items: center;
       gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
@@ -415,6 +443,9 @@
     body.privacy-on .sensitive-val { filter: blur(7px); user-select: none; }
     body.privacy-on .sensitive-chart { filter: blur(8px); }
 
+    @media (max-width: 1050px) {
+      .term-grid { grid-template-columns: repeat(3, 1fr); }
+    }
     @media (max-width: 900px) {
       .grid-4 { grid-template-columns: repeat(2, 1fr); }
       .grid-2 { grid-template-columns: 1fr; }
@@ -422,6 +453,7 @@
     }
     @media (max-width: 720px) {
       body { flex-direction: column; }
+      .term-grid { grid-template-columns: repeat(2, 1fr); }
       .sidebar {
         position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: auto;
         flex-direction: row; overflow-x: auto; padding: 8px; border-right: none;
@@ -506,6 +538,13 @@
 
       <div class="card" style="margin-bottom:20px;">
         <div class="card-header">
+          <span class="card-title">🌡️ Termômetro de Mercado</span>
+        </div>
+        <div class="term-grid" id="grid-termometro"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
           <span class="card-title">🏆 Duelo de Benchmarks</span>
           <span class="badge badge-blue" id="bench-mes">Ref: —</span>
         </div>
@@ -520,10 +559,6 @@
       <div class="grid-2">
         <div class="card"><div class="card-header"><span class="card-title">Evolução Patrimonial</span></div><div class="chart-box sensitive-chart"><canvas id="chartEvolucao"></canvas></div></div>
         <div class="card"><div class="card-header"><span class="card-title">Alocação por Classe</span></div><div class="chart-box"><canvas id="chartAlocacao"></canvas></div></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><span class="card-title">Termômetro de Mercado</span></div>
-        <div class="table-wrap"><table id="tbl-termometro"><thead><tr><th>Indicador</th><th>Valor</th><th>Variação</th></tr></thead><tbody></tbody></table></div>
       </div>
     </section>
 
