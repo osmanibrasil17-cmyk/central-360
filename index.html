@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Central 360° — Osmani</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#38bdf8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -47,13 +47,17 @@
       --orb2: rgba(139, 92, 246, 0.16);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, .main, .main-content, .section {
+      max-width: 100vw;
+      overflow-x: hidden;
+      touch-action: pan-y;
+    }
     body {
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
       display: flex;
       min-height: 100vh;
-      overflow-x: hidden;
       position: relative;
       transition: background 0.25s ease, color 0.25s ease;
     }
@@ -203,7 +207,6 @@
       50% { transform: translateY(2.5px); }
     }
 
-    /* BARRAS COM DEGRADÊ NEON FLUORESCENTE */
     .prog-track {
       width: 100%; height: 12px; border-radius: 999px;
       background: rgba(148, 163, 184, 0.16); overflow: hidden; margin-top: 8px;
@@ -248,7 +251,8 @@
     .card {
       background: var(--surface); border: 1px solid var(--border);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.22);
-      border-radius: 16px; padding: 16px; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      border-radius: 16px; padding: 16px; width: 100%; max-width: 100%; overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .card:hover { border-color: var(--border-glow); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 20px rgba(56, 189, 248, 0.14); }
     .kpi-clickable { cursor: pointer; }
@@ -261,21 +265,33 @@
     .kpi-value { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
 
-    .chart-box { height: 250px; position: relative; }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      height: 260px;
+      overflow: hidden;
+    }
+    .chart-box canvas {
+      display: block;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+    }
 
     .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
     .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 130px; }
     .form-group label { font-size: 12px; color: var(--text-muted); }
     .form-group input, .form-group select, .month-select {
       background: rgba(2, 6, 23, 0.55); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 11px; font-size: 13px; outline: none;
+      border-radius: 10px; padding: 8px 11px; font-size: 13px; outline: none; max-width: 100%;
     }
     [data-theme="light"] .form-group input,
     [data-theme="light"] .form-group select,
     [data-theme="light"] .month-select { background: rgba(255, 255, 255, 0.88); }
 
-    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 480px; }
     th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
     .clickable-row { cursor: pointer; transition: background 0.15s ease; }
@@ -290,7 +306,7 @@
     .badge-purple { background: rgba(139,92,246,0.18); color: #c4b5fd; border: 1px solid rgba(196,181,253,0.35); box-shadow: 0 0 10px rgba(139,92,246,0.22); }
     .badge-cyan { background: rgba(6,182,212,0.18); color: #67e8f9; border: 1px solid rgba(103,232,249,0.35); box-shadow: 0 0 10px rgba(6,182,212,0.22); }
 
-    .month-controls { display: flex; gap: 8px; align-items: center; }
+    .month-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .month-total-banner {
       display: flex; justify-content: space-between; align-items: center;
       background: rgba(2, 6, 23, 0.45); border: 1px solid var(--border);
@@ -375,7 +391,7 @@
     <button class="nav-item" data-nav="simulador" onclick="nav('simulador', this)">🏦 Simulador RF</button>
   </aside>
 
-  <main class="main">
+  <main class="main main-content">
     <div class="topbar">
       <div>
         <div class="page-title" id="header-title">Visão Geral</div>
@@ -505,7 +521,10 @@
         </div>
       </div>
       <div class="grid-2">
-        <div class="card"><div class="card-header"><span class="card-title" id="titulo-graf-gastos">Gastos do Mês por Categoria</span></div><div class="chart-box"><canvas id="chartGastos"></canvas></div></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title" id="titulo-graf-gastos">Gastos por Categoria (dez./26)</span></div>
+          <div class="chart-box"><canvas id="chartGastos"></canvas></div>
+        </div>
         <div class="card">
           <div class="card-header">
             <span class="card-title">Gastos por Categoria</span>
@@ -550,7 +569,6 @@
         </div>
       </div>
 
-      <!-- DUAS BARRAS RETANGULARES LARGAS EMPILHADAS -->
       <div class="stack-2">
         <div class="card">
           <div class="card-header">
@@ -576,7 +594,6 @@
         </div>
       </div>
 
-      <!-- PROVENTOS POR ATIVO EM DESTAQUE NO TOPO -->
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <span class="card-title">Proventos por Ativo (Toque para histórico)</span>
@@ -599,13 +616,11 @@
         </div>
       </div>
 
-      <!-- GRÁFICO MENSAL -->
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><span class="card-title">Evolução Mensal de Proventos</span></div>
         <div class="chart-box sensitive-chart"><canvas id="chartProventos"></canvas></div>
       </div>
 
-      <!-- RADAR DE PAGAMENTOS COMPACTO NA PARTE INFERIOR -->
       <div class="card">
         <div class="card-header">
           <span class="card-title">Radar de Pagamentos</span>
