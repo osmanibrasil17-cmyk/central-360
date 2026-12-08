@@ -142,6 +142,7 @@ function initVanillaTilt() {
 
 function showToast(msg) {
   const t = document.getElementById("toast");
+  if (!t) return;
   t.textContent = msg;
   t.style.display = "block";
   clearTimeout(showToast._timer);
@@ -228,14 +229,22 @@ function togglePrivacy() {
 function fecharModal() { document.getElementById("modal-overlay").classList.remove("open"); }
 
 async function carregarDados() {
+  let res;
   try {
     showToast("Carregando dados...");
-    const res = await apiGet("dashboard");
+    res = await apiGet("dashboard");
+  } catch (err) {
+    console.error("Erro na API:", err);
+    showToast("Sem conexão com a planilha no momento. Tente atualizar.");
+    return;
+  }
+  try {
     DATA = res.data;
     renderAll();
     showToast("Dados atualizados!");
   } catch (err) {
-    showToast("Sem conexão com a planilha no momento. Tente atualizar.");
+    console.error("Erro ao renderizar painel:", err);
+    showToast("Erro ao renderizar dados: " + (err.message || err));
   }
 }
 
@@ -444,7 +453,7 @@ function renderGraficoGastos_(valoresGrafico) {
     if (!canvasG) return;
     const ativas = (valoresGrafico || []).filter(c => Number(c.atual) > 0);
     const labels = ativas.length ? ativas.map(c => c.nome) : ["Sem gastos"];
-    const dados = ativas.length ? ativas.map(c => Number(c.atual)) : new Array(1).fill(1);
+    const dados = ativas.length ? ativas.map(c => Number(c.atual)) : [1];
 
     charts.gastos = new Chart(canvasG, {
       type: "doughnut",
@@ -599,7 +608,7 @@ function renderProventosMes() {
     const itens = mesSel === "TODOS" ? (p.historico || []) : (p.historico || []).filter(h => h.mesRef === mesSel);
     if (itens.length === 0) return null;
     const itensOrdenados = [...itens].sort((a, b) => parseDataBR_(b.data) - parseDataBR_(a.data));
-    const total = itensOrdenados.reduce((acc, x) => acc + x.valor, 0);
+    const total = itensOrdenados.reduce((acc, x) => acc + Number(x.valor || 0), 0);
     totalGeral += total;
     const ult = itensOrdenados[0];
 
@@ -682,8 +691,8 @@ function renderAll() {
     document.getElementById("kpi-proventos-sub").textContent =
       `Previsto mês: ${fmtBRL(previstoMes)} (${pctRecebido.toFixed(1).replace(".", ",")}% recebido)`;
   }
-  animateCountUp(document.getElementById("kpi-gastos"), despesas.gastoMes, fmtBRL);
-  document.getElementById("kpi-saldo-mes").textContent = "Saldo livre: " + fmtBRL(despesas.saldoMes);
+  animateCountUp(document.getElementById("kpi-gastos"), despesas?.gastoMes || 0, fmtBRL);
+  document.getElementById("kpi-saldo-mes").textContent = "Saldo livre: " + fmtBRL(despesas?.saldoMes || 0);
 
   popularSeletoresMes();
   renderCoberturaGastos();
@@ -703,9 +712,10 @@ function renderAll() {
   const gridTerm = document.getElementById("grid-termometro");
   if (gridTerm) {
     gridTerm.innerHTML = (termometro || []).map(t => {
-      const valFmt = (t.nome.includes("SELIC") || t.nome.includes("IPCA"))
+      const nomeT = String(t.nome || "");
+      const valFmt = (nomeT.includes("SELIC") || nomeT.includes("IPCA"))
         ? fmtPct(t.valor)
-        : (t.nome.includes("PTS") || t.nome.includes("SMLL") ? Number(t.valor).toLocaleString("pt-BR") : fmtBRL(t.valor));
+        : (nomeT.includes("PTS") || nomeT.includes("SMLL") ? Number(t.valor || 0).toLocaleString("pt-BR") : fmtBRL(t.valor));
       let varHtml = "—", clsVar = "";
       if (typeof t.variacao === "number") {
         const pctStr = (t.variacao > 0 ? "+" : "") + fmtPct(t.variacao);
@@ -721,12 +731,12 @@ function renderAll() {
       } else if (t.variacao) {
         varHtml = String(t.variacao);
       }
-      return `<div class="term-pill"><span class="term-name" title="${t.nome}">${t.nome}</span><span class="term-val">${valFmt}</span><span class="term-var ${clsVar}">${varHtml}</span></div>`;
+      return `<div class="term-pill"><span class="term-name" title="${nomeT}">${nomeT}</span><span class="term-val">${valFmt}</span><span class="term-var ${clsVar}">${varHtml}</span></div>`;
     }).join("");
   }
 
   document.querySelector("#tbl-rv tbody").innerHTML = (ativosRV || []).map(a =>
-    `<tr class="clickable-row" onclick="abrirModalAtivo('${a.ticker}')"><td><b>${a.ticker}</b> 🔍</td><td>${badgeClasse(a.classe)}</td><td>${a.qtde}</td><td class="sensitive-val">${fmtBRL(a.pm)}</td><td class="sensitive-val">${fmtBRL(a.cotacao)}</td><td class="sensitive-val"><b>${fmtBRL(a.atual)}</b></td><td>${a.pvp.toFixed(2)}</td><td class="sensitive-val">${fmtBRL(a.retorno)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalAtivo('${a.ticker}')"><td><b>${a.ticker}</b> 🔍</td><td>${badgeClasse(a.classe)}</td><td>${a.qtde || 0}</td><td class="sensitive-val">${fmtBRL(a.pm)}</td><td class="sensitive-val">${fmtBRL(a.cotacao)}</td><td class="sensitive-val"><b>${fmtBRL(a.atual)}</b></td><td>${Number(a.pvp || 0).toFixed(2)}</td><td class="sensitive-val">${fmtBRL(a.retorno)}</td></tr>`
   ).join("");
 
   document.querySelector("#tbl-rf tbody").innerHTML = (ativosRF || []).map(r =>
@@ -755,10 +765,10 @@ function renderAll() {
     return `<span class="badge badge-red">${s || "CARO"}</span>`;
   };
   document.querySelector("#tbl-val-acoes tbody").innerHTML = (valuationAcoes || []).map(a =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td><span class="badge badge-purple">${a.perfil || "PERFIL_A"}</span></td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${a.pvp.toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td><span class="badge badge-purple">${a.perfil || "PERFIL_A"}</span></td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${Number(a.pvp || 0).toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
   ).join("");
   document.querySelector("#tbl-val-fiis tbody").innerHTML = (valuationFiis || []).map(f =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td><span class="badge badge-cyan">${f.tipo}</span></td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.vpa || f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${f.pvp.toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
+    `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td><span class="badge badge-cyan">${f.tipo}</span></td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.vpa || f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${Number(f.pvp || 0).toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
   ).join("");
 
   renderGraficoEvolucao_(evolucaoPatrimonio || []);
@@ -789,7 +799,7 @@ function simularAporteCarteira() {
       const v = valMap[a.ticker] || { temVal: false, pvp: a.pvp || 0, margem: 0, dy: 0, status: a.status || "AGUARDAR" };
       const statusUpper = String(v.status || "").toUpperCase();
       const bloqueado = statusUpper.includes("CARO") || statusUpper.includes("ATENÇÃO") || statusUpper.includes("RISCO EMBUTIDO");
-      return { ...a, margem: v.margem, dy: v.dy, valStatus: v.status, reprovado: !v.temVal || bloqueado };
+      return { ...a, margem: Number(v.margem || 0), dy: Number(v.dy || 0), valStatus: v.status, reprovado: !v.temVal || bloqueado };
     });
 
   if (travaSegura) candidatos = candidatos.filter(c => !c.reprovado);
