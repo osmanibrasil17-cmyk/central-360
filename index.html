@@ -521,7 +521,8 @@
           <button class="btn btn-primary" onclick="enviarGasto()">Registrar Gasto</button>
         </div>
       </div>
-      <div class="grid-2">
+
+      <div class="grid-2" style="align-items: stretch;">
         <div class="card">
           <div class="card-header"><span class="card-title" id="titulo-graf-gastos">Gastos por Categoria (dez./26)</span></div>
           <div class="chart-box"><canvas id="chartGastos"></canvas></div>
@@ -538,18 +539,19 @@
             <span class="month-total-lbl" id="lbl-total-desp-mes">Total Gasto no Mês</span>
             <span class="month-total-val sensitive-val" id="val-total-desp-mes">R$ 0,00</span>
           </div>
-          <div class="table-wrap"><table id="tbl-cats"><thead><tr><th>Categoria</th><th>Gasto no Mês</th><th class="subtle-col">Média 12M</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-wrap" style="max-height: 290px; overflow-y: auto;"><table id="tbl-cats"><thead><tr><th>Categoria</th><th>Gasto no Mês</th><th class="subtle-col">Média 12M</th></tr></thead><tbody></tbody></table></div>
+        </div>
       </div>
 
-      <div class="card" style="margin-top:18px;">
+      <div class="card" style="margin-top: 18px; width: 100%;">
         <div class="card-header">
           <span class="card-title">Lançamentos Diários</span>
           <span class="badge badge-cyan sensitive-val" id="badge-total-diario">0 lançamentos • R$ 0,00</span>
         </div>
-        <div class="table-wrap">
-          <table id="tbl-desp-diarias">
+        <div class="table-wrap" style="width: 100%;">
+          <table id="tbl-desp-diarias" style="width: 100%;">
             <thead>
-              <tr><th>Data</th><th>Categoria</th><th>Valor</th><th>Descrição</th></tr>
+              <tr><th>Data</th><th>Categoria</th><th>Valor</th><th style="width: 100%;">Descrição</th></tr>
             </thead>
             <tbody></tbody>
           </table>
