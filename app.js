@@ -622,10 +622,10 @@ function renderDespesasMes() {
       ? detalhesOrdenados.map(d => {
           const clsBadge = badgeCatMap[String(d.categoria || "").trim().toLowerCase()] || "badge-blue";
           return `<tr>
-            <td class="subtle-col">${d.data || "—"}</td>
-            <td><span class="badge ${clsBadge}">${d.categoria || "Outros"}</span></td>
-            <td class="sensitive-val"><b>${fmtBRL(d.valor)}</b></td>
-            <td>${d.obs || "—"}</td>
+            <td class="subtle-col" style="white-space: nowrap;">${d.data || "—"}</td>
+            <td style="white-space: nowrap;"><span class="badge ${clsBadge}">${d.categoria || "Outros"}</span></td>
+            <td class="sensitive-val" style="white-space: nowrap;"><b>${fmtBRL(d.valor)}</b></td>
+            <td style="white-space: normal; word-break: break-word; width: 100%;">${d.obs || "—"}</td>
           </tr>`;
         }).join("")
       : `<tr><td colspan="4" style="color:var(--text-muted)">Nenhum lançamento diário registrado neste mês.</td></tr>`;
