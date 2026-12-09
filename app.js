@@ -222,11 +222,15 @@ function toggleTheme() {
 
 function togglePrivacy() {
   const ativo = document.body.classList.toggle("privacy-on");
-  document.getElementById("btn-privacy").textContent = ativo ? "🙈 Mostrar" : "👁️ Ocultar";
+  const btnPriv = document.getElementById("btn-privacy");
+  if (btnPriv) btnPriv.textContent = ativo ? "🙈 Mostrar" : "👁️ Ocultar";
   localStorage.setItem("privacy_mode", ativo ? "1" : "0");
 }
 
-function fecharModal() { document.getElementById("modal-overlay").classList.remove("open"); }
+function fecharModal() {
+  const modal = document.getElementById("modal-overlay");
+  if (modal) modal.classList.remove("open");
+}
 
 async function carregarDados() {
   let res;
@@ -279,10 +283,12 @@ function popularSeletoresMes() {
 function voltarMesAtual(tipo) {
   const mesAtual = getMesAtualStr();
   if (tipo === "desp") {
-    document.getElementById("filtro-mes-desp").value = mesAtual;
+    const el = document.getElementById("filtro-mes-desp");
+    if (el) el.value = mesAtual;
     renderDespesasMes();
   } else {
-    document.getElementById("filtro-mes-prov").value = mesAtual;
+    const el = document.getElementById("filtro-mes-prov");
+    if (el) el.value = mesAtual;
     renderProventosMes();
   }
 }
@@ -565,31 +571,40 @@ function renderDespesasMes() {
   let totalMes = 0;
   const valoresGrafico = [];
 
-  document.querySelector("#tbl-cats tbody").innerHTML = cats.map((c, idx) => {
-    const valHist = (histItem && histItem.porCategoria) ? Number(histItem.porCategoria[idx] || 0) : 0;
-    const valDiario = detalhes.filter(d => d.categoria.toLowerCase() === c.nome.toLowerCase()).reduce((acc, x) => acc + x.valor, 0);
-    const valFinal = valHist > 0 ? valHist : valDiario;
-    totalMes += valFinal;
-    valoresGrafico.push({ nome: c.nome, atual: valFinal });
+  const tbodyCats = document.querySelector("#tbl-cats tbody");
+  if (tbodyCats) {
+    tbodyCats.innerHTML = cats.map((c, idx) => {
+      const nomeCat = String(c.nome || "");
+      const valHist = (histItem && histItem.porCategoria) ? Number(histItem.porCategoria[idx] || 0) : 0;
+      const valDiario = detalhes
+        .filter(d => String(d.categoria || "").toLowerCase() === nomeCat.toLowerCase())
+        .reduce((acc, x) => acc + Number(x.valor || 0), 0);
+      const valFinal = valHist > 0 ? valHist : valDiario;
+      totalMes += valFinal;
+      valoresGrafico.push({ nome: nomeCat, atual: valFinal });
 
-    const ratio = c.media12m > 0 ? (valFinal / c.media12m) * 100 : 0;
-    const clsBar = ratio > 100 ? "neon-red" : (ratio >= 80 ? "neon-amber" : "neon-green");
-    const iconeSem = ratio > 100 ? "🔴" : (ratio >= 80 ? "🟡" : "🟢");
+      const media12m = Number(c.media12m || 0);
+      const ratio = media12m > 0 ? (valFinal / media12m) * 100 : 0;
+      const clsBar = ratio > 100 ? "neon-red" : (ratio >= 80 ? "neon-amber" : "neon-green");
+      const iconeSem = ratio > 100 ? "🔴" : (ratio >= 80 ? "🟡" : "🟢");
 
-    return `<tr class="clickable-row" onclick="abrirModalCategoria('${c.nome}', '${mesSel}')">
-      <td>
-        <div><b>${iconeSem} ${c.nome}</b> 🔍</div>
-        <div class="prog-track" style="height:6px;margin-top:4px;"><div class="prog-fill ${clsBar}" style="width:${Math.min(100, ratio).toFixed(0)}%"></div></div>
-      </td>
-      <td class="sensitive-val"><b>${fmtBRL(valFinal)}</b></td>
-      <td class="sensitive-val subtle-col">${fmtBRL(c.media12m)}</td>
-    </tr>`;
-  }).join("");
+      return `<tr class="clickable-row" onclick="abrirModalCategoria('${nomeCat.replace(/'/g, "\\'")}', '${mesSel}')">
+        <td>
+          <div><b>${iconeSem} ${nomeCat}</b> 🔍</div>
+          <div class="prog-track" style="height:6px;margin-top:4px;"><div class="prog-fill ${clsBar}" style="width:${Math.min(100, ratio).toFixed(0)}%"></div></div>
+        </td>
+        <td class="sensitive-val"><b>${fmtBRL(valFinal)}</b></td>
+        <td class="sensitive-val subtle-col">${fmtBRL(media12m)}</td>
+      </tr>`;
+    }).join("");
+  }
 
-  const totalExibido = histItem && histItem.gastos > 0 ? histItem.gastos : totalMes;
-  document.getElementById("lbl-total-desp-mes").textContent = `Total Gasto (${mesSel})`;
+  const totalExibido = histItem && Number(histItem.gastos) > 0 ? Number(histItem.gastos) : totalMes;
+  const lblTotal = document.getElementById("lbl-total-desp-mes");
+  if (lblTotal) lblTotal.textContent = `Total Gasto (${mesSel})`;
   animateCountUp(document.getElementById("val-total-desp-mes"), totalExibido, fmtBRL, 350);
-  document.getElementById("titulo-graf-gastos").textContent = `Gastos por Categoria (${mesSel})`;
+  const tituloGraf = document.getElementById("titulo-graf-gastos");
+  if (tituloGraf) tituloGraf.textContent = `Gastos por Categoria (${mesSel})`;
   renderGraficoGastos_(valoresGrafico);
 
   const detalhesOrdenados = [...detalhes]
@@ -612,6 +627,7 @@ function renderDespesasMes() {
     "internet": "badge-blue",
     "comida": "badge-green",
     "comida fora": "badge-amber",
+    "fora": "badge-amber",
     "transporte": "badge-blue",
     "outros": "badge-purple"
   };
@@ -620,10 +636,11 @@ function renderDespesasMes() {
   if (tbodyDiario) {
     tbodyDiario.innerHTML = detalhesOrdenados.length
       ? detalhesOrdenados.map(d => {
-          const clsBadge = badgeCatMap[String(d.categoria || "").trim().toLowerCase()] || "badge-blue";
+          const catStr = String(d.categoria || "Outros");
+          const clsBadge = badgeCatMap[catStr.trim().toLowerCase()] || "badge-blue";
           return `<tr>
             <td class="subtle-col" style="white-space: nowrap;">${d.data || "—"}</td>
-            <td style="white-space: nowrap;"><span class="badge ${clsBadge}">${d.categoria || "Outros"}</span></td>
+            <td style="white-space: nowrap;"><span class="badge ${clsBadge}">${catStr}</span></td>
             <td class="sensitive-val" style="white-space: nowrap;"><b>${fmtBRL(d.valor)}</b></td>
             <td style="white-space: normal; word-break: break-word; width: 100%;">${d.obs || "—"}</td>
           </tr>`;
@@ -688,21 +705,26 @@ function renderProventosMes() {
     };
   }).filter(Boolean).sort((a, b) => b.dataTs - a.dataTs);
 
-  document.getElementById("lbl-total-prov-mes").textContent = mesSel === "TODOS" ? "Acumulado Total" : `Mês: ${mesSel}`;
-  document.getElementById("val-total-prov-mes").textContent = `Total Recebido: ${fmtBRL(totalGeral)}`;
+  const lblProv = document.getElementById("lbl-total-prov-mes");
+  const valProv = document.getElementById("val-total-prov-mes");
+  if (lblProv) lblProv.textContent = mesSel === "TODOS" ? "Acumulado Total" : `Mês: ${mesSel}`;
+  if (valProv) valProv.textContent = `Total Recebido: ${fmtBRL(totalGeral)}`;
 
-  document.querySelector("#tbl-prov-ativos tbody").innerHTML = lista.length
-    ? lista.map(p => `<tr class="clickable-row" onclick="abrirModalProventoAtivo('${p.ticker}')">
-        <td><b>${p.ticker}</b> 🔍</td>
-        <td class="subtle-col">${p.data}</td>
-        <td>${badgeClasse(p.classe)}</td>
-        <td>${p.qtde || "—"}</td>
-        <td class="sensitive-val">${p.porCota > 0 ? fmtBRL(p.porCota) : "—"}</td>
-        <td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td>
-        <td>${p.dyHtml}</td>
-        <td>${p.vsAntHtml}</td>
-      </tr>`).join("")
-    : `<tr><td colspan="8" style="color:var(--text-muted)">Nenhum provento registrado neste mês.</td></tr>`;
+  const tbodyProv = document.querySelector("#tbl-prov-ativos tbody");
+  if (tbodyProv) {
+    tbodyProv.innerHTML = lista.length
+      ? lista.map(p => `<tr class="clickable-row" onclick="abrirModalProventoAtivo('${p.ticker}')">
+          <td><b>${p.ticker}</b> 🔍</td>
+          <td class="subtle-col">${p.data}</td>
+          <td>${badgeClasse(p.classe)}</td>
+          <td>${p.qtde || "—"}</td>
+          <td class="sensitive-val">${p.porCota > 0 ? fmtBRL(p.porCota) : "—"}</td>
+          <td class="sensitive-val"><b>${fmtBRL(p.total)}</b></td>
+          <td>${p.dyHtml}</td>
+          <td>${p.vsAntHtml}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="8" style="color:var(--text-muted)">Nenhum provento registrado neste mês.</td></tr>`;
+  }
 }
 
 function badgeClasse(classe) {
@@ -723,23 +745,27 @@ function renderAll() {
   const pctRecebido = previstoMes > 0 ? (provAtual / previstoMes) * 100 : 0;
 
   animateCountUp(document.getElementById("kpi-patrimonio"), kpis.patrimonioAtual, fmtBRL);
-  document.getElementById("kpi-investido").textContent = "Investido: " + fmtBRL(kpis.totalInvestido);
+  const kpiInv = document.getElementById("kpi-investido");
+  if (kpiInv) kpiInv.textContent = "Investido: " + fmtBRL(kpis.totalInvestido);
   animateCountUp(document.getElementById("kpi-resultado"), kpis.resultadoValor, fmtBRL);
-  document.getElementById("kpi-resultado-pct").textContent = "Vs mês anterior: " + fmtPct(kpis.resultadoPct);
+  const kpiResPct = document.getElementById("kpi-resultado-pct");
+  if (kpiResPct) kpiResPct.textContent = "Vs mês anterior: " + fmtPct(kpis.resultadoPct);
   animateCountUp(document.getElementById("kpi-proventos"), provAtual, fmtBRL);
   if (document.getElementById("kpi-proventos-sub")) {
     document.getElementById("kpi-proventos-sub").textContent =
       `Previsto mês: ${fmtBRL(previstoMes)} (${pctRecebido.toFixed(1).replace(".", ",")}% recebido)`;
   }
   animateCountUp(document.getElementById("kpi-gastos"), despesas?.gastoMes || 0, fmtBRL);
-  document.getElementById("kpi-saldo-mes").textContent = "Saldo livre: " + fmtBRL(despesas?.saldoMes || 0);
+  const kpiSaldo = document.getElementById("kpi-saldo-mes");
+  if (kpiSaldo) kpiSaldo.textContent = "Saldo livre: " + fmtBRL(despesas?.saldoMes || 0);
 
   popularSeletoresMes();
   renderCoberturaGastos();
   renderBarrasRendaPassiva();
 
   if (DATA.benchmarks) {
-    document.getElementById("bench-mes").textContent = DATA.benchmarks.mes || "Base: Nov/2026";
+    const bMes = document.getElementById("bench-mes");
+    if (bMes) bMes.textContent = DATA.benchmarks.mes || "Base: Nov/2026";
     animateCountUp(document.getElementById("bench-carteira"), DATA.benchmarks.carteira, fmtPct);
     animateCountUp(document.getElementById("bench-cdi"), DATA.benchmarks.cdi, fmtPct);
     animateCountUp(document.getElementById("bench-ifix"), DATA.benchmarks.ifix, fmtPct);
@@ -775,13 +801,19 @@ function renderAll() {
     }).join("");
   }
 
-  document.querySelector("#tbl-rv tbody").innerHTML = (ativosRV || []).map(a =>
-    `<tr class="clickable-row" onclick="abrirModalAtivo('${a.ticker}')"><td><b>${a.ticker}</b> 🔍</td><td>${badgeClasse(a.classe)}</td><td>${a.qtde || 0}</td><td class="sensitive-val">${fmtBRL(a.pm)}</td><td class="sensitive-val">${fmtBRL(a.cotacao)}</td><td class="sensitive-val"><b>${fmtBRL(a.atual)}</b></td><td>${Number(a.pvp || 0).toFixed(2)}</td><td class="sensitive-val">${fmtBRL(a.retorno)}</td></tr>`
-  ).join("");
+  const tbodyRv = document.querySelector("#tbl-rv tbody");
+  if (tbodyRv) {
+    tbodyRv.innerHTML = (ativosRV || []).map(a =>
+      `<tr class="clickable-row" onclick="abrirModalAtivo('${a.ticker}')"><td><b>${a.ticker}</b> 🔍</td><td>${badgeClasse(a.classe)}</td><td>${a.qtde || 0}</td><td class="sensitive-val">${fmtBRL(a.pm)}</td><td class="sensitive-val">${fmtBRL(a.cotacao)}</td><td class="sensitive-val"><b>${fmtBRL(a.atual)}</b></td><td>${Number(a.pvp || 0).toFixed(2)}</td><td class="sensitive-val">${fmtBRL(a.retorno)}</td></tr>`
+    ).join("");
+  }
 
-  document.querySelector("#tbl-rf tbody").innerHTML = (ativosRF || []).map(r =>
-    `<tr><td><b>${r.instituicao}</b></td><td>${r.produto}</td><td>${r.taxa}</td><td class="sensitive-val">${fmtBRL(r.investido)}</td><td class="sensitive-val"><b>${fmtBRL(r.atual)}</b></td><td class="sensitive-val">${fmtBRL(r.lucro)}</td></tr>`
-  ).join("");
+  const tbodyRf = document.querySelector("#tbl-rf tbody");
+  if (tbodyRf) {
+    tbodyRf.innerHTML = (ativosRF || []).map(r =>
+      `<tr><td><b>${r.instituicao}</b></td><td>${r.produto}</td><td>${r.taxa}</td><td class="sensitive-val">${fmtBRL(r.investido)}</td><td class="sensitive-val"><b>${fmtBRL(r.atual)}</b></td><td class="sensitive-val">${fmtBRL(r.lucro)}</td></tr>`
+    ).join("");
+  }
 
   const totalItensRadar = (radarProv || []).length;
   const pagosRadar = (radarProv || []).filter(p => String(p.status || "").toUpperCase().includes("PAGO")).length;
@@ -794,9 +826,12 @@ function renderAll() {
     radarResumoEl.className = `badge ${faltaReceber <= 0 ? "badge-green" : "badge-amber"}`;
   }
 
-  document.querySelector("#tbl-radar-prov tbody").innerHTML = (radarProv || []).map(p =>
-    `<tr><td><b>${p.ticker}</b></td><td>${p.data}</td><td class="sensitive-val">${fmtBRL(p.valor)}</td><td><span class="badge ${String(p.status || "").toUpperCase().includes("PAGO") ? "badge-green" : "badge-cyan"}">${p.status}</span></td></tr>`
-  ).join("");
+  const tbodyRadar = document.querySelector("#tbl-radar-prov tbody");
+  if (tbodyRadar) {
+    tbodyRadar.innerHTML = (radarProv || []).map(p =>
+      `<tr><td><b>${p.ticker}</b></td><td>${p.data}</td><td class="sensitive-val">${fmtBRL(p.valor)}</td><td><span class="badge ${String(p.status || "").toUpperCase().includes("PAGO") ? "badge-green" : "badge-cyan"}">${p.status}</span></td></tr>`
+    ).join("");
+  }
 
   const badgeStatus = (s) => {
     const up = String(s || "").toUpperCase();
@@ -804,12 +839,18 @@ function renderAll() {
     if (up.includes("ATENÇÃO") || up.includes("AGUARDAR")) return `<span class="badge badge-amber">${s}</span>`;
     return `<span class="badge badge-red">${s || "CARO"}</span>`;
   };
-  document.querySelector("#tbl-val-acoes tbody").innerHTML = (valuationAcoes || []).map(a =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td><span class="badge badge-purple">${a.perfil || "PERFIL_A"}</span></td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${Number(a.pvp || 0).toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
-  ).join("");
-  document.querySelector("#tbl-val-fiis tbody").innerHTML = (valuationFiis || []).map(f =>
-    `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td><span class="badge badge-cyan">${f.tipo}</span></td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.vpa || f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${Number(f.pvp || 0).toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
-  ).join("");
+  const tbodyValAcoes = document.querySelector("#tbl-val-acoes tbody");
+  if (tbodyValAcoes) {
+    tbodyValAcoes.innerHTML = (valuationAcoes || []).map(a =>
+      `<tr class="clickable-row" onclick="abrirModalValuation('${a.ticker}', 'ACAO')"><td><b>${a.ticker}</b> 🔍</td><td><span class="badge badge-purple">${a.perfil || "PERFIL_A"}</span></td><td>${fmtBRL(a.cotacao)}</td><td><b>${fmtBRL(a.precoJusto)}</b></td><td>${fmtPct(a.margem)}</td><td>${Number(a.pvp || 0).toFixed(2)}</td><td>${fmtPct(a.dy)}</td><td>${badgeStatus(a.status)}</td></tr>`
+    ).join("");
+  }
+  const tbodyValFiis = document.querySelector("#tbl-val-fiis tbody");
+  if (tbodyValFiis) {
+    tbodyValFiis.innerHTML = (valuationFiis || []).map(f =>
+      `<tr class="clickable-row" onclick="abrirModalValuation('${f.ticker}', 'FII')"><td><b>${f.ticker}</b> 🔍</td><td><span class="badge badge-cyan">${f.tipo}</span></td><td>${fmtBRL(f.cotacao)}</td><td><b>${fmtBRL(f.vpa || f.precoJusto)}</b></td><td>${fmtPct(f.margem)}</td><td>${Number(f.pvp || 0).toFixed(2)}</td><td>${fmtPct(f.dy)}</td><td>${badgeStatus(f.status)}</td></tr>`
+    ).join("");
+  }
 
   renderGraficoEvolucao_(evolucaoPatrimonio || []);
   renderGraficoAlocacao_(alocacao || []);
@@ -848,9 +889,11 @@ function simularAporteCarteira() {
   else candidatos.sort((a, b) => a.atual - b.atual);
 
   const selecionados = candidatos.slice(0, 6);
+  const tbodyAp = document.querySelector("#tbl-aporte tbody");
+  const resumoAp = document.getElementById("ap-resumo-sobra");
   if (selecionados.length === 0 || aporte <= 0) {
-    document.querySelector("#tbl-aporte tbody").innerHTML = `<tr><td colspan="7" style="color:var(--text-muted)">Nenhum ativo aprovado pela Trava de Segurança no momento.</td></tr>`;
-    document.getElementById("ap-resumo-sobra").textContent = "Total alocado: R$ 0,00 | Sobra: " + fmtBRL(aporte);
+    if (tbodyAp) tbodyAp.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted)">Nenhum ativo aprovado pela Trava de Segurança no momento.</td></tr>`;
+    if (resumoAp) resumoAp.textContent = "Total alocado: R$ 0,00 | Sobra: " + fmtBRL(aporte);
     return;
   }
 
@@ -874,33 +917,39 @@ function simularAporteCarteira() {
   }
 
   let totalGasto = 0;
-  document.querySelector("#tbl-aporte tbody").innerHTML = selecionados.map((c, idx) => {
-    const alvoRS = alvos[idx];
-    const cotas = Math.floor(alvoRS / c.cotacao);
-    const gasto = cotas * c.cotacao;
-    totalGasto += gasto;
-    const sUpper = String(c.valStatus || "").toUpperCase();
-    const badge = sUpper.includes("COMPRAR") ? "badge-green" : "badge-amber";
-    return `<tr>
-      <td><b>${c.ticker}</b></td>
-      <td>${badgeClasse(c.classe)}</td>
-      <td>${fmtBRL(c.cotacao)}</td>
-      <td><span class="badge ${badge}">${c.valStatus || "CARTEIRA"}</span></td>
-      <td class="sensitive-val">${fmtBRL(alvoRS)}</td>
-      <td><b style="color:var(--primary);font-size:15px;">${cotas} un.</b></td>
-      <td class="sensitive-val"><b>${fmtBRL(gasto)}</b></td>
-    </tr>`;
-  }).join("");
+  if (tbodyAp) {
+    tbodyAp.innerHTML = selecionados.map((c, idx) => {
+      const alvoRS = alvos[idx];
+      const cotas = Math.floor(alvoRS / c.cotacao);
+      const gasto = cotas * c.cotacao;
+      totalGasto += gasto;
+      const sUpper = String(c.valStatus || "").toUpperCase();
+      const badge = sUpper.includes("COMPRAR") ? "badge-green" : "badge-amber";
+      return `<tr>
+        <td><b>${c.ticker}</b></td>
+        <td>${badgeClasse(c.classe)}</td>
+        <td>${fmtBRL(c.cotacao)}</td>
+        <td><span class="badge ${badge}">${c.valStatus || "CARTEIRA"}</span></td>
+        <td class="sensitive-val">${fmtBRL(alvoRS)}</td>
+        <td><b style="color:var(--primary);font-size:15px;">${cotas} un.</b></td>
+        <td class="sensitive-val"><b>${fmtBRL(gasto)}</b></td>
+      </tr>`;
+    }).join("");
+  }
 
-  document.getElementById("ap-resumo-sobra").textContent = `Total alocado: ${fmtBRL(totalGasto)} | Sobra: ${fmtBRL(Math.max(0, aporte - totalGasto))}`;
+  if (resumoAp) resumoAp.textContent = `Total alocado: ${fmtBRL(totalGasto)} | Sobra: ${fmtBRL(Math.max(0, aporte - totalGasto))}`;
 }
 
 function atualizarRegrasSimulador() {
-  const prod = document.getElementById("sim-produto").value;
-  const meses = Number(document.getElementById("sim-meses").value || 12);
+  const prodEl = document.getElementById("sim-produto");
+  const mesesEl = document.getElementById("sim-meses");
   const lblTaxa = document.getElementById("lbl-sim-taxa");
   const inpTaxa = document.getElementById("sim-taxa");
   const inpIR = document.getElementById("sim-ir-display");
+  if (!prodEl || !mesesEl || !lblTaxa || !inpTaxa || !inpIR) return;
+
+  const prod = prodEl.value;
+  const meses = Number(mesesEl.value || 12);
 
   if (prod === "CDB") { lblTaxa.textContent = "Rentabilidade (% do CDI)"; if (inpTaxa.value < 50) inpTaxa.value = 100; }
   else if (prod === "LCI") { lblTaxa.textContent = "Rentabilidade (% do CDI)"; if (inpTaxa.value < 50) inpTaxa.value = 95; }
@@ -917,21 +966,25 @@ function atualizarRegrasSimulador() {
 }
 
 function simularFuturo() {
+  const prodEl = document.getElementById("sim-produto");
+  if (!prodEl) return;
+
   let selic = 0.1375, ipca = 0.0463;
   if (DATA && DATA.termometro) {
-    const sObj = DATA.termometro.find(t => t.nome.includes("SELIC"));
-    const iObj = DATA.termometro.find(t => t.nome.includes("IPCA"));
+    const sObj = DATA.termometro.find(t => String(t.nome || "").includes("SELIC"));
+    const iObj = DATA.termometro.find(t => String(t.nome || "").includes("IPCA"));
     if (sObj && sObj.valor > 0) selic = sObj.valor;
     if (iObj && iObj.valor > 0) ipca = iObj.valor;
   }
   const cdi = Math.max(0, selic - 0.001);
-  document.getElementById("sim-taxas-bc").textContent = `Selic: ${fmtPct(selic)} | CDI: ${fmtPct(cdi)} | IPCA: ${fmtPct(ipca)}`;
+  const bcEl = document.getElementById("sim-taxas-bc");
+  if (bcEl) bcEl.textContent = `Selic: ${fmtPct(selic)} | CDI: ${fmtPct(cdi)} | IPCA: ${fmtPct(ipca)}`;
 
-  const prod = document.getElementById("sim-produto").value;
-  const taxaInput = Number(document.getElementById("sim-taxa").value || 0);
-  const meses = Math.max(1, Number(document.getElementById("sim-meses").value || 12));
-  const p0 = Number(document.getElementById("sim-inicial").value || 0);
-  const aporte = Number(document.getElementById("sim-aporte").value || 0);
+  const prod = prodEl.value;
+  const taxaInput = Number(document.getElementById("sim-taxa")?.value || 0);
+  const meses = Math.max(1, Number(document.getElementById("sim-meses")?.value || 12));
+  const p0 = Number(document.getElementById("sim-inicial")?.value || 0);
+  const aporte = Number(document.getElementById("sim-aporte")?.value || 0);
 
   let taxaAnual = prod === "CDB" || prod === "LCI" ? cdi * (taxaInput / 100)
     : prod === "SELIC" ? selic * (taxaInput / 100)
@@ -947,14 +1000,17 @@ function simularFuturo() {
   const aliqIR = prod === "LCI" ? 0 : (meses <= 6 ? 0.225 : (meses <= 12 ? 0.20 : (meses <= 24 ? 0.175 : 0.15)));
   const valorIR = lucroBruto * aliqIR;
 
-  document.getElementById("sim-resultado").innerHTML = `
-    <div class="modal-stat"><div class="modal-stat-lbl">Total Aportado</div><div class="modal-stat-val">${fmtBRL(totalAportado)}</div></div>
-    <div class="modal-stat"><div class="modal-stat-lbl">Taxa Efetiva Anual</div><div class="modal-stat-val" style="color:var(--primary)">${fmtPct(taxaAnual)}</div></div>
-    <div class="modal-stat"><div class="modal-stat-lbl">Rendimento Bruto</div><div class="modal-stat-val">${fmtBRL(lucroBruto)}</div></div>
-    <div class="modal-stat"><div class="modal-stat-lbl">Imposto de Renda (${(aliqIR * 100).toFixed(1).replace(".", ",")}%)</div><div class="modal-stat-val" style="color:var(--red)">-${fmtBRL(valorIR)}</div></div>
-    <div class="modal-stat"><div class="modal-stat-lbl">Lucro Líquido</div><div class="modal-stat-val" style="color:var(--green)">+${fmtBRL(lucroBruto - valorIR)}</div></div>
-    <div class="modal-stat"><div class="modal-stat-lbl">Saldo Líquido Final</div><div class="modal-stat-val" style="color:var(--green);font-size:20px;">${fmtBRL(saldoBruto - valorIR)}</div></div>
-  `;
+  const resEl = document.getElementById("sim-resultado");
+  if (resEl) {
+    resEl.innerHTML = `
+      <div class="modal-stat"><div class="modal-stat-lbl">Total Aportado</div><div class="modal-stat-val">${fmtBRL(totalAportado)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Taxa Efetiva Anual</div><div class="modal-stat-val" style="color:var(--primary)">${fmtPct(taxaAnual)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Rendimento Bruto</div><div class="modal-stat-val">${fmtBRL(lucroBruto)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Imposto de Renda (${(aliqIR * 100).toFixed(1).replace(".", ",")}%)</div><div class="modal-stat-val" style="color:var(--red)">-${fmtBRL(valorIR)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Lucro Líquido</div><div class="modal-stat-val" style="color:var(--green)">+${fmtBRL(lucroBruto - valorIR)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-lbl">Saldo Líquido Final</div><div class="modal-stat-val" style="color:var(--green);font-size:20px;">${fmtBRL(saldoBruto - valorIR)}</div></div>
+    `;
+  }
 }
 
 function renderizarModalRaioXCritico(item) {
@@ -1026,7 +1082,7 @@ function abrirModalAtivo(ticker) {
 function abrirModalCategoria(catNome, mesSel) {
   if (!DATA) return;
   const mesFiltro = mesSel || document.getElementById("filtro-mes-desp")?.value || getMesAtualStr();
-  const itens = (DATA.detalhesDespesas || []).filter(d => d.categoria.toLowerCase() === catNome.toLowerCase() && d.mesRef === mesFiltro);
+  const itens = (DATA.detalhesDespesas || []).filter(d => String(d.categoria || "").toLowerCase() === String(catNome || "").toLowerCase() && d.mesRef === mesFiltro);
   document.getElementById("modal-title").textContent = `Despesas: ${catNome} (${mesFiltro})`;
   document.getElementById("modal-body").innerHTML = `
     <div class="table-wrap"><table><thead><tr><th>Data</th><th>Valor</th><th>Observação</th></tr></thead><tbody>${itens.length ? itens.map(d => `<tr><td>${d.data}</td><td>${fmtBRL(d.valor)}</td><td>${d.obs || "—"}</td></tr>`).join("") : `<tr><td colspan="3">Sem detalhes diários neste mês.</td></tr>`}</tbody></table></div>
@@ -1129,9 +1185,9 @@ if ("serviceWorker" in navigator) {
 aplicarTemaInicial();
 if (localStorage.getItem("privacy_mode") === "1") togglePrivacy();
 const hojeISO = new Date().toISOString().split("T")[0];
-document.getElementById("gasto-data").value = hojeISO;
-document.getElementById("ord-data").value = hojeISO;
-document.getElementById("prov-data").value = hojeISO;
+if (document.getElementById("gasto-data")) document.getElementById("gasto-data").value = hojeISO;
+if (document.getElementById("ord-data")) document.getElementById("ord-data").value = hojeISO;
+if (document.getElementById("prov-data")) document.getElementById("prov-data").value = hojeISO;
 window.onload = carregarDados;
 
 /* === EXTRAS 360: FOTO CARTEIRA PRIVATE BANK + BOLA DE NEVE + ESTRESSE === */
@@ -1282,8 +1338,10 @@ function calcularEstresse_() {
   if (!DATA || !DATA.kpis) return;
   const dSelic = Number(document.getElementById("inp-stress-selic")?.value || 0);
   const qBolsa = Number(document.getElementById("inp-stress-bolsa")?.value || 0);
-  document.getElementById("lbl-stress-selic").textContent = `${dSelic > 0 ? "+" : ""}${dSelic.toFixed(1).replace(".", ",")}%`;
-  document.getElementById("lbl-stress-bolsa").textContent = `${qBolsa}%`;
+  const lblSelic = document.getElementById("lbl-stress-selic");
+  const lblBolsa = document.getElementById("lbl-stress-bolsa");
+  if (lblSelic) lblSelic.textContent = `${dSelic > 0 ? "+" : ""}${dSelic.toFixed(1).replace(".", ",")}%`;
+  if (lblBolsa) lblBolsa.textContent = `${qBolsa}%`;
   const pat = Number(DATA.kpis.patrimonioAtual || 0);
   const rv = (DATA.ativosRV || []).reduce((s, a) => s + Number(a.atual || 0), 0);
   const novoPat = Math.max(0, pat - rv) + rv * (1 + qBolsa / 100);
