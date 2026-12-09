@@ -586,10 +586,50 @@ function renderDespesasMes() {
     </tr>`;
   }).join("");
 
+  const totalExibido = histItem && histItem.gastos > 0 ? histItem.gastos : totalMes;
   document.getElementById("lbl-total-desp-mes").textContent = `Total Gasto (${mesSel})`;
-  animateCountUp(document.getElementById("val-total-desp-mes"), histItem && histItem.gastos > 0 ? histItem.gastos : totalMes, fmtBRL, 350);
+  animateCountUp(document.getElementById("val-total-desp-mes"), totalExibido, fmtBRL, 350);
   document.getElementById("titulo-graf-gastos").textContent = `Gastos por Categoria (${mesSel})`;
   renderGraficoGastos_(valoresGrafico);
+
+  const detalhesOrdenados = [...detalhes]
+    .map((d, idx) => ({ ...d, _ts: parseDataBR_(d.data), _idx: idx }))
+    .sort((a, b) => (b._ts - a._ts) || (a._idx - b._idx));
+
+  const somaDiariosMes = detalhesOrdenados.reduce((acc, d) => acc + Number(d.valor || 0), 0);
+  const badgeDiario = document.getElementById("badge-total-diario");
+  if (badgeDiario) {
+    const qtd = detalhesOrdenados.length;
+    badgeDiario.textContent = `${qtd} ${qtd === 1 ? "lançamento" : "lançamentos"} • ${fmtBRL(somaDiariosMes)}`;
+    badgeDiario.className = `badge ${qtd > 0 ? "badge-green" : "badge-cyan"} sensitive-val`;
+  }
+
+  const badgeCatMap = {
+    "aluguel": "badge-purple",
+    "energia": "badge-amber",
+    "água": "badge-cyan",
+    "agua": "badge-cyan",
+    "internet": "badge-blue",
+    "comida": "badge-green",
+    "comida fora": "badge-amber",
+    "transporte": "badge-blue",
+    "outros": "badge-purple"
+  };
+
+  const tbodyDiario = document.querySelector("#tbl-desp-diarias tbody");
+  if (tbodyDiario) {
+    tbodyDiario.innerHTML = detalhesOrdenados.length
+      ? detalhesOrdenados.map(d => {
+          const clsBadge = badgeCatMap[String(d.categoria || "").trim().toLowerCase()] || "badge-blue";
+          return `<tr>
+            <td class="subtle-col">${d.data || "—"}</td>
+            <td><span class="badge ${clsBadge}">${d.categoria || "Outros"}</span></td>
+            <td class="sensitive-val"><b>${fmtBRL(d.valor)}</b></td>
+            <td>${d.obs || "—"}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="4" style="color:var(--text-muted)">Nenhum lançamento diário registrado neste mês.</td></tr>`;
+  }
 }
 
 function renderProventosMes() {
