@@ -360,8 +360,13 @@ function renderCoberturaGastos() {
     btnAnt.classList.toggle("active", mesSelecionado !== mesAtual);
   }
 
-  const baseOrcamento = Math.max(0, Number(obterProventosDoMes_(mesBaseAnteriorLabel) || 0));
   const gastoAlvo = Math.max(0, Number(obterGastoDoMes_(mesSelecionado) || 0));
+  const baseRealPlanilha = (mesSelecionado === mesAtual && DATA.despesas)
+    ? Math.max(0, Number(DATA.despesas.gastoMes || 0) + Number(DATA.despesas.saldoMes || 0))
+    : 0;
+  const baseOrcamento = baseRealPlanilha > 0
+    ? baseRealPlanilha
+    : Math.max(0, Number(obterProventosDoMes_(mesBaseAnteriorLabel) || 0));
 
   const badgeEl = document.getElementById("cob-badge");
   const barEl = document.getElementById("cob-bar");
