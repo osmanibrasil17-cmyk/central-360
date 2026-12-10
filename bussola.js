@@ -1,7 +1,10 @@
 (function () {
   function iniciarBussola_() {
-    const navMenu = document.querySelector(".sidebar") || document.querySelector(".nav-menu") || document.querySelector("nav");
-    const mainArea = document.querySelector("main.main") || document.querySelector("main");
+       const refBtn = document.querySelector('.nav-item[data-nav="simulador"]') || document.querySelector(".nav-item");
+    const navMenu = refBtn ? refBtn.parentElement : null;
+    const refSec = document.getElementById("sec-simulador") || document.querySelector(".section");
+    const mainArea = refSec ? refSec.parentElement : null;
+
     if (!navMenu || !mainArea) return;
 
     if (!document.querySelector('.nav-item[data-nav="bussola"]')) {
