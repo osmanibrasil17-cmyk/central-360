@@ -1,6 +1,6 @@
 (function () {
   function iniciarBussola_() {
-    const navMenu = document.querySelector(".nav-menu") || document.querySelector("nav");
+    const navMenu = document.querySelector(".sidebar") || document.querySelector(".nav-menu") || document.querySelector("nav");
     const mainArea = document.querySelector("main.main") || document.querySelector("main");
     if (!navMenu || !mainArea) return;
 
