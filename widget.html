@@ -143,7 +143,7 @@
   </div>
 
 <script>
-  const API_BASE = window.atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J4bU8tS0VHMGNUZllXaTdCcFdhbzBvdDc2Tm5aXzAySXMwUXJlcXNGTVczaktFLWNNTTV0ZnpwV1paM2Y3T09GbjJnL2V4ZWM=");
+  const API_BASE = window.atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J4bU8tS0VHMGNUZllXaTdCcFdhbzBvdDc2Tm5aXzAySXMwUXJlcXNGTVczaktFLWNNTTV0ZnpwV1paM2Y3T09GbjJnL2V4ZWM/YWN0aW9uPWRhc2hib2FyZA==");
   const CLIMA_URL = window.atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9LTguMDUmbG9uZ2l0dWRlPS0zNC44OCZjdXJyZW50X3dlYXRoZXI9dHJ1ZQ==");
 
   const fmtBRL = v => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -172,13 +172,7 @@
   async function atualizarPainel360() {
     const badge = document.getElementById("sync-status");
     try {
-      let r = await fetch(API_BASE + "?action=dashboard");
-      let json = await r.json();
-      if (!json || (!json.data && !json.kpis)) {
-        r = await fetch(API_BASE, { method: "POST", body: JSON.stringify({ action: "dashboard" }) });
-        json = await r.json();
-      }
-
+      const r = await fetch(API_BASE);
       const json = await r.json();
       const d = (json && json.data) ? json.data : json;
       if (!d || !d.kpis) throw new Error("Sem KPIs");
