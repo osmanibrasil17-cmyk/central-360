@@ -2,83 +2,143 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Central 360° • Desktop Wallpaper</title>
+<title>Central 360° • Executive Desktop</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 100vw; height: 100vh; overflow: hidden; color: #f8fafc;
-    background: radial-gradient(circle at 15% 20%, #0f2942 0%, #060b14 55%, #03060c 100%);
-    display: flex; flex-direction: column; justify-content: space-between; padding: 38px 48px;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.24) 0%, transparent 45%),
+      radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.18) 0%, transparent 48%),
+      linear-gradient(145deg, #050912 0%, #09111e 52%, #04070e 100%);
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 40px 52px;
   }
-  .top-row { display: flex; justify-content: space-between; align-items: flex-start; }
-  .clock-box h1 { font-size: 64px; font-weight: 800; letter-spacing: -2px; line-height: 1; background: linear-gradient(90deg, #38bdf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .clock-box p { font-size: 16px; color: #94a3b8; margin-top: 6px; text-transform: capitalize; }
-  .weather-pill {
-    background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(56, 189, 248, 0.25);
-    backdrop-filter: blur(14px); padding: 14px 22px; border-radius: 16px; text-align: right;
+  .top-bar { display: flex; justify-content: space-between; align-items: flex-start; }
+  .greeting { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #38bdf8; margin-bottom: 6px; }
+  .clock {
+    font-size: 76px; font-weight: 800; letter-spacing: -3px; line-height: 0.95;
+    background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    font-variant-numeric: tabular-nums;
   }
-  .weather-pill .temp { font-size: 26px; font-weight: 700; color: #38bdf8; }
-  .weather-pill .loc { font-size: 12px; color: #94a3b8; }
-
-  .center-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: auto; margin-bottom: 18px; }
-  .glass-card {
-    background: rgba(15, 23, 42, 0.58); border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(16px); border-radius: 18px; padding: 20px 22px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  .date-str { font-size: 16px; color: #94a3b8; margin-top: 10px; font-weight: 500; text-transform: capitalize; }
+  .status-cluster { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .glass-pill {
+    background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(18px); border-radius: 16px; padding: 14px 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   }
-  .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; font-weight: 600; }
-  .val { font-size: 28px; font-weight: 800; margin-top: 8px; color: #f8fafc; }
-  .sub { font-size: 13px; margin-top: 6px; color: #34d399; font-weight: 600; }
-
-  .bottom-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 14px;
-    background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(34, 211, 238, 0.22);
-    backdrop-filter: blur(16px); border-radius: 16px; padding: 14px 24px;
+  .weather-temp { font-size: 26px; font-weight: 800; color: #f8fafc; text-align: right; }
+  .weather-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; text-align: right; }
+  .sync-badge {
+    font-family: Consolas, monospace; font-size: 11px; color: #34d399;
+    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 6px 12px; border-radius: 999px;
   }
-  .ticker-item { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-  .ticker-name { color: #94a3b8; font-weight: 600; }
-  .ticker-val { color: #f8fafc; font-weight: 700; }
+  .bento-wrap { display: flex; flex-direction: column; gap: 16px; }
+  .bento-grid { display: grid; grid-template-columns: 1.45fr 1fr 1fr 1fr; gap: 16px; }
+  .card {
+    background: rgba(13, 20, 36, 0.65); border: 1px solid rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(20px); border-radius: 22px; padding: 22px 24px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .card-hero {
+    background: linear-gradient(145deg, rgba(14, 116, 144, 0.24), rgba(13, 20, 36, 0.78));
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .card-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-lbl { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; }
+  .pill-tag { font-family: Consolas, monospace; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+  .hero-val { font-size: 38px; font-weight: 800; letter-spacing: -1px; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .card-val { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: #f8fafc; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .card-foot { font-size: 13px; color: #94a3b8; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .prog-bg { width: 100%; height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+  .prog-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.8s ease; }
+  .ticker-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: rgba(10, 16, 30, 0.72); border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px); border-radius: 16px; padding: 13px 24px;
+  }
+  .t-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .t-name { color: #94a3b8; font-weight: 700; }
+  .t-val { font-family: Consolas, monospace; font-weight: 700; color: #f8fafc; }
   .up { color: #34d399; } .down { color: #fb7185; }
 </style>
 </head>
 <body>
-  <div class="top-row">
-    <div class="clock-box">
-      <h1 id="relogio">00:00</h1>
-      <p id="data-hoje">Carregando data...</p>
+  <div class="top-bar">
+    <div>
+      <div class="greeting" id="saudacao">CENTRAL 360° • OSMANI</div>
+      <div class="clock" id="relogio">00:00</div>
+      <div class="date-str" id="data-hoje">Carregando calendário...</div>
     </div>
-    <div class="weather-pill">
-      <div class="temp" id="clima-temp">Recife • --°C</div>
-      <div class="loc" id="clima-desc">Sincronizando atmosfera...</div>
+    <div class="status-cluster">
+      <div class="glass-pill">
+        <div class="weather-temp" id="clima-temp">Recife • --°C</div>
+        <div class="weather-sub" id="clima-desc">Sincronizando clima...</div>
+      </div>
+      <div class="sync-badge" id="sync-status">⏳ Sincronizando carteira...</div>
     </div>
   </div>
 
-  <div>
-    <div class="center-grid">
-      <div class="glass-card">
-        <div class="lbl">Patrimônio Consolidado</div>
-        <div class="val" id="w-pat">R$ --</div>
-        <div class="sub" id="w-var">Vs mês anterior: --</div>
+  <div class="bento-wrap">
+    <div class="bento-grid">
+      <div class="card card-hero">
+        <div>
+          <div class="card-hdr">
+            <span class="card-lbl">Patrimônio Consolidado</span>
+            <span class="pill-tag" id="w-var-pct">--%</span>
+          </div>
+          <div class="hero-val" id="w-pat">R$ --</div>
+        </div>
+        <div>
+          <div class="card-foot">
+            <span id="w-var-val">Mês: --</span>
+            <span style="color:#34d399;" id="w-lib-txt">Liberdade: --%</span>
+          </div>
+          <div class="prog-bg"><div class="prog-fill" id="w-lib-bar"></div></div>
+        </div>
       </div>
-      <div class="glass-card">
-        <div class="lbl">Proventos no Mês</div>
-        <div class="val" style="color:#34d399;" id="w-prov">R$ --</div>
-        <div class="sub" id="w-prev">Previsto: R$ --</div>
+
+      <div class="card">
+        <div>
+          <div class="card-hdr">
+            <span class="card-lbl">Renda Passiva (Mês)</span>
+            <span class="pill-tag" style="background:rgba(16,185,129,0.15);color:#34d399;" id="w-prov-pct">--%</span>
+          </div>
+          <div class="card-val" style="color:#34d399;" id="w-prov">R$ --</div>
+        </div>
+        <div class="card-foot"><span id="w-prev">Previsto: R$ --</span></div>
       </div>
-      <div class="glass-card">
-        <div class="lbl">Orçamento Livre (Mês)</div>
-        <div class="val" style="color:#38bdf8;" id="w-livre">R$ --</div>
-        <div class="sub" style="color:#fbbf24;" id="w-gasto">Gasto: R$ --</div>
+
+      <div class="card">
+        <div>
+          <div class="card-hdr">
+            <span class="card-lbl">Orçamento Livre</span>
+            <span class="pill-tag" style="background:rgba(251,191,36,0.15);color:#fbbf24;" id="w-gasto-pct">--% usado</span>
+          </div>
+          <div class="card-val" style="color:#38bdf8;" id="w-livre">R$ --</div>
+        </div>
+        <div class="card-foot"><span id="w-gasto">Gasto no mês: R$ --</span></div>
       </div>
-      <div class="glass-card">
-        <div class="lbl">Duelo vs. CDI (Mês)</div>
-        <div class="val" id="w-bench">--%</div>
-        <div class="sub" id="w-cdi">CDI período: --%</div>
+
+      <div class="card">
+        <div>
+          <div class="card-hdr">
+            <span class="card-lbl">Carteira vs. Mercado</span>
+            <span class="pill-tag">Base Nov/26</span>
+          </div>
+          <div class="card-val" id="w-bench">--%</div>
+        </div>
+        <div class="card-foot"><span id="w-cdi">CDI: --% • IFIX: --%</span></div>
       </div>
     </div>
 
-    <div class="bottom-bar" id="w-termometro">
-      <span style="color:#94a3b8;font-size:13px;">Conectando ao Central 360°...</span>
+    <div class="ticker-bar" id="w-termometro">
+      <span style="color:#94a3b8;font-size:13px;">Aguardando cotações do mercado...</span>
     </div>
   </div>
 
@@ -91,6 +151,9 @@
 
   function atualizarRelogio() {
     const agora = new Date();
+    const h = agora.getHours();
+    const saud = h < 12 ? "BOM DIA, OSMANI" : (h < 18 ? "BOA TARDE, OSMANI" : "BOA NOITE, OSMANI");
+    document.getElementById("saudacao").textContent = saud + " • CENTRAL 360°";
     document.getElementById("relogio").textContent = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     document.getElementById("data-hoje").textContent = agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   }
@@ -101,31 +164,53 @@
       const j = await r.json();
       if (j && j.current_weather) {
         document.getElementById("clima-temp").textContent = "Recife • " + Math.round(j.current_weather.temperature) + "°C";
-        document.getElementById("clima-desc").textContent = "Vento " + Math.round(j.current_weather.windspeed) + " km/h • Atualizado ao vivo";
+        document.getElementById("clima-desc").textContent = "Vento " + Math.round(j.current_weather.windspeed) + " km/h • Tempo real";
       }
     } catch (e) {}
   }
 
   async function atualizarPainel360() {
+    const badge = document.getElementById("sync-status");
     try {
-      const r = await fetch(API_BASE + "?action=dashboard");
+      const r = await fetch(API_BASE, { redirect: "follow" });
       const json = await r.json();
-      if (!json.ok || !json.data) return;
-      const d = json.data;
-      const k = d.kpis || {};
+      const d = (json && json.data) ? json.data : json;
+      if (!d || !d.kpis) throw new Error("Sem KPIs");
+
+      const k = d.kpis;
       const desp = d.despesas || {};
 
       document.getElementById("w-pat").textContent = fmtBRL(k.patrimonioAtual);
       const varPct = Number(k.resultadoPct || 0);
-      const varEl = document.getElementById("w-var");
-      varEl.textContent = "Vs mês anterior: " + (varPct >= 0 ? "+" : "") + fmtPct(varPct) + " (" + fmtBRL(k.resultadoValor) + ")";
-      varEl.style.color = varPct >= 0 ? "#34d399" : "#fb7185";
+      const varVal = Number(k.resultadoValor || 0);
+      const pillVar = document.getElementById("w-var-pct");
+      pillVar.textContent = (varPct >= 0 ? "▲ +" : "▼ ") + fmtPct(varPct);
+      pillVar.style.color = varPct >= 0 ? "#34d399" : "#fb7185";
+      pillVar.style.background = varPct >= 0 ? "rgba(16,185,129,0.16)" : "rgba(244,63,94,0.16)";
+      document.getElementById("w-var-val").textContent = "No mês: " + (varVal >= 0 ? "+" : "") + fmtBRL(varVal);
 
-      document.getElementById("w-prov").textContent = fmtBRL(k.proventosMesAtual ?? k.proventosMesCard);
-      document.getElementById("w-prev").textContent = "Previsto mês: " + fmtBRL(k.proventosPrevistoMes);
+      const histProv = Array.isArray(d.matrizProv) ? d.matrizProv.slice(1) : new Array();
+      const mediaProv = histProv.length ? histProv.reduce((s, x) => s + Number(x.total || 0), 0) / histProv.length : Number(k.proventosMesAtual || 0);
+      const histDesp = Array.isArray(desp.historico) ? desp.historico : new Array();
+      const mediaGasto = histDesp.length ? histDesp.reduce((s, x) => s + Number(x.gastos || 0), 0) / histDesp.length : 2250;
+      const libPct = mediaGasto > 0 ? Math.min(100, (mediaProv / mediaGasto) * 100) : 0;
+      document.getElementById("w-lib-txt").textContent = "Liberdade: " + libPct.toFixed(1).replace(".", ",") + "%";
+      document.getElementById("w-lib-bar").style.width = libPct.toFixed(1) + "%";
 
-      document.getElementById("w-livre").textContent = fmtBRL(desp.saldoMes);
-      document.getElementById("w-gasto").textContent = "Gasto acumulado: " + fmtBRL(desp.gastoMes);
+      const provAtual = Number(k.proventosMesAtual ?? k.proventosMesCard ?? 0);
+      const provPrev = Number(k.proventosPrevistoMes || 0);
+      const pctRecebido = provPrev > 0 ? (provAtual / provPrev) * 100 : 0;
+      document.getElementById("w-prov").textContent = fmtBRL(provAtual);
+      document.getElementById("w-prov-pct").textContent = pctRecebido.toFixed(0) + "% pago";
+      document.getElementById("w-prev").textContent = "Previsto mês: " + fmtBRL(provPrev);
+
+      const gastoMes = Number(desp.gastoMes || 0);
+      const saldoMes = Number(desp.saldoMes || 0);
+      const baseOrc = gastoMes + saldoMes;
+      const pctUsado = baseOrc > 0 ? (gastoMes / baseOrc) * 100 : 0;
+      document.getElementById("w-livre").textContent = fmtBRL(saldoMes);
+      document.getElementById("w-gasto-pct").textContent = pctUsado.toFixed(0) + "% usado";
+      document.getElementById("w-gasto").textContent = "Gasto: " + fmtBRL(gastoMes);
 
       if (d.benchmarks) {
         const cPct = Number(d.benchmarks.carteira || 0);
@@ -135,17 +220,25 @@
         document.getElementById("w-cdi").textContent = "CDI: " + fmtPct(d.benchmarks.cdi) + " • IFIX: " + fmtPct(d.benchmarks.ifix);
       }
 
-      const itens = (d.termometro || []).slice(0, 6);
+      const itens = (d.termometro || new Array()).slice(0, 6);
       if (itens.length) {
         document.getElementById("w-termometro").innerHTML = itens.map(t => {
           const valFmt = (t.nome.includes("SELIC") || t.nome.includes("IPCA")) ? fmtPct(t.valor) : (t.nome.includes("PTS") ? Number(t.valor).toLocaleString("pt-BR") : fmtBRL(t.valor));
           const vNum = typeof t.variacao === "number" ? t.variacao : 0;
           const cls = vNum > 0 ? "up" : (vNum < 0 ? "down" : "");
+          const seta = vNum > 0 ? "▲ " : (vNum < 0 ? "▼ " : "");
           const nomeLimpo = t.nome.replace(" (USD/BRL)", "").replace(" (EUR/BRL)", "").replace(" (PTS)", "").replace(" (BTC/BRL)", "");
-          return '<div class="ticker-item"><span class="ticker-name">' + nomeLimpo + '</span><span class="ticker-val ' + cls + '">' + valFmt + '</span></div>';
+          return '<div class="t-item"><span class="t-name">' + nomeLimpo + '</span><span class="t-val ' + cls + '">' + seta + valFmt + '</span></div>';
         }).join("");
       }
-    } catch (e) {}
+
+      const horaSync = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      badge.textContent = "🟢 Ao vivo • " + horaSync;
+      badge.style.color = "#34d399";
+    } catch (e) {
+      badge.textContent = "⚠️ Reconectando...";
+      badge.style.color = "#fbbf24";
+    }
   }
 
   atualizarRelogio();
