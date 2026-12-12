@@ -123,13 +123,14 @@
         bg = "rgba(16,185,129,0.16)";
       }
 
-      // Pinta todas as bolinhas/indicadores na primeira célula
-      tds[0].querySelectorAll("*").forEach(el => {
-        if (el.offsetWidth > 0 && el.offsetWidth <= 18 && el.offsetHeight <= 18) {
-          el.style.setProperty("background", cor, "important");
-          el.style.setProperty("background-color", cor, "important");
-          el.style.setProperty("box-shadow", "0 0 8px " + cor + "88", "important");
-        }
+      // Troca emojis (🟢🟡🔴🔵) por bolinha CSS real na cor exata do termômetro
+      const htmlCel = tds[0].innerHTML;
+      if (/[🟢🟡🔴🔵]/.test(htmlCel)) {
+        tds[0].innerHTML = htmlCel.replace(/[🟢🟡🔴🔵]/g, '<span class="cat-dot-real" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;"></span>');
+      }
+      tds[0].querySelectorAll(".cat-dot-real").forEach(dot => {
+        dot.style.setProperty("background-color", cor, "important");
+        dot.style.setProperty("box-shadow", "0 0 8px " + cor + "88", "important");
       });
 
       // Pinta a barra de progresso interna da primeira célula
