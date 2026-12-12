@@ -98,45 +98,53 @@
     el.style.border = "1px solid " + hex + "55";
   }
 
-  function atualizarTermometroCategorias_() {
+    function atualizarTermometroCategorias_() {
     const tbl = document.getElementById("tbl-cats");
     if (!tbl) return;
-    const linhas = tbl.querySelectorAll("tbody tr");
-    linhas.forEach(tr => {
-      const tds = tr.querySelectorAll("td");
-      if (tds.length < 4) return;
-      const pctTxt = tds[3].textContent || "";
-      const num = parseFloat(pctTxt.replace("%", "").replace(",", ".").trim());
-      if (isNaN(num)) return;
+    const parseVal = s => parseFloat(String(s || "").replace(/[^\d,-]/g, "").replace(",", ".")) || 0;
 
-      let cor = "#3b82f6"; // Azul (< 80%: gasto baixo/folgado)
+    tbl.querySelectorAll("tbody tr").forEach(tr => {
+      const tds = tr.querySelectorAll("td");
+      if (tds.length < 3) return;
+      const gasto = parseVal(tds[1].textContent);
+      const media = parseVal(tds[2].textContent);
+      const pct = media > 0 ? (gasto / media) * 100 : (gasto > 0 ? 100 : 0);
+
+      let cor = "#3b82f6"; // Azul (< 80%: gasto baixo / folgado)
       let bg = "rgba(59,130,246,0.16)";
-      if (num > 120) {
+      if (pct > 120) {
         cor = "#ef4444"; // Vermelho (> 120%: estourou)
         bg = "rgba(239,68,68,0.16)";
-      } else if (num > 102) {
+      } else if (pct > 102) {
         cor = "#eab308"; // Amarelo (102% a 120%: passou um pouco)
         bg = "rgba(234,179,8,0.18)";
-      } else if (num >= 80) {
+      } else if (pct >= 80) {
         cor = "#10b981"; // Verde (80% a 102%: valor exato / dentro do previsto)
         bg = "rgba(16,185,129,0.16)";
       }
 
-      // Atualiza bolinha ao lado do nome da categoria
-      const dot = tds[0].querySelector("span, i, b");
-      if (dot && dot.style && dot.style.borderRadius) {
-        dot.style.backgroundColor = cor;
-      }
+      // Pinta todas as bolinhas/indicadores na primeira célula
+      tds[0].querySelectorAll("*").forEach(el => {
+        if (el.offsetWidth > 0 && el.offsetWidth <= 18 && el.offsetHeight <= 18) {
+          el.style.setProperty("background", cor, "important");
+          el.style.setProperty("background-color", cor, "important");
+          el.style.setProperty("box-shadow", "0 0 8px " + cor + "88", "important");
+        }
+      });
 
-      // Atualiza barra de progresso e pílula %
-      const bar = tds[2].querySelector("div > div, .prog-fill");
-      if (bar) bar.style.background = cor;
+      // Pinta a barra de progresso interna da primeira célula
+      tds[0].querySelectorAll("div > div, span > span").forEach(bar => {
+        if (bar.offsetWidth > 18 && bar.offsetHeight <= 10) {
+          bar.style.setProperty("background", cor, "important");
+        }
+      });
 
-      const badge = tds[3].querySelector("span") || tds[3];
-      if (badge && badge.style) {
-        badge.style.backgroundColor = bg;
-        badge.style.color = cor;
-        badge.style.fontWeight = "700";
+      // Pinta pílula de % se existir na última coluna
+      const lastTd = tds[tds.length - 1];
+      if (lastTd && lastTd.textContent.includes("%")) {
+        const target = lastTd.querySelector("span") || lastTd;
+        target.style.setProperty("background-color", bg, "important");
+        target.style.setProperty("color", cor, "important");
       }
     });
   }
