@@ -37,9 +37,8 @@
     // 2. MODO PRIVACIDADE ("OCULTAR") NOS GRÁFICOS (TOOLTIPS + EIXOS)
   function protegerGraficosPrivacidade_() {
     if (typeof Chart === "undefined" || !Chart.instances) return;
-    const oculto = document.body.classList.contains("privacy-mode") ||
-      document.body.classList.contains("hide-values") ||
-      !!document.querySelector(".sensitive-val.blurred, .sensitive-val[style*='blur']");
+        const btnPriv = Array.from(document.querySelectorAll("button")).find(b => /ocultar|mostrar/i.test(b.textContent || ""));
+    const oculto = btnPriv ? /mostrar/i.test(btnPriv.textContent || "") : false;
 
     Object.values(Chart.instances).forEach(ch => {
       if (!ch || !ch.options) return;
