@@ -1,4 +1,4 @@
-const CACHE_NAME = "central-360-stable-v27";
+const CACHE_NAME = "central-360-stable-v28";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
