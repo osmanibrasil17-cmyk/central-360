@@ -34,7 +34,7 @@
     document.head.appendChild(st);
   }
 
-  // 2. MODO PRIVACIDADE ("OCULTAR") NOS GRÁFICOS (TOOLTIPS + EIXOS)
+    // 2. MODO PRIVACIDADE ("OCULTAR") NOS GRÁFICOS (TOOLTIPS + EIXOS)
   function protegerGraficosPrivacidade_() {
     if (typeof Chart === "undefined" || !Chart.instances) return;
     const oculto = document.body.classList.contains("privacy-mode") ||
@@ -43,32 +43,33 @@
 
     Object.values(Chart.instances).forEach(ch => {
       if (!ch || !ch.options) return;
+      ch._isOcultoAtual = oculto;
 
-      // Protege balão flutuante (Tooltip)
-      if (!ch._tooltipOriginal && ch.options.plugins && ch.options.plugins.tooltip) {
-        ch._tooltipOriginal = ch.options.plugins.tooltip.callbacks ? ch.options.plugins.tooltip.callbacks.label : null;
-      }
-      if (ch.options.plugins && ch.options.plugins.tooltip) {
-        ch.options.plugins.tooltip.callbacks = ch.options.plugins.tooltip.callbacks || {};
-        ch.options.plugins.tooltip.callbacks.label = function (ctx) {
-          if (oculto) {
-            const lbl = ctx.label || (ctx.dataset && ctx.dataset.label) || "Valor";
-            return " " + lbl + ": R$ •••••";
-          }
-          if (typeof ch._tooltipOriginal === "function") return ch._tooltipOriginal.call(this, ctx);
-          const v = ctx.parsed && typeof ctx.parsed === "object" ? (ctx.parsed.y ?? ctx.parsed.x) : ctx.parsed;
-          return " " + (ctx.label || "") + ": " + (typeof fmtBRL === "function" ? fmtBRL(v) : v);
-        };
-      }
+      if (!ch._privHooked) {
+        ch._privHooked = true;
 
-      // Protege Eixo Y em gráficos de linha/barra
-      if (ch.options.scales && ch.options.scales.y && ch.options.scales.y.ticks) {
-        if (!ch._tickOriginal) ch._tickOriginal = ch.options.scales.y.ticks.callback;
-        ch.options.scales.y.ticks.callback = function (val) {
-          if (oculto) return "R$ •••";
-          if (typeof ch._tickOriginal === "function") return ch._tickOriginal.apply(this, arguments);
-          return typeof fmtBRL === "function" ? fmtBRL(val) : val;
-        };
+        if (ch.options.plugins && ch.options.plugins.tooltip) {
+          const origLbl = ch.options.plugins.tooltip.callbacks && ch.options.plugins.tooltip.callbacks.label;
+          ch.options.plugins.tooltip.callbacks = ch.options.plugins.tooltip.callbacks || {};
+          ch.options.plugins.tooltip.callbacks.label = function (ctx) {
+            if (ch._isOcultoAtual) {
+              const lbl = ctx.label || (ctx.dataset && ctx.dataset.label) || "Valor";
+              return " " + lbl + ": R$ •••••";
+            }
+            if (typeof origLbl === "function") return origLbl.call(this, ctx);
+            const v = ctx.parsed && typeof ctx.parsed === "object" ? (ctx.parsed.y ?? ctx.parsed.x) : ctx.parsed;
+            return " " + (ctx.label || "") + ": " + (typeof fmtBRL === "function" ? fmtBRL(v) : v);
+          };
+        }
+
+        if (ch.options.scales && ch.options.scales.y && ch.options.scales.y.ticks) {
+          const origTick = ch.options.scales.y.ticks.callback;
+          ch.options.scales.y.ticks.callback = function (val) {
+            if (ch._isOcultoAtual) return "R$ •••";
+            if (typeof origTick === "function") return origTick.apply(this, arguments);
+            return typeof fmtBRL === "function" ? fmtBRL(val) : val;
+          };
+        }
       }
 
       if (ch._ultimoEstadoOculto !== oculto) {
