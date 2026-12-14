@@ -88,10 +88,10 @@
     const ev = Array.isArray(DATA.evolucao) ? DATA.evolucao : new Array();
     const ant = ev.length >= 2 ? ev.at(ev.length - 2) : null;
 
-    const mesCart = ant ? (Number(bAcum.carteira || 0) - Number(ant.carteiraPct || 0)) : Number(bAcum.carteira || 0);
-    const mesCdi = ant ? (Number(bAcum.cdi || 0) - Number(ant.cdiPct || 0)) : Number(bAcum.cdi || 0);
-    const mesIfix = ant ? (Number(bAcum.ifix || 0) - Number(ant.ifixPct || 0)) : Number(bAcum.ifix || 0);
-    const mesIbov = ant ? (Number(bAcum.ibov || 0) - Number(ant.ibovPct || 0)) : Number(bAcum.ibov || 0);
+        const mesCart = bAcum.carteiraMes !== undefined ? Number(bAcum.carteiraMes) : Number(bAcum.carteira || 0);
+    const mesCdi = bAcum.cdiMes !== undefined ? Number(bAcum.cdiMes) : Number(bAcum.cdi || 0);
+    const mesIfix = bAcum.ifixMes !== undefined ? Number(bAcum.ifixMes) : Number(bAcum.ifix || 0);
+    const mesIbov = bAcum.ibovMes !== undefined ? Number(bAcum.ibovMes) : Number(bAcum.ibov || 0);
 
     const fmtP = v => {
       const n = Number(v || 0) * 100;
