@@ -316,7 +316,7 @@
             <div style="font-size:11px;color:var(--text-muted);" id="pct-salario-clt">0% do mês</div>
           </div>
           <div class="modal-stat" style="border-left:3px solid ${COR_TIPO.extra};">
-            <div class="modal-stat-lbl">🚗 RENDA EXTRA / UBER</div>
+            <div class="modal-stat-lbl">🚗 RENDA EXTRA</div>
             <div class="modal-stat-val sensitive-val" style="color:${COR_TIPO.extra};" id="val-renda-extra">R$ 0,00</div>
             <div style="font-size:11px;color:var(--text-muted);" id="pct-renda-extra">0% do mês</div>
           </div>
