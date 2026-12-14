@@ -440,7 +440,7 @@
       const sec = document.createElement("section");
       sec.id = "sec-salario";
       sec.className = "section";
-      const hoje = new Date().toISOString().split("T");
+      const hoje = new Date().toISOString().split("T").shift();
       sec.innerHTML = `
         <div class="card" style="margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
