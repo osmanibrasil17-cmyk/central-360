@@ -396,9 +396,9 @@
 
       btnDel.onclick = async function (ev) {
         ev.stopPropagation();
-        const tkTxt = tds.textContent.replace("🔍", "").trim();
-        const dtTxt = tds.textContent.trim();
-        const valNum = parseFloat(tds.textContent.replace(/[^\d,-]/g, "").replace(",", ".")) || 0;
+        const tkTxt = tds.item(0).textContent.replace("🔍", "").trim();
+        const dtTxt = tds.item(1).textContent.trim();
+        const valNum = parseFloat(tds.item(5).textContent.replace(/[^\d,-]/g, "").replace(",", ".")) || 0;
         if (!confirm("Excluir lançamento (" + tkTxt + " • " + fmtBRL(valNum) + ")?")) return;
         btnDel.disabled = true; btnDel.textContent = "⏳";
         try {
