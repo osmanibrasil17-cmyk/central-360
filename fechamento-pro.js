@@ -107,7 +107,7 @@
       { nome: "Juros Renda Fixa", val: d.rf, cor: COR_TIPO.rf },
       { nome: "FIIs / Infra", val: d.fiis, cor: COR_TIPO.fiis },
       { nome: "Ações", val: d.acoes, cor: COR_TIPO.acoes },
-      { nome: "Renda Extra / Uber", val: d.extra, cor: COR_TIPO.extra },
+      { nome: "Renda Extra", val: d.extra, cor: COR_TIPO.extra },
       { nome: "Salário CLT", val: d.salario, cor: COR_TIPO.salario }
     ].filter(f => f.val > 0);
 
