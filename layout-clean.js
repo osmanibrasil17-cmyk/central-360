@@ -4,13 +4,24 @@
     const st = document.createElement("style");
     st.id = "style-layout-clean";
     st.textContent = `
-      /* Compacta espaços grandes na Visão Geral e Cards */
-      #sec-visao .card { padding: 14px 18px !important; margin-bottom: 12px !important; }
-      #sec-visao .kpi-grid, #sec-visao .grid-4 { gap: 12px !important; margin-bottom: 12px !important; }
-      #sec-visao .kpi-card { padding: 14px 16px !important; }
-      #sec-visao .kpi-val { font-size: 24px !important; margin: 4px 0 !important; }
-      #grid-termometro { gap: 8px !important; }
-      .term-pill { padding: 8px 12px !important; }
+      /* Enxuga os cards brancos na Visão Geral (especialmente no Desktop) */
+      @media (min-width: 768px) {
+        #sec-visao .kpi-grid, #sec-visao .grid-4, #sec-visao > div:first-child {
+          gap: 10px !important;
+          margin-bottom: 10px !important;
+        }
+        #sec-visao .kpi-card, #sec-visao .card {
+          padding: 12px 16px !important;
+          margin-bottom: 10px !important;
+          border-radius: 16px !important;
+        }
+        #sec-visao .kpi-lbl { font-size: 11px !important; margin-bottom: 2px !important; }
+        #sec-visao .kpi-val { font-size: 22px !important; line-height: 1.15 !important; margin: 2px 0 !important; }
+        #sec-visao .kpi-sub { font-size: 11.5px !important; margin-top: 2px !important; }
+        #sec-visao h3 { font-size: 14px !important; margin-bottom: 8px !important; }
+        #grid-termometro { gap: 8px !important; }
+        .term-pill { padding: 7px 11px !important; }
+      }
     `;
     document.head.appendChild(st);
   }
