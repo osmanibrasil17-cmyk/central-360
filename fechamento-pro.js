@@ -44,7 +44,7 @@
       extra = Number(itemMatriz.extra || 0);
     }
 
-    // 2. Varre proventosPorAtivo do mês atual para separar Salário CLT e captar lançamentos recentes
+    // 2. Varre proventosPorAtivo do mês atual para separar Salário e captar lançamentos recentes
     let somaDetalheExtra = 0;
     if (DATA && Array.isArray(DATA.proventosPorAtivo)) {
       DATA.proventosPorAtivo.forEach(p => {
@@ -108,7 +108,7 @@
       { nome: "FIIs / Infra", val: d.fiis, cor: COR_TIPO.fiis },
       { nome: "Ações", val: d.acoes, cor: COR_TIPO.acoes },
       { nome: "Renda Extra", val: d.extra, cor: COR_TIPO.extra },
-      { nome: "Salário CLT", val: d.salario, cor: COR_TIPO.salario }
+      { nome: "Salário", val: d.salario, cor: COR_TIPO.salario }
     ].filter(f => f.val > 0);
 
     const base = Math.max(0.01, d.total);
@@ -294,6 +294,8 @@
   function montarResumoRendaPassiva_() {
     const secProv = document.getElementById("sec-proventos");
     if (!secProv || typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
+    const btnMenuProv = document.querySelector('.nav-item[data-nav="proventos"]');
+    if (btnMenuProv) btnMenuProv.innerHTML = "🌱 Entradas & Proventos";
 
     if (!document.getElementById("card-resumo-puro")) {
       const card = document.createElement("div");
@@ -303,7 +305,7 @@
       card.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
           <div>
-            <h3 style="margin:0;">✨ Resumo do Mês: Renda Passiva Pura vs. Renda Extra</h3>
+            <h3 style="margin:0;">✨ Composição das Entradas no Mês</h3>
             <span style="font-size:12px;color:var(--text-muted);">Cada fonte com sua cor oficial sincronizada com a barra</span>
           </div>
           <span id="badge-mes-puro" class="badge badge-cyan">Mês Atual</span>
@@ -311,7 +313,7 @@
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-bottom:12px;">
           <div class="modal-stat" style="border-left:3px solid ${COR_TIPO.salario};">
-            <div class="modal-stat-lbl">💼 SALÁRIO CLT</div>
+            <div class="modal-stat-lbl">💼 SALÁRIO</div>
             <div class="modal-stat-val sensitive-val" style="color:${COR_TIPO.salario};" id="val-salario-clt">R$ 0,00</div>
             <div style="font-size:11px;color:var(--text-muted);" id="pct-salario-clt">0% do mês</div>
           </div>
@@ -488,13 +490,13 @@
       document.getElementById("btn-registrar-salario").onclick = async function () {
         const btn = this;
         const dataStr = document.getElementById("sal-data").value;
-        const orig = document.getElementById("sal-origem").value.trim() || "Salário CLT";
+        const orig = document.getElementById("sal-origem").value.trim() || "Salário";
         const val = parseFloat(document.getElementById("sal-valor").value || "0");
         if (val <= 0) return alert("Informe um valor de salário válido.");
         btn.disabled = true;
         btn.textContent = "Salvando...";
         try {
-          await postAcaoPro_({ action: "provento", ticker: "SALARIO (" + orig + ")", valor: val, dataStr, categoria: "Salário CLT" });
+          await postAcaoPro_({ action: "provento", ticker: "SALARIO (" + orig + ")", valor: val, dataStr, categoria: "Salário" });
           document.getElementById("sal-valor").value = "";
           document.getElementById("sal-origem").value = "";
           if (typeof showToast === "function") showToast("Salário registrado na planilha!");
