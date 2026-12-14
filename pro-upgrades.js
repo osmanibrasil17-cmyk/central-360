@@ -176,7 +176,6 @@
 
   function loopProUpgrades_() {
     aplicarTipografiaWiseApple_();
-    protegerGraficosPrivacidade_();
     aplicarTravaEstritaAporte_();
     ativarOrdenacaoTabelas_();
   }
