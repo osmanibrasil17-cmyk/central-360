@@ -82,40 +82,6 @@
     if (secBus && secSim) Array.from(secSim.children).forEach(el => secBus.appendChild(el));
   }
 
-  function blindarTooltipsGlobais_() {
-    if (typeof Chart === "undefined") return;
-    const btnPriv = Array.from(document.querySelectorAll("button")).find(b => /ocultar|mostrar/i.test(b.textContent || ""));
-    const oculto = btnPriv ? /mostrar/i.test(btnPriv.textContent || "") : false;
-
-    if (Chart.defaults && Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
-      Chart.defaults.plugins.tooltip.callbacks = Chart.defaults.plugins.tooltip.callbacks || {};
-      if (!Chart.defaults.plugins.tooltip.callbacks._blindado) {
-        Chart.defaults.plugins.tooltip.callbacks._blindado = true;
-        Chart.defaults.plugins.tooltip.callbacks.label = function (ctx) {
-          const b = Array.from(document.querySelectorAll("button")).find(x => /ocultar|mostrar/i.test(x.textContent || ""));
-          const isHid = b ? /mostrar/i.test(b.textContent || "") : false;
-          const lbl = ctx.label || (ctx.dataset && ctx.dataset.label) || "Valor";
-          if (isHid) return " " + lbl + ": R$ •••••";
-          const v = ctx.parsed && typeof ctx.parsed === "object" ? (ctx.parsed.y ?? ctx.parsed.x) : ctx.parsed;
-          return " " + lbl + ": " + (typeof fmtBRL === "function" ? fmtBRL(v) : v);
-        };
-      }
-    }
-
-    if (Chart.instances) {
-      Object.values(Chart.instances).forEach(ch => {
-        if (!ch || !ch.options || !ch.options.plugins || !ch.options.plugins.tooltip) return;
-        ch.options.plugins.tooltip.callbacks = ch.options.plugins.tooltip.callbacks || {};
-        ch.options.plugins.tooltip.callbacks.label = function (ctx) {
-          const lbl = ctx.label || (ctx.dataset && ctx.dataset.label) || "Valor";
-          if (oculto) return " " + lbl + ": R$ •••••";
-          const v = ctx.parsed && typeof ctx.parsed === "object" ? (ctx.parsed.y ?? ctx.parsed.x) : ctx.parsed;
-          return " " + lbl + ": " + (typeof fmtBRL === "function" ? fmtBRL(v) : v);
-        };
-      });
-    }
-  }
-
   function atualizarDueloDuplo_() {
     if (typeof DATA === "undefined" || !DATA || !DATA.benchmarks) return;
     const bAcum = DATA.benchmarks;
@@ -134,17 +100,18 @@
       return '<span style="color:' + cor + ';font-weight:800;">' + seta + n.toFixed(2).replace(".", ",") + '%</span>';
     };
 
-    const elBench = document.getElementById("bench-carteira");
-    const cardBench = elBench ? elBench.closest(".card") : null;
+    const tituloBench = Array.from(document.querySelectorAll("#sec-visao h3, #sec-visao .card-title")).find(el => /duelo de benchmarks/i.test(el.textContent || ""));
+    const cardBench = tituloBench ? tituloBench.closest(".card") : null;
     if (!cardBench) return;
 
     let boxDuplo = document.getElementById("duelo-duplo-box");
     if (!boxDuplo) {
-      const gridAntigo = elBench.closest(".grid-4") || elBench.parentElement.parentElement;
-      if (gridAntigo) gridAntigo.style.display = "none";
+      Array.from(cardBench.children).forEach((ch, idx) => {
+        if (idx > 0) ch.style.display = "none";
+      });
       boxDuplo = document.createElement("div");
       boxDuplo.id = "duelo-duplo-box";
-      boxDuplo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px;";
+      boxDuplo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:8px;";
       cardBench.appendChild(boxDuplo);
     }
 
@@ -175,7 +142,6 @@
   function loopLayoutClean_() {
     injetarCssCompacto_();
     reorganizarAbasEMenu_();
-    blindarTooltipsGlobais_();
     atualizarDueloDuplo_();
   }
 
