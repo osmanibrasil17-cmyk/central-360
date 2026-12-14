@@ -90,8 +90,8 @@
 
         const mesCart = bAcum.carteiraMes !== undefined ? Number(bAcum.carteiraMes) : Number(bAcum.carteira || 0);
     const mesCdi = bAcum.cdiMes !== undefined ? Number(bAcum.cdiMes) : Number(bAcum.cdi || 0);
-    const mesIfix = (bAcum.ifixMes && Number(bAcum.ifixMes) !== 0) ? Number(bAcum.ifixMes) : Number(bAcum.ifix || 0);
-    const mesIbov = (bAcum.ibovMes && Number(bAcum.ibovMes) !== 0) ? Number(bAcum.ibovMes) : Number(bAcum.ibov || 0);
+    const mesIfix = ant ? (((1 + Number(bAcum.ifix || 0)) / (1 + Number(ant.ifixPct || 0))) - 1) : Number(bAcum.ifix || 0);
+const mesIbov = ant ? (((1 + Number(bAcum.ibov || 0)) / (1 + Number(ant.ibovPct || 0))) - 1) : Number(bAcum.ibov || 0);
 
     const fmtP = v => {
       const n = Number(v || 0) * 100;
