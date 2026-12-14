@@ -30,6 +30,9 @@
       th.sortable-hdr:hover {
         color: #38bdf8 !important;
       }
+            h1, h2, h3, b, strong, th, .kpi-lbl, .modal-stat-lbl, .nav-item {
+        text-transform: uppercase !important;
+      }
     `;
     document.head.appendChild(st);
   }
