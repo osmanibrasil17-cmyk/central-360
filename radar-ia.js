@@ -49,8 +49,7 @@
 
       const topo = el_("div", null, "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;");
       topo.appendChild(el_("strong", String(it.ticker || ""), "font-size:14px;"));
-      const txtVar = varNum === 0 ? "Consulta manual" : ((varNum > 0 ? "+" : "") + varNum.toFixed(2).replace(".", ",") + "%");
-      topo.appendChild(el_("span", txtVar + " · " + String(it.data || ""), "font-size:11.5px;color:" + corBorda + ";font-weight:700;"));
+            topo.appendChild(el_("span", "Atualizado em " + String(it.data || ""), "font-size:11.5px;color:var(--muted, var(--text-muted, #64748b));font-weight:600;"));
       card.appendChild(topo);
 
       card.appendChild(el_("div", String(it.resumo || ""), "font-size:12.5px;line-height:1.45;white-space:pre-line;margin-bottom:8px;"));
@@ -107,7 +106,7 @@
     const mainArea = secInv ? secInv.parentElement : null;
     if (!refBtn || !mainArea || document.querySelector('.nav-item[data-nav="radar-ia"]')) return;
 
-    const btnNav = el_("button", "Radar IA", null);
+        const btnNav = el_("button", "📡 Radar IA", null);
     btnNav.type = "button";
     btnNav.className = "nav-item";
     btnNav.setAttribute("data-nav", "radar-ia");
