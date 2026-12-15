@@ -325,10 +325,91 @@
     atualizarCalculo();
   }
 
+    function montarTopPagadores12M_() {
+    const secProv = document.getElementById("sec-proventos");
+    if (!secProv || typeof DATA === "undefined" || !DATA) return;
+
+    const lista = Array.isArray(DATA.proventosPorAtivo) ? DATA.proventosPorAtivo : new Array();
+    if (lista.length === 0) return;
+
+    const limite = new Date();
+    limite.setFullYear(limite.getFullYear() - 1);
+
+    const ranking = new Array();
+    lista.forEach(p => {
+      const tk = String(p.ticker || "").trim().toUpperCase();
+      const cls = String(p.classe || "").trim();
+      if (!tk || /EXTRA|UBER|99|SALARIO|SALÁRIO/i.test(tk) || /EXTRA|UBER|SALARIO|SALÁRIO/i.test(cls)) return;
+
+      const hist = Array.isArray(p.historico) ? p.historico : new Array();
+      let soma12m = 0;
+      hist.forEach(h => {
+        const partes = String(h.data || "").split("/");
+        if (partes.length === 3) {
+          const dt = new Date(Number(partes.at(2)), Number(partes.at(1)) - 1, Number(partes.at(0)));
+          if (!isNaN(dt.getTime()) && dt >= limite) soma12m += Number(h.valor || 0);
+        } else {
+          soma12m += Number(h.valor || 0);
+        }
+      });
+      if (soma12m > 0) ranking.push({ ticker: tk, classe: cls, total: soma12m });
+    });
+
+    ranking.sort((a, b) => b.total - a.total);
+    const top = ranking.slice(0, 8);
+    if (top.length === 0) return;
+
+    let card = document.getElementById("mx-top-pagadores");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "mx-top-pagadores";
+      card.className = "card";
+      card.style.cssText = "margin-bottom:14px;border-top:3px solid #8b5cf6;";
+      const resumo = document.getElementById("card-resumo-puro");
+      if (resumo) resumo.insertAdjacentElement("afterend", card);
+      else secProv.insertBefore(card, secProv.firstChild);
+    }
+
+    const sig = top.map(x => x.ticker + ":" + x.total.toFixed(2)).join("|");
+    if (card.dataset.sig === sig) return;
+    card.dataset.sig = sig;
+
+    const maior = Math.max(0.01, top.at(0).total);
+    const linhasHtml = top.map(item => {
+      const cor = corDaClasse_(item.classe);
+      const largura = Math.max(4, (item.total / maior) * 100).toFixed(1);
+      return '<div style="margin-bottom:9px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;">' +
+          '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + cor + ';margin-right:7px;"></span><strong>' + item.ticker + '</strong></span>' +
+          '<strong class="sensitive-val">' + fmtBRL(item.total) + '</strong>' +
+        '</div>' +
+        '<div style="width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;">' +
+          '<div style="height:100%;width:' + largura + '%;background:linear-gradient(90deg,' + cor + ',#10b981);border-radius:999px;"></div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+        '<h3 style="margin:0;">Top pagadores (12M)</h3>' +
+        '<span style="font-size:11px;color:var(--text-muted);">Somente ativos da carteira</span>' +
+      '</div>' + linhasHtml;
+  }
+
+  function aplicarFiletesCards_() {
+    const cores = new Array("#10b981", "#38bdf8", "#06b6d4", "#f59e0b");
+    document.querySelectorAll("#sec-visao .kpi-card").forEach((el, idx) => {
+      if (el.dataset.mxFilete === "1") return;
+      el.dataset.mxFilete = "1";
+      el.style.borderTop = "3px solid " + cores.at(idx % cores.length);
+    });
+  }
     function loopMonexa_() {
     injetarCssMonexa_();
     montarCardsAtivos_();
     montarDesvioPorClasse_();
+    montarTopPagadores12M_();
+    aplicarFiletesCards_();
   }
 
   loopMonexa_();
