@@ -27,29 +27,67 @@
     const st = document.createElement("style");
     st.id = "style-monexa-ui";
     st.textContent = `
-      .mx-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+      .mx-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
       .mx-switch { display:inline-flex; gap:4px; padding:3px; border-radius:10px; background:rgba(148,163,184,0.14); }
-      .mx-switch button { border:none; background:transparent; color:var(--text-muted); padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; }
+      .mx-switch button { border:none; background:transparent; color:var(--text-muted); padding:5px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }
       .mx-switch button.ativo { background:#10b981; color:#052e16; }
-      .mx-grupo { margin-bottom:14px; }
-      .mx-grupo-hdr { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:10px; background:rgba(148,163,184,0.09); margin-bottom:8px; font-size:12.5px; cursor:pointer; }
-      .mx-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); gap:10px; }
-      .mx-card { background:var(--card-bg, rgba(15,23,42,0.72)); border:1px solid var(--border); border-top:3px solid #06b6d4; border-radius:14px; padding:12px 14px; }
-      .mx-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; }
-      .mx-badge { display:inline-block; font-size:10px; padding:2px 7px; border-radius:999px; background:rgba(56,189,248,0.14); color:#38bdf8; margin-top:2px; }
-      .mx-rows { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:12px; margin-bottom:8px; }
-      .mx-rows div { display:flex; justify-content:space-between; gap:6px; }
+      .mx-grupo { margin-bottom:12px; }
+      .mx-grupo-hdr { display:flex; justify-content:space-between; align-items:center; padding:6px 11px; border-radius:9px; background:rgba(148,163,184,0.09); margin-bottom:6px; font-size:12px; }
+      .mx-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:8px; }
+      .mx-card { background:var(--card-bg, rgba(15,23,42,0.72)); border:1px solid var(--border); border-top:2.5px solid #06b6d4; border-radius:12px; padding:9px 11px; }
+      .mx-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:6px; }
+      .mx-badge { display:inline-block; font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.14); color:#38bdf8; }
+      .mx-rows { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; font-size:11px; margin-bottom:4px; }
+      .mx-rows div { display:flex; justify-content:space-between; gap:4px; }
       .mx-rows span { color:var(--text-muted); }
-      .mx-selo { font-size:11px; padding:5px 8px; border-radius:8px; background:rgba(148,163,184,0.1); }
+      .mx-selo { font-size:10.5px; padding:4px 7px; border-radius:7px; margin-top:4px; background:rgba(148,163,184,0.1); }
       .mx-selo.comprar { background:rgba(16,185,129,0.14); color:#10b981; }
       .mx-selo.aguardar { background:rgba(245,158,11,0.13); color:#f59e0b; }
+            body.mx-privado canvas { pointer-events:none !important; }
     `;
     document.head.appendChild(st);
   }
 
+  function sincronizarPrivacidadeCanvas_() {
+    const btnPriv = Array.from(document.querySelectorAll("button")).find(b => /ocultar|mostrar/i.test(b.textContent || ""));
+    const oculto = btnPriv ? /mostrar/i.test(btnPriv.textContent || "") : false;
+    document.body.classList.toggle("mx-privado", oculto);
+  }
+
+  function mapaProventos12M_() {
+    const mapa = {};
+    const limite = new Date();
+    limite.setFullYear(limite.getFullYear() - 1);
+    const lista = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.proventosPorAtivo)) ? DATA.proventosPorAtivo : new Array();
+    lista.forEach(p => {
+      const tk = String(p.ticker || "").trim().toUpperCase();
+      if (!tk) return;
+      let soma = 0;
+      (Array.isArray(p.historico) ? p.historico : new Array()).forEach(h => {
+        const pt = String(h.data || "").split("/");
+        if (pt.length === 3) {
+          const dt = new Date(Number(pt.at(2)), Number(pt.at(1)) - 1, Number(pt.at(0)));
+          if (!isNaN(dt.getTime()) && dt >= limite) soma += Number(h.valor || 0);
+        } else {
+          soma += Number(h.valor || 0);
+        }
+      });
+      mapa[tk] = soma;
+    });
+    return mapa;
+  }
+
+  function buscarProvAtivo_(mapa, nome) {
+    const alvo = String(nome || "").trim().toUpperCase();
+    if (!alvo) return 0;
+    if (mapa[alvo]) return mapa[alvo];
+    const chave = Object.keys(mapa).find(k => alvo.includes(k) || k.includes(alvo));
+    return chave ? mapa[chave] : 0;
+  }
+
   function aplicarVisibilidadeTabelas_(secInv, wrapCards) {
     Array.from(secInv.children).forEach(el => {
-      if (el.id === "mx-barra-vista" || el.id === "mx-cards-wrap" || el.id === "mx-desvio-card") return;
+      if (el.id === "mx-barra-vista" || el.id === "mx-cards-wrap") return;
       if (el.querySelector && el.querySelector("table")) {
         el.style.display = modoVista === "tabela" ? "" : "none";
       }
@@ -60,6 +98,9 @@
   function montarCardsAtivos_() {
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv || typeof DATA === "undefined" || !DATA) return;
+
+    const antigoDesvio = document.getElementById("mx-desvio-card");
+    if (antigoDesvio) antigoDesvio.remove();
 
     let barra = document.getElementById("mx-barra-vista");
     if (!barra) {
@@ -108,6 +149,7 @@
     if (hash === ultimoHash && wrap.innerHTML) return;
     ultimoHash = hash;
 
+    const provMap = mapaProventos12M_();
     const grupos = {};
     let totalGeral = 0;
 
@@ -126,6 +168,7 @@
         preco: Number(a.cotacao || 0),
         inv: Number(a.investido || 0),
         atual,
+        prov12m: buscarProvAtivo_(provMap, a.ticker),
         pesoAtual: Number(a.pesoAtual || 0),
         pesoAlvo: Number(a.pesoAlvo || 0),
         isRF: false
@@ -147,6 +190,7 @@
         preco: 0,
         inv: Number(r.investido || 0),
         atual,
+        prov12m: buscarProvAtivo_(provMap, r.produto || r.instituicao),
         pesoAtual: 0,
         pesoAlvo: 0,
         isRF: true
@@ -154,178 +198,57 @@
     });
 
     const base = Math.max(0.01, totalGeral);
-    const htmlGrupos = Object.keys(grupos).map(cls => {
+    wrap.innerHTML = Object.keys(grupos).map(cls => {
       const g = grupos[cls];
       const cor = corDaClasse_(cls);
       const pctGrupo = ((g.total / base) * 100).toFixed(1).replace(".", ",");
+            g.itens.sort((a, b) => {
+        const dyA = a.inv > 0 ? a.prov12m / a.inv : 0;
+        const dyB = b.inv > 0 ? b.prov12m / b.inv : 0;
+        return dyB - dyA;
+      });
       const cardsHtml = g.itens.map(it => {
         const ret = it.inv > 0 ? ((it.atual - it.inv) / it.inv) * 100 : 0;
         const corRet = ret >= 0 ? "#10b981" : "#f43f5e";
         const sinalRet = (ret >= 0 ? "+" : "") + ret.toFixed(1).replace(".", ",") + "%";
-        const pesoCard = ((it.atual / base) * 100).toFixed(1).replace(".", ",");
+        const dy12m = it.inv > 0 ? ((it.prov12m / it.inv) * 100).toFixed(2).replace(".", ",") + "%" : "0,00%";
 
         let seloHtml = "";
         if (!it.isRF && it.pesoAlvo > 0) {
           const difVal = (it.pesoAlvo - it.pesoAtual) * base;
-          if (difVal > 20) {
-            seloHtml = '<div class="mx-selo comprar">+ Aportar ~' + fmtBRL(difVal) + " para atingir a meta</div>";
-          } else {
-            seloHtml = '<div class="mx-selo aguardar">⏸ Aguardar (acima do alvo)</div>';
-          }
+          seloHtml = difVal > 20
+            ? '<div class="mx-selo comprar">+ Aportar ~' + fmtBRL(difVal) + "</div>"
+            : '<div class="mx-selo aguardar">⏸ Aguardar (acima do alvo)</div>';
         }
 
-        const linhas = it.isRF
-          ? '<div><span>Aplicado</span><strong class="sensitive-val">' + fmtBRL(it.inv) + '</strong></div>' +
-            '<div><span>Atual</span><strong class="sensitive-val">' + fmtBRL(it.atual) + '</strong></div>' +
-            '<div><span>Juros</span><strong class="sensitive-val">' + fmtBRL(Math.max(0, it.atual - it.inv)) + '</strong></div>' +
-            '<div><span>% Carteira</span><strong>' + pesoCard + '%</strong></div>'
-          : '<div><span>Qtd</span><strong>' + it.qtd + '</strong></div>' +
-            '<div><span>PM</span><strong class="sensitive-val">' + fmtBRL(it.pm) + '</strong></div>' +
-            '<div><span>Preço</span><strong class="sensitive-val">' + fmtBRL(it.preco) + '</strong></div>' +
-            '<div><span>Posição</span><strong class="sensitive-val">' + fmtBRL(it.atual) + '</strong></div>';
+               const linhas = it.isRF
+          ? "<div><span>Aplicado</span><strong class='sensitive-val'>" + fmtBRL(it.inv) + "</strong></div>" +
+            "<div><span>Atual</span><strong class='sensitive-val'>" + fmtBRL(it.atual) + "</strong></div>" +
+            "<div><span>Prov. 12M</span><strong class='sensitive-val'>" + fmtBRL(it.prov12m) + "</strong></div>" +
+            "<div><span>DY 12M</span><strong>" + dy12m + "</strong></div>"
+          : "<div><span>Qtd</span><strong>" + it.qtd + "</strong></div>" +
+            "<div><span>PM</span><strong class='sensitive-val'>" + fmtBRL(it.pm) + "</strong></div>" +
+            "<div><span>Preço</span><strong class='sensitive-val'>" + fmtBRL(it.preco) + "</strong></div>" +
+            "<div><span>Posição</span><strong class='sensitive-val'>" + fmtBRL(it.atual) + "</strong></div>" +
+            "<div><span>Prov. 12M</span><strong class='sensitive-val'>" + fmtBRL(it.prov12m) + "</strong></div>" +
+            "<div><span>DY 12M</span><strong>" + dy12m + "</strong></div>";
 
-        return '<div class="mx-card" style="border-top-color:' + cor + ';">' +
-          '<div class="mx-top"><div><strong>' + it.titulo + '</strong><br><span class="mx-badge">' + it.sub + '</span></div>' +
-          '<strong style="color:' + corRet + ';font-size:13px;">' + sinalRet + '</strong></div>' +
-          '<div class="mx-rows">' + linhas + '</div>' +
-          seloHtml + '</div>';
+        return "<div class='mx-card' style='border-top-color:" + cor + ";'>" +
+          "<div class='mx-top'><div><strong>" + it.titulo + "</strong><br><span class='mx-badge'>" + it.sub + "</span></div>" +
+          "<strong style='color:" + corRet + ";font-size:12.5px;'>" + sinalRet + "</strong></div>" +
+          "<div class='mx-rows'>" + linhas + "</div>" +
+          seloHtml + "</div>";
       }).join("");
 
-      return '<div class="mx-grupo">' +
-        '<div class="mx-grupo-hdr" style="border-left:3px solid ' + cor + ';">' +
-        '<strong>' + cls + ' (' + g.itens.length + ')</strong>' +
-        '<span class="sensitive-val"><strong>' + fmtBRL(g.total) + '</strong> • ' + pctGrupo + '%</span></div>' +
-        '<div class="mx-grid">' + cardsHtml + '</div></div>';
+      return "<div class='mx-grupo'>" +
+        "<div class='mx-grupo-hdr' style='border-left:3px solid " + cor + ";'>" +
+        "<strong>" + cls + " (" + g.itens.length + ")</strong>" +
+        "<span class='sensitive-val'><strong>" + fmtBRL(g.total) + "</strong> • " + pctGrupo + "%</span></div>" +
+        "<div class='mx-grid'>" + cardsHtml + "</div></div>";
     }).join("");
-
-    wrap.innerHTML = htmlGrupos;
   }
 
-    function carregarMetasClasse_(classes) {
-    try {
-      const salvo = JSON.parse(localStorage.getItem("central360_metas_classe") || "{}");
-      if (salvo && typeof salvo === "object" && Object.keys(salvo).length > 0) return salvo;
-    } catch (e) {}
-    const padrao = {};
-    const cota = classes.length > 0 ? Math.round(100 / classes.length) : 0;
-    classes.forEach((cls, idx) => {
-      padrao[cls] = idx === classes.length - 1 ? Math.max(0, 100 - cota * (classes.length - 1)) : cota;
-    });
-    return padrao;
-  }
-
-  function montarDesvioPorClasse_() {
-    const secInv = document.getElementById("sec-investimentos");
-    const wrap = document.getElementById("mx-cards-wrap");
-    if (!secInv || !wrap || typeof DATA === "undefined" || !DATA) return;
-
-    const totais = {};
-    let totalGeral = 0;
-
-    (Array.isArray(DATA.ativosRV) ? DATA.ativosRV : new Array()).forEach(a => {
-      const v = Number(a.atual || 0);
-      if (v <= 0) return;
-      const cls = String(a.classe || "Outros").trim();
-      totais[cls] = (totais[cls] || 0) + v;
-      totalGeral += v;
-    });
-
-    (Array.isArray(DATA.ativosRF) ? DATA.ativosRF : new Array()).forEach(r => {
-      const v = Number(r.atual || 0);
-      if (v <= 0) return;
-      const cls = String(r.classe || "Renda Fixa").trim();
-      totais[cls] = (totais[cls] || 0) + v;
-      totalGeral += v;
-    });
-
-    const classes = Object.keys(totais).sort((a, b) => totais[b] - totais[a]);
-    if (classes.length === 0 || totalGeral <= 0) return;
-
-    let card = document.getElementById("mx-desvio-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "mx-desvio-card";
-      card.className = "card";
-      card.style.marginTop = "14px";
-      wrap.insertAdjacentElement("afterend", card);
-    }
-
-    const assinatura = classes.join("|") + ":" + totalGeral.toFixed(0);
-    if (card.dataset.sig === assinatura) return;
-    card.dataset.sig = assinatura;
-
-    const metas = carregarMetasClasse_(classes);
-    card.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-        '<div><h3 style="margin:0;">Alocação por classe</h3>' +
-        '<span id="mx-soma-ideal" style="font-size:12px;color:var(--text-muted);"></span></div>' +
-        '<button type="button" id="mx-salvar-metas" class="btn btn-primary" style="padding:6px 12px;font-size:12px;">Salvar metas</button>' +
-      '</div>' +
-      '<div id="mx-desvio-lista" style="display:grid;gap:10px;"></div>' +
-      '<div id="mx-desvio-rodape" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;"></div>';
-
-    const listaEl = document.getElementById("mx-desvio-lista");
-    const atualizarCalculo = () => {
-      let somaIdeal = 0;
-      let desvioAbs = 0;
-      classes.forEach(cls => {
-        const inp = listaEl.querySelector('input[data-cls="' + cls + '"]');
-        const ideal = inp ? Number(inp.value || 0) : 0;
-        const atualPct = (totais[cls] / totalGeral) * 100;
-        const dif = atualPct - ideal;
-        somaIdeal += ideal;
-        desvioAbs += Math.abs(dif);
-        const lbl = listaEl.querySelector('span[data-lbl="' + cls + '"]');
-        if (lbl) {
-          const sinal = dif >= 0 ? "+" : "";
-          const corDif = Math.abs(dif) < 0.5 ? "#10b981" : (dif < 0 ? "#38bdf8" : "#f59e0b");
-          lbl.innerHTML = '<strong>' + ideal + '%</strong> · ' + atualPct.toFixed(1).replace(".", ",") + '% <strong style="color:' + corDif + ';">(' + sinal + dif.toFixed(1).replace(".", ",") + 'pp)</strong>';
-        }
-      });
-      const somaEl = document.getElementById("mx-soma-ideal");
-      if (somaEl) {
-        somaEl.textContent = "Total ideal: " + somaIdeal + "%" + (somaIdeal === 100 ? "" : " (ajuste para somar 100%)");
-        somaEl.style.color = somaIdeal === 100 ? "#10b981" : "#f59e0b";
-      }
-      const rodEl = document.getElementById("mx-desvio-rodape");
-      if (rodEl) {
-        rodEl.innerHTML = '<span>Arraste para definir a meta ideal de cada classe</span><strong>Desvio total: ' + (desvioAbs / 2).toFixed(1).replace(".", ",") + 'pp</strong>';
-      }
-    };
-
-    listaEl.innerHTML = classes.map(cls => {
-      const cor = corDaClasse_(cls);
-      const atualPct = (totais[cls] / totalGeral) * 100;
-      const ideal = metas[cls] !== undefined ? Number(metas[cls]) : 0;
-      return '<div style="padding:8px 10px;border-radius:10px;background:rgba(148,163,184,0.06);border:1px solid var(--border);">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;gap:8px;">' +
-          '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + cor + ';margin-right:6px;"></span><strong>' + cls + '</strong></span>' +
-          '<span data-lbl="' + cls + '"></span>' +
-        '</div>' +
-        '<div style="position:relative;display:flex;align-items:center;">' +
-          '<input type="range" min="0" max="100" step="1" value="' + ideal + '" data-cls="' + cls + '" style="width:100%;accent-color:' + cor + ';cursor:pointer;" />' +
-          '<span title="Posição atual: ' + atualPct.toFixed(1) + '%" style="position:absolute;left:' + Math.min(99, Math.max(1, atualPct)).toFixed(1) + '%;width:2px;height:14px;background:#ffffff;pointer-events:none;opacity:0.85;"></span>' +
-        '</div>' +
-      '</div>';
-    }).join("");
-
-    listaEl.querySelectorAll('input[type="range"]').forEach(inp => {
-      inp.oninput = atualizarCalculo;
-    });
-
-    document.getElementById("mx-salvar-metas").onclick = function () {
-      const novas = {};
-      listaEl.querySelectorAll('input[type="range"]').forEach(inp => {
-        novas[inp.dataset.cls] = Number(inp.value || 0);
-      });
-      localStorage.setItem("central360_metas_classe", JSON.stringify(novas));
-      if (typeof showToast === "function") showToast("Metas por classe salvas!");
-    };
-
-    atualizarCalculo();
-  }
-
-    function montarTopPagadores12M_() {
+   function montarTopPagadores12M_() {
     const secProv = document.getElementById("sec-proventos");
     if (!secProv || typeof DATA === "undefined" || !DATA) return;
 
@@ -341,12 +264,11 @@
       const cls = String(p.classe || "").trim();
       if (!tk || /EXTRA|UBER|99|SALARIO|SALÁRIO/i.test(tk) || /EXTRA|UBER|SALARIO|SALÁRIO/i.test(cls)) return;
 
-      const hist = Array.isArray(p.historico) ? p.historico : new Array();
       let soma12m = 0;
-      hist.forEach(h => {
-        const partes = String(h.data || "").split("/");
-        if (partes.length === 3) {
-          const dt = new Date(Number(partes.at(2)), Number(partes.at(1)) - 1, Number(partes.at(0)));
+      (Array.isArray(p.historico) ? p.historico : new Array()).forEach(h => {
+        const pt = String(h.data || "").split("/");
+        if (pt.length === 3) {
+          const dt = new Date(Number(pt.at(2)), Number(pt.at(1)) - 1, Number(pt.at(0)));
           if (!isNaN(dt.getTime()) && dt >= limite) soma12m += Number(h.valor || 0);
         } else {
           soma12m += Number(h.valor || 0);
@@ -378,22 +300,22 @@
     const linhasHtml = top.map(item => {
       const cor = corDaClasse_(item.classe);
       const largura = Math.max(4, (item.total / maior) * 100).toFixed(1);
-      return '<div style="margin-bottom:9px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;">' +
-          '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + cor + ';margin-right:7px;"></span><strong>' + item.ticker + '</strong></span>' +
-          '<strong class="sensitive-val">' + fmtBRL(item.total) + '</strong>' +
-        '</div>' +
-        '<div style="width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;">' +
-          '<div style="height:100%;width:' + largura + '%;background:linear-gradient(90deg,' + cor + ',#10b981);border-radius:999px;"></div>' +
-        '</div>' +
-      '</div>';
+      return "<div style='margin-bottom:9px;'>" +
+        "<div style='display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;'>" +
+          "<span><span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:" + cor + ";margin-right:7px;'></span><strong>" + item.ticker + "</strong></span>" +
+          "<strong class='sensitive-val'>" + fmtBRL(item.total) + "</strong>" +
+        "</div>" +
+        "<div style='width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;'>" +
+          "<div style='height:100%;width:" + largura + "%;background:linear-gradient(90deg," + cor + ",#10b981);border-radius:999px;'></div>" +
+        "</div>" +
+      "</div>";
     }).join("");
 
     card.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-        '<h3 style="margin:0;">Top pagadores (12M)</h3>' +
-        '<span style="font-size:11px;color:var(--text-muted);">Somente ativos da carteira</span>' +
-      '</div>' + linhasHtml;
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
+        "<h3 style='margin:0;'>Top pagadores (12M)</h3>" +
+        "<span style='font-size:11px;color:var(--text-muted);'>Somente ativos da carteira</span>" +
+      "</div>" + linhasHtml;
   }
 
   function aplicarFiletesCards_() {
@@ -404,14 +326,15 @@
       el.style.borderTop = "3px solid " + cores.at(idx % cores.length);
     });
   }
-    function loopMonexa_() {
+
+  function loopMonexa_() {
     injetarCssMonexa_();
+    sincronizarPrivacidadeCanvas_();
     montarCardsAtivos_();
-    montarDesvioPorClasse_();
     montarTopPagadores12M_();
     aplicarFiletesCards_();
   }
 
   loopMonexa_();
-  setInterval(loopMonexa_, 1500);
+  setInterval(loopMonexa_, 900);
 })();
