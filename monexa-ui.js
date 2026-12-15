@@ -28,31 +28,31 @@
     if (document.getElementById("style-monexa-ui")) return;
     const st = document.createElement("style");
     st.id = "style-monexa-ui";
-    st.textContent = `
-      .mx-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
-      .mx-switch { display:inline-flex; gap:4px; padding:3px; border-radius:10px; background:rgba(148,163,184,0.14); }
-      .mx-switch button { border:none; background:transparent; color:var(--text-muted); padding:5px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }
-      .mx-switch button.ativo { background:#10b981; color:#052e16; }
-      .mx-grupo { margin-bottom:12px; }
-      .mx-grupo-hdr { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(135px,1.4fr) 64px minmax(110px,1fr) 92px 104px 92px 32px; align-items:center; gap:8px; padding:11px 14px; border-radius:12px; background:var(--card-bg, rgba(15,23,42,0.72)); border:1px solid var(--border); margin-bottom:8px; cursor:pointer; }
-      .mx-col-lbl { display:block; font-size:10px; color:var(--text-muted); margin-bottom:2px; }
-      .mx-col-val { font-size:12.5px; font-weight:700; }
-      .mx-chev { width:26px; height:26px; border-radius:50%; background:rgba(148,163,184,0.12); display:inline-flex; align-items:center; justify-content:center; font-size:12px; }
-      .mx-grupo-peso { position:absolute; left:0; bottom:0; height:2px; opacity:0.85; }
-      .mx-btn-todas { border:1px solid var(--border); background:rgba(148,163,184,0.12); color:var(--text); padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }
-      @media (max-width: 760px) { .mx-grupo-hdr { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
-      .mx-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:8px; }
-      .mx-card { background:var(--card-bg, rgba(15,23,42,0.72)); border:1px solid var(--border); border-top:2.5px solid #06b6d4; border-radius:12px; padding:9px 11px; }
-      .mx-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:6px; }
-      .mx-badge { display:inline-block; font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.14); color:#38bdf8; }
-      .mx-rows { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; font-size:11px; margin-bottom:4px; }
-      .mx-rows div { display:flex; justify-content:space-between; gap:4px; }
-      .mx-rows span { color:var(--text-muted); }
-      .mx-selo { font-size:10.5px; padding:4px 7px; border-radius:7px; margin-top:4px; background:rgba(148,163,184,0.1); }
-      .mx-selo.comprar { background:rgba(16,185,129,0.14); color:#10b981; }
-      .mx-selo.aguardar { background:rgba(245,158,11,0.13); color:#f59e0b; }
-            body.mx-privado canvas { pointer-events:none !important; }
-    `;
+    st.textContent = [
+      ".mx-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }",
+      ".mx-switch { display:inline-flex; gap:4px; padding:3px; border-radius:10px; background:rgba(148,163,184,0.16); }",
+      ".mx-switch button { border:none; background:transparent; color:var(--text, #0f172a); opacity:0.75; padding:5px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }",
+      ".mx-switch button.ativo { background:#10b981; color:#052e16; opacity:1; }",
+      ".mx-grupo { margin-bottom:10px; }",
+      ".mx-grupo-hdr { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(135px,1.4fr) 64px minmax(110px,1fr) 92px 104px 92px 32px; align-items:center; gap:8px; padding:11px 14px; border-radius:12px; background:var(--card, var(--surface, #ffffff)); color:var(--text, #0f172a); border:1px solid var(--border, rgba(148,163,184,0.28)); box-shadow:0 2px 8px rgba(15,23,42,0.05); margin-bottom:8px; cursor:pointer; }",
+      ".mx-col-lbl { display:block; font-size:10px; font-weight:600; color:var(--muted, var(--text-muted, #64748b)); text-transform:none !important; margin-bottom:2px; }",
+      ".mx-col-val { font-size:12.5px; font-weight:700; }",
+      ".mx-chev { width:26px; height:26px; border-radius:50%; background:rgba(148,163,184,0.16); display:inline-flex; align-items:center; justify-content:center; font-size:12px; }",
+      ".mx-grupo-peso { position:absolute; left:0; bottom:0; height:2px; opacity:0.85; }",
+      ".mx-btn-todas { border:1px solid var(--border, rgba(148,163,184,0.35)); background:var(--card, var(--surface, #ffffff)); color:var(--text, #0f172a); padding:5px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }",
+      "@media (max-width: 760px) { .mx-grupo-hdr { grid-template-columns:repeat(3, minmax(0, 1fr)); } }",
+      ".mx-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:8px; margin-bottom:8px; }",
+      ".mx-card { background:var(--card, var(--surface, #ffffff)); color:var(--text, #0f172a); border:1px solid var(--border, rgba(148,163,184,0.28)); border-top:2.5px solid #06b6d4; border-radius:12px; padding:9px 11px; }",
+      ".mx-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:6px; }",
+      ".mx-badge { display:inline-block; font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.14); color:#0284c7; }",
+      ".mx-rows { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; font-size:11px; margin-bottom:4px; }",
+      ".mx-rows div { display:flex; justify-content:space-between; gap:4px; }",
+      ".mx-rows span { color:var(--muted, var(--text-muted, #64748b)); }",
+      ".mx-selo { font-size:10.5px; padding:4px 7px; border-radius:7px; margin-top:4px; background:rgba(148,163,184,0.12); }",
+      ".mx-selo.comprar { background:rgba(16,185,129,0.14); color:#059669; }",
+      ".mx-selo.aguardar { background:rgba(245,158,11,0.14); color:#d97706; }",
+      "body.mx-privado canvas { pointer-events:none !important; }"
+    ].join("\n");
     document.head.appendChild(st);
   }
 
@@ -95,14 +95,13 @@
 
   function aplicarVisibilidadeTabelas_(secInv, wrapCards) {
     Array.from(secInv.children).forEach(el => {
-      if (el.id === "mx-barra-vista" || el.id === "mx-cards-wrap") return;
+      if (el.id === "mx-barra-vista" || el.id === "mx-cards-wrap" || el.id === "rel-barra-export") return;
       if (el.querySelector && el.querySelector("table")) {
         el.style.display = modoVista === "tabela" ? "" : "none";
       }
     });
     wrapCards.style.display = modoVista === "cards" ? "block" : "none";
   }
-
   function montarCardsAtivos_() {
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv || typeof DATA === "undefined" || !DATA) return;
@@ -115,16 +114,16 @@
       barra = document.createElement("div");
       barra.id = "mx-barra-vista";
       barra.className = "mx-bar";
-      barra.innerHTML = `
-                <strong id="mx-titulo-ativos" style="font-size:14px;">Meus Ativos</strong>
-        <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="mx-btn-todas" class="mx-btn-todas">Abrir todas</button>
-          <div class="mx-switch">
-            <button type="button" id="mx-btn-cards">Cards</button>
-            <button type="button" id="mx-btn-tabela">Tabela</button>
-          </div>
-        </div>
-      `;
+      barra.innerHTML = [
+        "<strong id='mx-titulo-ativos' style='font-size:14px;'>Meus Ativos</strong>",
+        "<div style='display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;'>",
+          "<div class='mx-switch'>",
+            "<button type='button' id='mx-btn-cards'>Cards</button>",
+            "<button type='button' id='mx-btn-tabela'>Tabela</button>",
+          "</div>",
+          "<button type='button' id='mx-btn-todas' class='mx-btn-todas'>Abrir todas</button>",
+        "</div>"
+      ].join("");
       secInv.insertBefore(barra, secInv.firstChild);
 
       document.getElementById("mx-btn-cards").onclick = function () {
@@ -132,13 +131,12 @@
         ultimoHash = "";
         montarCardsAtivos_();
       };
-       document.getElementById("mx-btn-tabela").onclick = function () {
+      document.getElementById("mx-btn-tabela").onclick = function () {
         modoVista = "tabela";
         ultimoHash = "";
         montarCardsAtivos_();
       };
-
-       document.getElementById("mx-btn-todas").onclick = function () {
+      document.getElementById("mx-btn-todas").onclick = function () {
         todasAbertas = !todasAbertas;
         if (todasAbertas) classeAberta = "";
         this.textContent = todasAbertas ? "Recolher todas" : "Abrir todas";
@@ -217,18 +215,17 @@
     });
 
     const base = Math.max(0.01, totalGeral);
-        const totalQtd = Object.values(grupos).reduce((s, g) => s + g.itens.length, 0);
+    const totalQtd = Object.values(grupos).reduce((s, g) => s + g.itens.length, 0);
     const elTit = document.getElementById("mx-titulo-ativos");
     if (elTit) elTit.textContent = "Meus Ativos (" + totalQtd + ")";
-    wrap.innerHTML = Object.keys(grupos).map(cls => {
+
+    const classesOrdenadas = Object.keys(grupos).sort((a, b) => grupos[b].total - grupos[a].total);
+    wrap.innerHTML = classesOrdenadas.map(cls => {
       const g = grupos[cls];
       const cor = corDaClasse_(cls);
       const pctGrupo = ((g.total / base) * 100).toFixed(1).replace(".", ",");
-            g.itens.sort((a, b) => {
-        const dyA = a.inv > 0 ? a.prov12m / a.inv : 0;
-        const dyB = b.inv > 0 ? b.prov12m / b.inv : 0;
-        return dyB - dyA;
-      });
+      g.itens.sort((a, b) => Number(b.inv || 0) - Number(a.inv || 0));
+
       const cardsHtml = g.itens.map(it => {
         const ret = it.inv > 0 ? ((it.atual - it.inv) / it.inv) * 100 : 0;
         const corRet = ret >= 0 ? "#10b981" : "#f43f5e";
@@ -239,11 +236,11 @@
         if (!it.isRF && it.pesoAlvo > 0) {
           const difVal = (it.pesoAlvo - it.pesoAtual) * base;
           seloHtml = difVal > 20
-            ? '<div class="mx-selo comprar">+ Aportar ~' + fmtBRL(difVal) + "</div>"
-            : '<div class="mx-selo aguardar">⏸ Aguardar (acima do alvo)</div>';
+            ? "<div class='mx-selo comprar'>+ Aportar ~" + fmtBRL(difVal) + "</div>"
+            : "<div class='mx-selo aguardar'>⏸ Aguardar (acima do alvo)</div>";
         }
 
-               const linhas = it.isRF
+        const linhas = it.isRF
           ? "<div><span>Aplicado</span><strong class='sensitive-val'>" + fmtBRL(it.inv) + "</strong></div>" +
             "<div><span>Atual</span><strong class='sensitive-val'>" + fmtBRL(it.atual) + "</strong></div>" +
             "<div><span>Prov. 12M</span><strong class='sensitive-val'>" + fmtBRL(it.prov12m) + "</strong></div>" +
@@ -256,13 +253,13 @@
             "<div><span>DY 12M</span><strong>" + dy12m + "</strong></div>";
 
         return "<div class='mx-card' style='border-top-color:" + cor + ";'>" +
-          "<div class='mx-top'><div><strong>" + it.titulo + "</strong><br><span class='mx-badge'>" + it.sub + "</span></div>" +
-          "<strong style='color:" + corRet + ";font-size:12.5px;'>" + sinalRet + "</strong></div>" +
+          "<div class='mx-top'><div><strong>" + it.titulo + "</strong> <span class='mx-badge'>" + it.sub + "</span></div>" +
+          "<strong style='color:" + corRet + ";font-size:12px;'>" + sinalRet + "</strong></div>" +
           "<div class='mx-rows'>" + linhas + "</div>" +
           seloHtml + "</div>";
       }).join("");
 
-            const invGrupo = g.itens.reduce((s, x) => s + Number(x.inv || 0), 0);
+      const invGrupo = g.itens.reduce((s, x) => s + Number(x.inv || 0), 0);
       const provGrupo = g.itens.reduce((s, x) => s + Number(x.prov12m || 0), 0);
       const varGrupo = invGrupo > 0 ? ((g.total - invGrupo) / invGrupo) * 100 : 0;
       const rentGrupo = invGrupo > 0 ? ((g.total + provGrupo - invGrupo) / invGrupo) * 100 : 0;
@@ -289,7 +286,8 @@
         "<div class='mx-grid' style='display:" + (aberto ? "grid" : "none") + ";'>" + cardsHtml + "</div>" +
       "</div>";
     }).join("");
-        wrap.querySelectorAll(".mx-grupo-hdr").forEach(hdr => {
+
+    wrap.querySelectorAll(".mx-grupo-hdr").forEach(hdr => {
       hdr.onclick = function () {
         const alvo = this.getAttribute("data-mx-cls") || "";
         todasAbertas = false;
@@ -302,7 +300,7 @@
     });
   }
 
-   function montarTopPagadores12M_() {
+  function montarTopPagadores12M_() {
     const secProv = document.getElementById("sec-proventos");
     if (!secProv || typeof DATA === "undefined" || !DATA) return;
 
@@ -354,22 +352,26 @@
     const linhasHtml = top.map(item => {
       const cor = corDaClasse_(item.classe);
       const largura = Math.max(4, (item.total / maior) * 100).toFixed(1);
-      return "<div style='margin-bottom:9px;'>" +
-        "<div style='display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;'>" +
-          "<span><span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:" + cor + ";margin-right:7px;'></span><strong>" + item.ticker + "</strong></span>" +
-          "<strong class='sensitive-val'>" + fmtBRL(item.total) + "</strong>" +
-        "</div>" +
-        "<div style='width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;'>" +
-          "<div style='height:100%;width:" + largura + "%;background:linear-gradient(90deg," + cor + ",#10b981);border-radius:999px;'></div>" +
-        "</div>" +
-      "</div>";
+      const b = document.createElement("div");
+      b.style.marginBottom = "9px";
+      b.innerHTML = [
+        "<div style='display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;'>",
+        "<span><span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:" + cor + ";margin-right:7px;'></span><strong>" + item.ticker + "</strong></span>",
+        "<strong class='sensitive-val'>" + fmtBRL(item.total) + "</strong>",
+        "</div>",
+        "<div style='width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;'>",
+        "<div style='height:100%;width:" + largura + "%;background:linear-gradient(90deg," + cor + ",#10b981);border-radius:999px;'></div>",
+        "</div>"
+      ].join("");
+      return b.outerHTML;
     }).join("");
 
-    card.innerHTML =
-      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-        "<h3 style='margin:0;'>Top pagadores (12M)</h3>" +
-        "<span style='font-size:11px;color:var(--text-muted);'>Somente ativos da carteira</span>" +
-      "</div>" + linhasHtml;
+    card.innerHTML = [
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
+      "<h3 style='margin:0;'>Top pagadores (12M)</h3>",
+      "<span style='font-size:11px;color:var(--text-muted);'>Somente ativos da carteira</span>",
+      "</div>"
+    ].join("") + linhasHtml;
   }
 
   function aplicarFiletesCards_() {
