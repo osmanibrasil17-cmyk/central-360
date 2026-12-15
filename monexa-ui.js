@@ -201,9 +201,134 @@
     wrap.innerHTML = htmlGrupos;
   }
 
-  function loopMonexa_() {
+    function carregarMetasClasse_(classes) {
+    try {
+      const salvo = JSON.parse(localStorage.getItem("central360_metas_classe") || "{}");
+      if (salvo && typeof salvo === "object" && Object.keys(salvo).length > 0) return salvo;
+    } catch (e) {}
+    const padrao = {};
+    const cota = classes.length > 0 ? Math.round(100 / classes.length) : 0;
+    classes.forEach((cls, idx) => {
+      padrao[cls] = idx === classes.length - 1 ? Math.max(0, 100 - cota * (classes.length - 1)) : cota;
+    });
+    return padrao;
+  }
+
+  function montarDesvioPorClasse_() {
+    const secInv = document.getElementById("sec-investimentos");
+    const wrap = document.getElementById("mx-cards-wrap");
+    if (!secInv || !wrap || typeof DATA === "undefined" || !DATA) return;
+
+    const totais = {};
+    let totalGeral = 0;
+
+    (Array.isArray(DATA.ativosRV) ? DATA.ativosRV : new Array()).forEach(a => {
+      const v = Number(a.atual || 0);
+      if (v <= 0) return;
+      const cls = String(a.classe || "Outros").trim();
+      totais[cls] = (totais[cls] || 0) + v;
+      totalGeral += v;
+    });
+
+    (Array.isArray(DATA.ativosRF) ? DATA.ativosRF : new Array()).forEach(r => {
+      const v = Number(r.atual || 0);
+      if (v <= 0) return;
+      const cls = String(r.classe || "Renda Fixa").trim();
+      totais[cls] = (totais[cls] || 0) + v;
+      totalGeral += v;
+    });
+
+    const classes = Object.keys(totais).sort((a, b) => totais[b] - totais[a]);
+    if (classes.length === 0 || totalGeral <= 0) return;
+
+    let card = document.getElementById("mx-desvio-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "mx-desvio-card";
+      card.className = "card";
+      card.style.marginTop = "14px";
+      wrap.insertAdjacentElement("afterend", card);
+    }
+
+    const assinatura = classes.join("|") + ":" + totalGeral.toFixed(0);
+    if (card.dataset.sig === assinatura) return;
+    card.dataset.sig = assinatura;
+
+    const metas = carregarMetasClasse_(classes);
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+        '<div><h3 style="margin:0;">Alocação por classe</h3>' +
+        '<span id="mx-soma-ideal" style="font-size:12px;color:var(--text-muted);"></span></div>' +
+        '<button type="button" id="mx-salvar-metas" class="btn btn-primary" style="padding:6px 12px;font-size:12px;">Salvar metas</button>' +
+      '</div>' +
+      '<div id="mx-desvio-lista" style="display:grid;gap:10px;"></div>' +
+      '<div id="mx-desvio-rodape" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;"></div>';
+
+    const listaEl = document.getElementById("mx-desvio-lista");
+    const atualizarCalculo = () => {
+      let somaIdeal = 0;
+      let desvioAbs = 0;
+      classes.forEach(cls => {
+        const inp = listaEl.querySelector('input[data-cls="' + cls + '"]');
+        const ideal = inp ? Number(inp.value || 0) : 0;
+        const atualPct = (totais[cls] / totalGeral) * 100;
+        const dif = atualPct - ideal;
+        somaIdeal += ideal;
+        desvioAbs += Math.abs(dif);
+        const lbl = listaEl.querySelector('span[data-lbl="' + cls + '"]');
+        if (lbl) {
+          const sinal = dif >= 0 ? "+" : "";
+          const corDif = Math.abs(dif) < 0.5 ? "#10b981" : (dif < 0 ? "#38bdf8" : "#f59e0b");
+          lbl.innerHTML = '<strong>' + ideal + '%</strong> · ' + atualPct.toFixed(1).replace(".", ",") + '% <strong style="color:' + corDif + ';">(' + sinal + dif.toFixed(1).replace(".", ",") + 'pp)</strong>';
+        }
+      });
+      const somaEl = document.getElementById("mx-soma-ideal");
+      if (somaEl) {
+        somaEl.textContent = "Total ideal: " + somaIdeal + "%" + (somaIdeal === 100 ? "" : " (ajuste para somar 100%)");
+        somaEl.style.color = somaIdeal === 100 ? "#10b981" : "#f59e0b";
+      }
+      const rodEl = document.getElementById("mx-desvio-rodape");
+      if (rodEl) {
+        rodEl.innerHTML = '<span>Arraste para definir a meta ideal de cada classe</span><strong>Desvio total: ' + (desvioAbs / 2).toFixed(1).replace(".", ",") + 'pp</strong>';
+      }
+    };
+
+    listaEl.innerHTML = classes.map(cls => {
+      const cor = corDaClasse_(cls);
+      const atualPct = (totais[cls] / totalGeral) * 100;
+      const ideal = metas[cls] !== undefined ? Number(metas[cls]) : 0;
+      return '<div style="padding:8px 10px;border-radius:10px;background:rgba(148,163,184,0.06);border:1px solid var(--border);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;gap:8px;">' +
+          '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + cor + ';margin-right:6px;"></span><strong>' + cls + '</strong></span>' +
+          '<span data-lbl="' + cls + '"></span>' +
+        '</div>' +
+        '<div style="position:relative;display:flex;align-items:center;">' +
+          '<input type="range" min="0" max="100" step="1" value="' + ideal + '" data-cls="' + cls + '" style="width:100%;accent-color:' + cor + ';cursor:pointer;" />' +
+          '<span title="Posição atual: ' + atualPct.toFixed(1) + '%" style="position:absolute;left:' + Math.min(99, Math.max(1, atualPct)).toFixed(1) + '%;width:2px;height:14px;background:#ffffff;pointer-events:none;opacity:0.85;"></span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    listaEl.querySelectorAll('input[type="range"]').forEach(inp => {
+      inp.oninput = atualizarCalculo;
+    });
+
+    document.getElementById("mx-salvar-metas").onclick = function () {
+      const novas = {};
+      listaEl.querySelectorAll('input[type="range"]').forEach(inp => {
+        novas[inp.dataset.cls] = Number(inp.value || 0);
+      });
+      localStorage.setItem("central360_metas_classe", JSON.stringify(novas));
+      if (typeof showToast === "function") showToast("Metas por classe salvas!");
+    };
+
+    atualizarCalculo();
+  }
+
+    function loopMonexa_() {
     injetarCssMonexa_();
     montarCardsAtivos_();
+    montarDesvioPorClasse_();
   }
 
   loopMonexa_();
