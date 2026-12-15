@@ -12,6 +12,8 @@
 
   let modoVista = window.innerWidth < 820 ? "cards" : "tabela";
   let ultimoHash = "";
+  let classeAberta = "";
+  let todasAbertas = false;
 
   function corDaClasse_(cls) {
     const s = String(cls || "");
@@ -32,7 +34,13 @@
       .mx-switch button { border:none; background:transparent; color:var(--text-muted); padding:5px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }
       .mx-switch button.ativo { background:#10b981; color:#052e16; }
       .mx-grupo { margin-bottom:12px; }
-      .mx-grupo-hdr { display:flex; justify-content:space-between; align-items:center; padding:6px 11px; border-radius:9px; background:rgba(148,163,184,0.09); margin-bottom:6px; font-size:12px; }
+      .mx-grupo-hdr { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(135px,1.4fr) 64px minmax(110px,1fr) 92px 104px 92px 32px; align-items:center; gap:8px; padding:11px 14px; border-radius:12px; background:var(--card-bg, rgba(15,23,42,0.72)); border:1px solid var(--border); margin-bottom:8px; cursor:pointer; }
+      .mx-col-lbl { display:block; font-size:10px; color:var(--text-muted); margin-bottom:2px; }
+      .mx-col-val { font-size:12.5px; font-weight:700; }
+      .mx-chev { width:26px; height:26px; border-radius:50%; background:rgba(148,163,184,0.12); display:inline-flex; align-items:center; justify-content:center; font-size:12px; }
+      .mx-grupo-peso { position:absolute; left:0; bottom:0; height:2px; opacity:0.85; }
+      .mx-btn-todas { border:1px solid var(--border); background:rgba(148,163,184,0.12); color:var(--text); padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }
+      @media (max-width: 760px) { .mx-grupo-hdr { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
       .mx-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:8px; }
       .mx-card { background:var(--card-bg, rgba(15,23,42,0.72)); border:1px solid var(--border); border-top:2.5px solid #06b6d4; border-radius:12px; padding:9px 11px; }
       .mx-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:6px; }
@@ -108,10 +116,13 @@
       barra.id = "mx-barra-vista";
       barra.className = "mx-bar";
       barra.innerHTML = `
-        <span style="font-size:12px;color:var(--text-muted);">Visualização da carteira por classe</span>
-        <div class="mx-switch">
-          <button type="button" id="mx-btn-cards">Cards</button>
-          <button type="button" id="mx-btn-tabela">Tabela</button>
+                <strong id="mx-titulo-ativos" style="font-size:14px;">Meus Ativos</strong>
+        <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="mx-btn-todas" class="mx-btn-todas">Abrir todas</button>
+          <div class="mx-switch">
+            <button type="button" id="mx-btn-cards">Cards</button>
+            <button type="button" id="mx-btn-tabela">Tabela</button>
+          </div>
         </div>
       `;
       secInv.insertBefore(barra, secInv.firstChild);
@@ -121,8 +132,16 @@
         ultimoHash = "";
         montarCardsAtivos_();
       };
-      document.getElementById("mx-btn-tabela").onclick = function () {
+       document.getElementById("mx-btn-tabela").onclick = function () {
         modoVista = "tabela";
+        ultimoHash = "";
+        montarCardsAtivos_();
+      };
+
+       document.getElementById("mx-btn-todas").onclick = function () {
+        todasAbertas = !todasAbertas;
+        if (todasAbertas) classeAberta = "";
+        this.textContent = todasAbertas ? "Recolher todas" : "Abrir todas";
         ultimoHash = "";
         montarCardsAtivos_();
       };
@@ -198,6 +217,9 @@
     });
 
     const base = Math.max(0.01, totalGeral);
+        const totalQtd = Object.values(grupos).reduce((s, g) => s + g.itens.length, 0);
+    const elTit = document.getElementById("mx-titulo-ativos");
+    if (elTit) elTit.textContent = "Meus Ativos (" + totalQtd + ")";
     wrap.innerHTML = Object.keys(grupos).map(cls => {
       const g = grupos[cls];
       const cor = corDaClasse_(cls);
@@ -240,12 +262,44 @@
           seloHtml + "</div>";
       }).join("");
 
+            const invGrupo = g.itens.reduce((s, x) => s + Number(x.inv || 0), 0);
+      const provGrupo = g.itens.reduce((s, x) => s + Number(x.prov12m || 0), 0);
+      const varGrupo = invGrupo > 0 ? ((g.total - invGrupo) / invGrupo) * 100 : 0;
+      const rentGrupo = invGrupo > 0 ? ((g.total + provGrupo - invGrupo) / invGrupo) * 100 : 0;
+      const corVar = varGrupo >= 0 ? "#10b981" : "#f43f5e";
+      const corRent = rentGrupo >= 0 ? "#10b981" : "#f43f5e";
+      const txtVar = (varGrupo >= 0 ? "+" : "") + varGrupo.toFixed(2).replace(".", ",") + "% " + (varGrupo >= 0 ? "▲" : "▼");
+      const txtRent = (rentGrupo >= 0 ? "+" : "") + rentGrupo.toFixed(2).replace(".", ",") + "% " + (rentGrupo >= 0 ? "↗" : "↘");
+      const aberto = todasAbertas || classeAberta === cls;
+
       return "<div class='mx-grupo'>" +
-        "<div class='mx-grupo-hdr' style='border-left:3px solid " + cor + ";'>" +
-        "<strong>" + cls + " (" + g.itens.length + ")</strong>" +
-        "<span class='sensitive-val'><strong>" + fmtBRL(g.total) + "</strong> • " + pctGrupo + "%</span></div>" +
-        "<div class='mx-grid'>" + cardsHtml + "</div></div>";
+        "<div class='mx-grupo-hdr' data-mx-cls='" + cls + "' style='border-left:3px solid " + cor + ";'>" +
+          "<div style='display:flex;align-items:center;gap:8px;'>" +
+            "<span style='width:10px;height:10px;border-radius:50%;background:" + cor + ";flex-shrink:0;'></span>" +
+            "<strong>" + cls + "</strong>" +
+          "</div>" +
+          "<div><span class='mx-col-lbl'>Ativos</span><span class='mx-col-val'>" + g.itens.length + "</span></div>" +
+          "<div><span class='mx-col-lbl'>Valor total</span><span class='mx-col-val sensitive-val'>" + fmtBRL(g.total) + "</span></div>" +
+          "<div><span class='mx-col-lbl'>Variação</span><span class='mx-col-val' style='color:" + corVar + ";'>" + txtVar + "</span></div>" +
+          "<div><span class='mx-col-lbl'>Rentabilidade</span><span class='mx-col-val' style='color:" + corRent + ";'>" + txtRent + "</span></div>" +
+          "<div><span class='mx-col-lbl'>% na carteira</span><span class='mx-col-val'>" + pctGrupo + "%</span></div>" +
+          "<span class='mx-chev'>" + (aberto ? "⌃" : "⌄") + "</span>" +
+          "<span class='mx-grupo-peso' style='width:" + Math.min(100, Number((g.total / base) * 100)).toFixed(1) + "%;background:" + cor + ";'></span>" +
+        "</div>" +
+        "<div class='mx-grid' style='display:" + (aberto ? "grid" : "none") + ";'>" + cardsHtml + "</div>" +
+      "</div>";
     }).join("");
+        wrap.querySelectorAll(".mx-grupo-hdr").forEach(hdr => {
+      hdr.onclick = function () {
+        const alvo = this.getAttribute("data-mx-cls") || "";
+        todasAbertas = false;
+        classeAberta = classeAberta === alvo ? "" : alvo;
+        const btTodas = document.getElementById("mx-btn-todas");
+        if (btTodas) btTodas.textContent = "Abrir todas";
+        ultimoHash = "";
+        montarCardsAtivos_();
+      };
+    });
   }
 
    function montarTopPagadores12M_() {
