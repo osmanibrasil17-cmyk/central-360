@@ -191,6 +191,27 @@
         </div>
       `;
       secInv.insertBefore(box, secInv.firstChild);
+            const btnToggleFech = document.createElement("button");
+      btnToggleFech.type = "button";
+      btnToggleFech.className = "btn";
+      btnToggleFech.textContent = "▴ Recolher";
+      btnToggleFech.style.cssText = "background:rgba(148,163,184,0.14);color:var(--text);font-size:12px;";
+      btnToggleFech.onclick = function () {
+        const blocos = Array.from(box.children).slice(1);
+        const estaOculto = blocos.length > 0 && blocos.at(-1).style.display === "none";
+        blocos.forEach((el, idx) => {
+          if (idx === 0) {
+            el.style.display = "none";
+          } else {
+            el.style.display = estaOculto ? "" : "none";
+          }
+        });
+        btnToggleFech.textContent = estaOculto ? "▴ Recolher" : "▾ Expandir";
+      };
+      const btnNovoRf = document.getElementById("btn-abrir-novo-rf");
+      if (btnNovoRf && btnNovoRf.parentElement) {
+        btnNovoRf.parentElement.appendChild(btnToggleFech);
+      }
 
       document.getElementById("btn-abrir-novo-rf").onclick = function () {
         const f = document.getElementById("form-novo-rf-box");
@@ -236,6 +257,13 @@
         const lucroColhido = parseFloat(document.getElementById("inp-lucro-rf").value || "0");
         const somarAumento = document.getElementById("chk-somar-aumento-rf").checked;
         if (!linha) return alert("Selecione uma conta ou ativo.");
+                const optSel = sel.options.item(sel.selectedIndex);
+        const saldoAnterior = optSel ? Number(optSel.dataset.atual || 0) : 0;
+        const diferenca = saldoFinal - saldoAnterior;
+        if (somarAumento && saldoAnterior > 0 && diferenca > saldoAnterior * 0.15) {
+          const msg = "O saldo subiu mais de 15% (" + fmtBRL(diferenca) + "). Isso parece aporte novo, não juros. Lançar tudo como rendimento mesmo assim?";
+          if (!confirm(msg)) return;
+        }
         btn.disabled = true; btn.textContent = "Salvando...";
         try {
           await postAcaoPro_({ action: "fechar_rf", linha, saldoFinal, lucroColhido, somarAumento });
