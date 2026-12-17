@@ -125,7 +125,7 @@
       : '<span style="color:var(--text-muted);">Nenhum rendimento lançado neste mês ainda.</span>';
   }
   
-  // 2. FECHAMENTO UNIFICADO RF + DELIMITAÇÃO CAPITAL VS JUROS
+  // 2. FECHAMENTO UNIFICADO RF + DELIMITAÇÃO CAPITAL VS JUROS (ESTILO PAINEL WILLYANE)
   function montarFechamentoInvestimentos_() {
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv) return;
@@ -135,88 +135,98 @@
       box.id = "card-fechamento-rf";
       box.className = "card";
       box.style.marginBottom = "14px";
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <div>
-            <h3 style="margin:0;">⚡ Fechamento da Conta / Renda Fixa (Saldo + Juros)</h3>
-            <span style="font-size:12px;color:var(--text-muted);">Delimita o capital investido e lança os juros puros na aba Proventos</span>
-          </div>
-          <button type="button" id="btn-abrir-novo-rf" class="btn" style="background:rgba(56,189,248,0.14);color:#0284c7;border:1px solid rgba(56,189,248,0.4);font-weight:700;">➕ Novo Investimento</button>
-        </div>
+      box.innerHTML = [
+        "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;'>",
+          "<div>",
+            "<h3 style='margin:0;font-size:15px;'>⚡ Fechamento da Conta / Renda Fixa (Saldo + Juros)</h3>",
+            "<span style='font-size:12.5px;color:var(--text-muted);'>Delimita o capital investido e lança os juros puros na aba Proventos</span>",
+          "</div>",
+          "<div style='display:inline-flex;align-items:center;gap:6px;'>",
+            "<button type='button' id='btn-abrir-novo-rf' class='btn' style='background:rgba(56,189,248,0.14);color:#0284c7;border:1px solid rgba(56,189,248,0.4);font-size:12px;'>➕ Novo Investimento</button>",
+            "<button type='button' id='btn-toggle-fech-rf' class='btn' style='background:rgba(148,163,184,0.14);color:var(--text);font-size:12px;'>▴ Recolher</button>",
+          "</div>",
+        "</div>",
 
-        <div id="form-novo-rf-box" style="display:none;padding:12px;margin-bottom:12px;border-radius:12px;background:rgba(56,189,248,0.07);border:1px dashed rgba(56,189,248,0.4);">
-          <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#0284c7;">Cadastrar Novo Ativo / Conta</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
-            <input type="text" id="novo-rf-inst" placeholder="Instituição (Ex: Nubank)" class="inp" />
-            <input type="text" id="novo-rf-prod" placeholder="Produto (Ex: CDB Liquidez)" class="inp" />
-            <select id="novo-rf-classe" class="inp">
-              <option value="Renda Fixa">Renda Fixa</option>
-              <option value="Cetipado">Cetipado</option>
-              <option value="Cripto">Cripto</option>
-              <option value="Tesouro Direto">Tesouro Direto</option>
-            </select>
-            <input type="text" id="novo-rf-taxa" placeholder="Taxa (Ex: 110% CDI)" class="inp" />
-            <input type="number" step="0.01" id="novo-rf-val" placeholder="Valor Inicial (R$)" class="inp" />
-            <button type="button" id="btn-salvar-novo-rf" class="btn btn-primary">Salvar Ativo</button>
-          </div>
-        </div>
+        "<div id='form-novo-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.35);'>",
+          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;'>",
+            "<strong style='font-size:13.5px;color:#0284c7;'>✨ Cadastrar Novo Investimento</strong>",
+            "<button type='button' id='btn-fechar-novo-rf' class='btn' style='padding:5px 11px;font-size:11.5px;background:rgba(148,163,184,0.18);color:var(--text);'>✕ Fechar</button>",
+          "</div>",
+          "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px;'>",
+            "<div><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Nome do Banco / Instituição</label><input type='text' id='novo-rf-inst' placeholder='Ex: BTG Pactual ou Nubank' class='inp' style='width:100%;font-size:13px;' /></div>",
+            "<div><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Produto / Descrição</label><input type='text' id='novo-rf-prod' placeholder='Ex: CDB Liquidez Diária' class='inp' style='width:100%;font-size:13px;' /></div>",
+            "<div><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Tipo de Investimento</label><select id='novo-rf-classe' class='inp' style='width:100%;font-size:13px;'><option value='Renda Fixa'>CDB / Renda Fixa</option><option value='Cetipado'>Cetipado</option><option value='Tesouro Direto'>Tesouro Direto</option><option value='Cripto'>Cripto</option></select></div>",
+            "<div><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Taxa (% do CDI)</label><input type='text' id='novo-rf-taxa' placeholder='Ex: 110% CDI' class='inp' style='width:100%;font-size:13px;' /></div>",
+          "</div>",
+          "<div style='display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;'>",
+            "<div style='display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;'>",
+              "<div style='min-width:170px;'><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Valor Aportado Agora (R$)</label><input type='number' step='0.01' id='novo-rf-val' placeholder='0,00' class='inp' style='width:100%;font-size:13px;' /></div>",
+              "<div style='display:inline-flex;gap:5px;padding-bottom:2px;'>",
+                "<button type='button' class='btn mx-taxa-preset' data-taxa='100% CDI' style='padding:6px 10px;font-size:11.5px;background:rgba(148,163,184,0.16);color:var(--text);'>100%</button>",
+                "<button type='button' class='btn mx-taxa-preset' data-taxa='105% CDI' style='padding:6px 10px;font-size:11.5px;background:rgba(148,163,184,0.16);color:var(--text);'>105%</button>",
+                "<button type='button' class='btn mx-taxa-preset' data-taxa='110% CDI' style='padding:6px 10px;font-size:11.5px;background:rgba(148,163,184,0.16);color:var(--text);'>110%</button>",
+                "<button type='button' class='btn mx-taxa-preset' data-taxa='115% CDI' style='padding:6px 10px;font-size:11.5px;background:rgba(148,163,184,0.16);color:var(--text);'>115%</button>",
+              "</div>",
+            "</div>",
+            "<button type='button' id='btn-salvar-novo-rf' class='btn btn-primary' style='padding:8px 16px;font-size:12.5px;'>✅ Criar Investimento</button>",
+          "</div>",
+        "</div>",
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
-          <div>
-            <label style="font-size:11px;font-weight:700;display:block;margin-bottom:4px;">Conta / Ativo <span id="lbl-saldo-atual-rf" style="color:#e11d48;"></span></label>
-            <select id="sel-fechar-rf" class="inp" style="width:100%;"></select>
-          </div>
-          <div>
-            <label style="font-size:11px;font-weight:700;display:block;margin-bottom:4px;">Saldo Final (R$) <span style="color:var(--text-muted);">(0 encerra)</span></label>
-            <input type="number" step="0.01" id="inp-saldo-final-rf" placeholder="0,00" class="inp" style="width:100%;" />
-          </div>
-          <div>
-            <label style="font-size:11px;font-weight:700;display:block;margin-bottom:4px;">Juros / Lucro Colhido (R$)</label>
-            <input type="number" step="0.01" id="inp-lucro-rf" placeholder="0,00" class="inp" style="width:100%;" />
-          </div>
-          <div>
-            <button type="button" id="btn-salvar-fechar-rf" class="btn btn-primary" style="width:100%;">💾 Salvar Fechamento</button>
-          </div>
-        </div>
+        "<div id='corpo-fechamento-rf'>",
+          "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;align-items:end;'>",
+            "<div>",
+              "<label style='font-size:12px;display:block;margin-bottom:5px;color:var(--text-muted);'>Conta / Ativo <span id='lbl-saldo-atual-rf' style='color:#e11d48;'></span></label>",
+              "<select id='sel-fechar-rf' class='inp' style='width:100%;font-size:13px;'></select>",
+            "</div>",
+            "<div>",
+              "<label style='font-size:12px;display:block;margin-bottom:5px;color:var(--text-muted);'>Saldo Final (R$) <span style='opacity:0.75;'>(0 encerra)</span></label>",
+              "<input type='number' step='0.01' id='inp-saldo-final-rf' placeholder='0,00' class='inp' style='width:100%;font-size:13px;' />",
+            "</div>",
+            "<div>",
+              "<label style='font-size:12px;display:block;margin-bottom:5px;color:var(--text-muted);'>Juros / Lucro Colhido (R$)</label>",
+              "<input type='number' step='0.01' id='inp-lucro-rf' placeholder='0,00' class='inp' style='width:100%;font-size:13px;' />",
+            "</div>",
+            "<div>",
+              "<button type='button' id='btn-salvar-fechar-rf' class='btn btn-primary' style='width:100%;padding:9px 14px;font-size:12.5px;'>💾 Salvar Fechamento</button>",
+            "</div>",
+          "</div>",
 
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
-          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
-            <input type="checkbox" id="chk-somar-aumento-rf" checked />
-            <span>Somar automaticamente o aumento de saldo como juros puros</span>
-          </label>
-          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
-            <input type="checkbox" id="chk-mostrar-zeradas" />
-            <span>Mostrar encerradas / zeradas</span>
-          </label>
-        </div>
-      `;
+          "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);'>",
+            "<label style='font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;'>",
+              "<input type='checkbox' id='chk-somar-aumento-rf' checked />",
+              "<span>Somar automaticamente o aumento de saldo como juros puros</span>",
+            "</label>",
+            "<label style='font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;'>",
+              "<input type='checkbox' id='chk-mostrar-zeradas' />",
+              "<span>Mostrar encerradas / zeradas</span>",
+            "</label>",
+          "</div>",
+        "</div>"
+      ].join("");
       secInv.insertBefore(box, secInv.firstChild);
-            const btnToggleFech = document.createElement("button");
-      btnToggleFech.type = "button";
-      btnToggleFech.className = "btn";
-      btnToggleFech.textContent = "▴ Recolher";
-      btnToggleFech.style.cssText = "background:rgba(148,163,184,0.14);color:var(--text);font-size:12px;";
-      btnToggleFech.onclick = function () {
-        const blocos = Array.from(box.children).slice(1);
-        const estaOculto = blocos.length > 0 && blocos.at(-1).style.display === "none";
-        blocos.forEach((el, idx) => {
-          if (idx === 0) {
-            el.style.display = "none";
-          } else {
-            el.style.display = estaOculto ? "" : "none";
-          }
-        });
-        btnToggleFech.textContent = estaOculto ? "▴ Recolher" : "▾ Expandir";
+
+      document.getElementById("btn-toggle-fech-rf").onclick = function () {
+        const corpo = document.getElementById("corpo-fechamento-rf");
+        const oculto = corpo.style.display === "none";
+        corpo.style.display = oculto ? "" : "none";
+        if (!oculto) document.getElementById("form-novo-rf-box").style.display = "none";
+        this.textContent = oculto ? "▴ Recolher" : "▾ Expandir";
       };
-      const btnNovoRf = document.getElementById("btn-abrir-novo-rf");
-      if (btnNovoRf && btnNovoRf.parentElement) {
-        btnNovoRf.parentElement.appendChild(btnToggleFech);
-      }
 
       document.getElementById("btn-abrir-novo-rf").onclick = function () {
         const f = document.getElementById("form-novo-rf-box");
         f.style.display = f.style.display === "none" ? "block" : "none";
       };
+
+      document.getElementById("btn-fechar-novo-rf").onclick = function () {
+        document.getElementById("form-novo-rf-box").style.display = "none";
+      };
+
+      box.querySelectorAll(".mx-taxa-preset").forEach(bt => {
+        bt.onclick = function () {
+          document.getElementById("novo-rf-taxa").value = this.getAttribute("data-taxa") || "";
+        };
+      });
 
       document.getElementById("sel-fechar-rf").onchange = function () {
         const opt = this.options[this.selectedIndex];
@@ -246,7 +256,7 @@
           document.getElementById("novo-rf-val").value = "";
           if (typeof showToast === "function") showToast("Novo ativo cadastrado!");
         } catch (e) { alert(e.message); }
-        finally { btn.disabled = false; btn.textContent = "Salvar Ativo"; }
+        finally { btn.disabled = false; btn.textContent = "✅ Criar Investimento"; }
       };
 
       document.getElementById("btn-salvar-fechar-rf").onclick = async function () {
@@ -257,7 +267,7 @@
         const lucroColhido = parseFloat(document.getElementById("inp-lucro-rf").value || "0");
         const somarAumento = document.getElementById("chk-somar-aumento-rf").checked;
         if (!linha) return alert("Selecione uma conta ou ativo.");
-                const optSel = sel.options.item(sel.selectedIndex);
+        const optSel = sel.options.item(sel.selectedIndex);
         const saldoAnterior = optSel ? Number(optSel.dataset.atual || 0) : 0;
         const diferenca = saldoFinal - saldoAnterior;
         if (somarAumento && saldoAnterior > 0 && diferenca > saldoAnterior * 0.15) {
@@ -280,7 +290,7 @@
       const htmlOpts = DATA.ativosRF.map((a, idx) => {
         const linha = a.linha || (idx + 5);
         const nome = (a.instituicao || "") + (a.produto ? " • " + a.produto : "");
-        return '<option value="' + linha + '" data-atual="' + Number(a.atual || 0) + '" data-inv="' + Number(a.investido || 0) + '">' + nome + ' (' + (a.taxa || a.classe || "") + ')</option>';
+        return "<option value='" + linha + "' data-atual='" + Number(a.atual || 0) + "' data-inv='" + Number(a.investido || 0) + "'>" + nome + " (" + (a.taxa || a.classe || "") + ")</option>";
       }).join("");
       if (sel.dataset.lastHash !== htmlOpts) {
         sel.dataset.lastHash = htmlOpts;
