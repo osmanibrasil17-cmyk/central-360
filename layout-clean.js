@@ -22,7 +22,30 @@
         .term-pill { padding: 7px 11px !important; }
       }
     `;
-    document.head.appendChild(st);
+       document.head.appendChild(st);
+
+    if (!document.getElementById("font-wise-style")) {
+      const lk = document.createElement("link");
+      lk.id = "font-wise-style";
+      lk.rel = "stylesheet";
+      lk.href = "https://googleapis.com";
+      document.head.appendChild(lk);
+    }
+
+    if (!document.getElementById("style-wise-caps")) {
+      const swStyle = document.createElement("style");
+      swStyle.id = "style-wise-caps";
+      swStyle.textContent = [
+        "h1, h2, h3, h4, .card-title, .kpi-lbl, .kpi-val, th, strong, b, .nav-item, .btn {",
+        "  font-family: 'Syne', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;",
+        "  font-weight: 800 !important;",
+        "  text-transform: uppercase !important;",
+        "  letter-spacing: -0.02em !important;",
+        "}",
+        "input, select, textarea { text-transform: none !important; }"
+      ].join("\n");
+      document.head.appendChild(swStyle);
+    }
   }
 
   function reorganizarAbasEMenu_() {
