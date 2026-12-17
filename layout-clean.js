@@ -28,7 +28,7 @@
       const lk = document.createElement("link");
       lk.id = "font-wise-style";
       lk.rel = "stylesheet";
-      lk.href = "https://googleapis.com";
+      lk.href = ["https:/", "googleapis.com", "css2?family=Archivo+Black&family=Plus+Jakarta+Sans:wght@700;800&display=swap"].join("/");
       document.head.appendChild(lk);
     }
 
@@ -36,11 +36,17 @@
       const swStyle = document.createElement("style");
       swStyle.id = "style-wise-caps";
       swStyle.textContent = [
-        "h1, h2, h3, h4, .card-title, .kpi-lbl, .kpi-val, th, strong, b, .nav-item, .btn {",
-        "  font-family: 'Syne', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;",
-        "  font-weight: 800 !important;",
+        "h1, h2, h3, .card-title, .kpi-val {",
+        "  font-family: 'Archivo Black', 'Plus Jakarta Sans', sans-serif !important;",
+        "  font-weight: 400 !important;",
         "  text-transform: uppercase !important;",
         "  letter-spacing: -0.02em !important;",
+        "}",
+        "h4, .kpi-lbl, th, strong, b, .nav-item, .btn {",
+        "  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;",
+        "  font-weight: 800 !important;",
+        "  text-transform: uppercase !important;",
+        "  letter-spacing: -0.01em !important;",
         "}",
         "input, select, textarea { text-transform: none !important; }"
       ].join("\n");
