@@ -10,7 +10,7 @@
     "Cripto": "#8b5cf6"
   };
 
-  let modoVista = window.innerWidth < 820 ? "cards" : "tabela";
+    let modoVista = "cards";
   let ultimoHash = "";
   let classeAberta = "";
   let todasAbertas = false;
@@ -304,47 +304,38 @@
     const secProv = document.getElementById("sec-proventos");
     if (!secProv || typeof DATA === "undefined" || !DATA) return;
 
-    const lista = Array.isArray(DATA.proventosPorAtivo) ? DATA.proventosPorAtivo : new Array();
-    if (lista.length === 0) return;
+    const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "";
+    const lista = Array.isArray(DATA.proventos) ? DATA.proventos : new Array();
+    const mapaMes = {};
 
-    const limite = new Date();
-    limite.setFullYear(limite.getFullYear() - 1);
-
-    const ranking = new Array();
     lista.forEach(p => {
+      if (mesAtual && String(p.mesRef || "").trim() !== mesAtual) return;
       const tk = String(p.ticker || "").trim().toUpperCase();
       const cls = String(p.classe || "").trim();
       if (!tk || /EXTRA|UBER|99|SALARIO|SALÁRIO/i.test(tk) || /EXTRA|UBER|SALARIO|SALÁRIO/i.test(cls)) return;
-
-      let soma12m = 0;
-      (Array.isArray(p.historico) ? p.historico : new Array()).forEach(h => {
-        const pt = String(h.data || "").split("/");
-        if (pt.length === 3) {
-          const dt = new Date(Number(pt.at(2)), Number(pt.at(1)) - 1, Number(pt.at(0)));
-          if (!isNaN(dt.getTime()) && dt >= limite) soma12m += Number(h.valor || 0);
-        } else {
-          soma12m += Number(h.valor || 0);
-        }
-      });
-      if (soma12m > 0) ranking.push({ ticker: tk, classe: cls, total: soma12m });
+      if (!mapaMes[tk]) mapaMes[tk] = { ticker: tk, classe: cls, total: 0 };
+      mapaMes[tk].total += Number(p.valor || 0);
     });
 
-    ranking.sort((a, b) => b.total - a.total);
-    const top = ranking.slice(0, 8);
-    if (top.length === 0) return;
-
+    const top = Object.values(mapaMes).filter(x => x.total > 0).sort((a, b) => b.total - a.total).slice(0, 8);
     let card = document.getElementById("mx-top-pagadores");
+    if (top.length === 0) {
+      if (card) card.style.display = "none";
+      return;
+    }
+
     if (!card) {
       card = document.createElement("div");
       card.id = "mx-top-pagadores";
       card.className = "card";
-      card.style.cssText = "margin-bottom:14px;border-top:3px solid #8b5cf6;";
-      const resumo = document.getElementById("card-resumo-puro");
-      if (resumo) resumo.insertAdjacentElement("afterend", card);
-      else secProv.insertBefore(card, secProv.firstChild);
+      card.style.cssText = "margin-top:14px;border-top:3px solid #8b5cf6;";
+    }
+    card.style.display = "";
+    if (secProv.lastElementChild !== card) {
+      secProv.appendChild(card);
     }
 
-    const sig = top.map(x => x.ticker + ":" + x.total.toFixed(2)).join("|");
+    const sig = mesAtual + "|" + top.map(x => x.ticker + ":" + x.total.toFixed(2)).join("|");
     if (card.dataset.sig === sig) return;
     card.dataset.sig = sig;
 
@@ -368,8 +359,8 @@
 
     card.innerHTML = [
       "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
-      "<h3 style='margin:0;'>Top pagadores (12M)</h3>",
-      "<span style='font-size:11px;color:var(--text-muted);'>Somente ativos da carteira</span>",
+      "<h3 style='margin:0;'>Top pagadores (" + (mesAtual || "Mês atual") + ")</h3>",
+      "<span style='font-size:11px;color:var(--muted, var(--text-muted, #64748b));'>Proventos do mês vigente</span>",
       "</div>"
     ].join("") + linhasHtml;
   }
