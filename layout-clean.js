@@ -28,7 +28,7 @@
       const lk = document.createElement("link");
       lk.id = "font-wise-style";
       lk.rel = "stylesheet";
-      lk.href = ["https:/", "googleapis.com", "css2?family=Archivo+Black&family=Plus+Jakarta+Sans:wght@700;800&display=swap"].join("/");
+      lk.href = ["https:/", "googleapis.com", "css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"].join("/");
       document.head.appendChild(lk);
     }
 
@@ -36,19 +36,46 @@
       const swStyle = document.createElement("style");
       swStyle.id = "style-wise-caps";
       swStyle.textContent = [
+        "body, button, input, select, textarea, label, span, p, td, th, div {",
+        "  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;",
+        "}",
         "h1, h2, h3, .card-title, .kpi-val {",
-        "  font-family: 'Archivo Black', 'Plus Jakarta Sans', sans-serif !important;",
-        "  font-weight: 400 !important;",
+        "  font-weight: 800 !important;",
         "  text-transform: uppercase !important;",
         "  letter-spacing: -0.02em !important;",
         "}",
-        "h4, .kpi-lbl, th, strong, b, .nav-item, .btn {",
-        "  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;",
-        "  font-weight: 800 !important;",
+        ".kpi-lbl, th, .nav-item, .btn {",
+        "  font-weight: 700 !important;",
         "  text-transform: uppercase !important;",
-        "  letter-spacing: -0.01em !important;",
+        "  letter-spacing: 0.02em !important;",
         "}",
-        "input, select, textarea { text-transform: none !important; }"
+        "label, input, select, textarea, .inp {",
+        "  text-transform: none !important;",
+        "  font-weight: 500 !important;",
+        "}",
+        "input:not([type='checkbox']):not([type='radio']), select, .inp {",
+        "  height: 38px !important;",
+        "  border-radius: 10px !important;",
+        "  padding: 0 12px !important;",
+        "  font-size: 13px !important;",
+        "  border: 1px solid var(--border, rgba(148,163,184,0.35)) !important;",
+        "  box-sizing: border-box !important;",
+        "}",
+        ".btn {",
+        "  height: 38px !important;",
+        "  border-radius: 10px !important;",
+        "  padding: 0 14px !important;",
+        "  font-size: 12px !important;",
+        "  display: inline-flex !important;",
+        "  align-items: center !important;",
+        "  justify-content: center !important;",
+        "  gap: 6px !important;",
+        "}",
+        "#btn-salvar-fechar-rf, #btn-salvar-novo-rf {",
+        "  background: #0284c7 !important;",
+        "  color: #ffffff !important;",
+        "  border: none !important;",
+        "}"
       ].join("\n");
       document.head.appendChild(swStyle);
     }
