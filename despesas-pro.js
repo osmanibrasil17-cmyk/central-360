@@ -69,14 +69,20 @@
     ].join("");
   }
 
-  function atualizarBuscaEAcoes_() {
+  function localizarTabelaLancamentos_() {
     const sec = document.getElementById("sec-despesas");
-    if (!sec || typeof DATA === "undefined" || !DATA) return;
+    if (!sec) return null;
+    const direta = document.getElementById("tbl-lanc-diarios");
+    if (direta) return direta;
+    const tabelas = Array.from(sec.querySelectorAll("table"));
+    return tabelas.find(t => t.id !== "tbl-cats" && /descrição|data/i.test(t.textContent || "")) || tabelas[tabelas.length - 1] || null;
+  }
 
-    const cardLanc = Array.from(sec.querySelectorAll(".card")).find(c => /lançamentos diários/i.test(c.textContent || ""));
-    if (!cardLanc) return;
-    const tbl = cardLanc.querySelector("table");
-    if (!tbl) return;
+  function injetarBotoesNasLinhas_() {
+    const tbl = localizarTabelaLancamentos_();
+    if (!tbl || typeof DATA === "undefined" || !DATA) return;
+    const tbody = tbl.querySelector("tbody");
+    if (!tbody) return;
 
     let barra = document.getElementById("dp-barra-busca");
     if (!barra) {
@@ -86,20 +92,11 @@
       barra.innerHTML = "<input type='text' id='dp-busca-txt' class='inp' placeholder='🔍 Buscar gasto (ex: Carrefour, Atacadão, Uber...)' style='width:100%;' />";
       const wrap = tbl.closest(".table-wrap") || tbl;
       wrap.parentElement.insertBefore(barra, wrap);
-
-      document.getElementById("dp-busca-txt").oninput = renderTabelaFiltrada_;
+      document.getElementById("dp-busca-txt").oninput = () => {
+        tbody.dataset.dpDone = "";
+        injetarBotoesNasLinhas_();
+      };
     }
-
-    renderTabelaFiltrada_();
-  }
-
-  function renderTabelaFiltrada_() {
-    const sec = document.getElementById("sec-despesas");
-    if (!sec || typeof DATA === "undefined" || !DATA) return;
-    const cardLanc = Array.from(sec.querySelectorAll(".card")).find(c => /lançamentos diários/i.test(c.textContent || ""));
-    if (!cardLanc) return;
-    const tbody = cardLanc.querySelector("tbody");
-    if (!tbody) return;
 
     const lista = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
     const termo = String(document.getElementById("dp-busca-txt")?.value || "").trim().toLowerCase();
@@ -113,15 +110,13 @@
     });
 
     const soma = filtrados.reduce((s, x) => s + Number(x.valor || 0), 0);
-    const sig = mesSel + "|" + termo + "|" + filtrados.length + "|" + soma.toFixed(2);
-    const jaTemBotoes = tbody.querySelector(".dp-btn-ed") || (filtrados.length === 0 && tbody.querySelector("td[colspan='4']"));
-    if (tbody.dataset.dpSig === sig && jaTemBotoes) return;
-    tbody.dataset.dpSig = sig;
-
-    const badge = Array.from(cardLanc.querySelectorAll("span, div")).find(el => /lançamentos\s*•/i.test(el.textContent || ""));
-    if (badge) {
-      badge.textContent = `${filtrados.length} ${filtrados.length === 1 ? "lançamento" : "lançamentos"} • ${fmtBRL(soma)}`;
+    const cardLanc = tbl.closest(".card");
+    if (cardLanc) {
+      const badge = Array.from(cardLanc.querySelectorAll("span, div")).find(el => /lançamentos\s*•/i.test(el.textContent || ""));
+      if (badge) badge.textContent = `${filtrados.length} ${filtrados.length === 1 ? "lançamento" : "lançamentos"} • ${fmtBRL(soma)}`;
     }
+
+    if (tbody.querySelector(".dp-btn-ed")) return;
 
     if (filtrados.length === 0) {
       tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;padding:14px;color:var(--text-muted);'>Nenhum lançamento encontrado.</td></tr>";
@@ -138,8 +133,8 @@
           "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;'>",
             "<span style='word-break:break-word;'>" + (it.obs || "—") + "</span>",
             "<span style='display:inline-flex;align-items:center;gap:6px;flex-shrink:0;'>",
-              "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✎</button>",
-              "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.12);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✕</button>",
+              "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✎</button>",
+              "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✕</button>",
             "</span>",
           "</div>",
         "</td>",
@@ -159,7 +154,7 @@
         try {
           if (typeof showToast === "function") showToast("Atualizando gasto...");
           await postDespesa_({ action: "editar_gasto", original: it, novo: { obs: novaObs.trim(), valor: novoVal } });
-          tbody.dataset.dpSig = "";
+          injetarBotoesNasLinhas_();
           if (typeof showToast === "function") showToast("Gasto atualizado na planilha!");
         } catch (e) { alert(e.message); }
       };
@@ -173,7 +168,7 @@
         try {
           if (typeof showToast === "function") showToast("Excluindo lançamento...");
           await postDespesa_({ action: "excluir_gasto", original: it });
-          tbody.dataset.dpSig = "";
+          injetarBotoesNasLinhas_();
           if (typeof showToast === "function") showToast("Lançamento excluído da planilha!");
         } catch (e) { alert(e.message); }
       };
@@ -182,6 +177,6 @@
 
   setInterval(() => {
     atualizarCardsDisponivel_();
-    atualizarBuscaEAcoes_();
-  }, 900);
+    injetarBotoesNasLinhas_();
+  }, 500);
 })();
