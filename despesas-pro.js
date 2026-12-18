@@ -24,6 +24,11 @@
     const sec = document.getElementById("sec-despesas");
     if (!sec || typeof DATA === "undefined" || !DATA || !DATA.despesas) return;
 
+    const lblAntigo = document.getElementById("lbl-total-desp-mes");
+    if (lblAntigo && lblAntigo.parentElement && lblAntigo.parentElement.id !== "dp-card-gasto") {
+      lblAntigo.parentElement.style.display = "none";
+    }
+
     const selMes = document.getElementById("filtro-mes-desp");
     const mesSel = String(selMes && selMes.value ? selMes.value : (typeof getMesAtualStr === "function" ? getMesAtualStr() : "")).trim().toLowerCase();
     const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
@@ -37,7 +42,7 @@
     if (!box) {
       box = document.createElement("div");
       box.id = "dp-cards-mes";
-      box.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px;";
+      box.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px;";
       const tblCats = document.getElementById("tbl-cats");
       const alvo = tblCats ? tblCats.closest(".table-wrap") || tblCats : null;
       if (alvo && alvo.parentElement) alvo.parentElement.insertBefore(box, alvo);
@@ -53,8 +58,8 @@
         "<div style='font-size:10.5px;font-weight:700;color:var(--text-muted);'>DISPONÍVEL NO MÊS</div>",
         "<div class='sensitive-val' style='font-size:15px;font-weight:800;color:#0284c7;margin-top:2px;'>" + fmtBRL(disponivel) + "</div>",
       "</div>",
-      "<div style='background:rgba(244,63,94,0.10);border:1px solid rgba(244,63,94,0.25);border-radius:10px;padding:9px 10px;'>",
-        "<div style='font-size:10.5px;font-weight:700;color:var(--text-muted);'>TOTAL GASTO</div>",
+      "<div id='dp-card-gasto' style='background:rgba(244,63,94,0.10);border:1px solid rgba(244,63,94,0.25);border-radius:10px;padding:9px 10px;'>",
+        "<div style='font-size:10.5px;font-weight:700;color:var(--text-muted);'>TOTAL GASTO (" + (mesSel || "MÊS") + ")</div>",
         "<div class='sensitive-val' style='font-size:15px;font-weight:800;color:#e11d48;margin-top:2px;'>" + fmtBRL(gasto) + "</div>",
       "</div>",
       "<div style='background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:9px 10px;'>",
@@ -77,28 +82,19 @@
     if (!barra) {
       barra = document.createElement("div");
       barra.id = "dp-barra-busca";
-      barra.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px;";
-      barra.innerHTML = [
-        "<input type='text' id='dp-busca-txt' class='inp' placeholder='🔍 Buscar gasto (ex: Carrefour, Atacadão, Uber...)' style='flex:1;min-width:210px;' />",
-        "<select id='dp-busca-escopo' class='inp' style='min-width:145px;'>",
-          "<option value='mes'>Mês selecionado</option>",
-          "<option value='todos'>Todos os meses</option>",
-        "</select>",
-        "<span id='dp-busca-resumo' style='font-size:12px;font-weight:700;color:var(--text-muted);'></span>"
-      ].join("");
+      barra.style.cssText = "margin:10px 0 12px;";
+      barra.innerHTML = "<input type='text' id='dp-busca-txt' class='inp' placeholder='🔍 Buscar gasto (ex: Carrefour, Atacadão, Uber...)' style='width:100%;' />";
       const wrap = tbl.closest(".table-wrap") || tbl;
       wrap.parentElement.insertBefore(barra, wrap);
 
       document.getElementById("dp-busca-txt").oninput = renderTabelaFiltrada_;
-      document.getElementById("dp-busca-escopo").onchange = renderTabelaFiltrada_;
     }
 
     const trHead = tbl.querySelector("thead tr");
     if (trHead && !trHead.querySelector(".dp-th-acoes")) {
       const th = document.createElement("th");
       th.className = "dp-th-acoes";
-      th.textContent = "AÇÕES";
-      th.style.textAlign = "right";
+      th.style.cssText = "width:68px;text-align:right;pointer-events:none;";
       trHead.appendChild(th);
     }
 
@@ -115,24 +111,23 @@
 
     const lista = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
     const termo = String(document.getElementById("dp-busca-txt")?.value || "").trim().toLowerCase();
-    const escopo = document.getElementById("dp-busca-escopo")?.value || "mes";
     const selMes = document.getElementById("filtro-mes-desp");
     const mesSel = String(selMes && selMes.value ? selMes.value : (typeof getMesAtualStr === "function" ? getMesAtualStr() : "")).trim().toLowerCase();
 
     const filtrados = lista.filter(item => {
-      const okMes = escopo === "todos" || !mesSel || String(item.mesRef || "").trim().toLowerCase() === mesSel;
+      const okMes = termo ? true : (!mesSel || String(item.mesRef || "").trim().toLowerCase() === mesSel);
       const txt = `${item.data || ""} ${item.mesRef || ""} ${item.categoria || ""} ${item.obs || ""}`.toLowerCase();
       return okMes && (!termo || txt.includes(termo));
     });
 
     const soma = filtrados.reduce((s, x) => s + Number(x.valor || 0), 0);
-    const sig = escopo + "|" + mesSel + "|" + termo + "|" + filtrados.length + "|" + soma.toFixed(2);
+    const sig = mesSel + "|" + termo + "|" + filtrados.length + "|" + soma.toFixed(2);
     if (tbody.dataset.dpSig === sig) return;
     tbody.dataset.dpSig = sig;
 
-    const resEl = document.getElementById("dp-busca-resumo");
-    if (resEl) {
-      resEl.textContent = `${filtrados.length} ${filtrados.length === 1 ? "vez" : "vezes"} • Total: ${fmtBRL(soma)}`;
+    const badge = Array.from(cardLanc.querySelectorAll("span, div")).find(el => /lançamentos\s*•/i.test(el.textContent || ""));
+    if (badge) {
+      badge.textContent = `${filtrados.length} ${filtrados.length === 1 ? "lançamento" : "lançamentos"} • ${fmtBRL(soma)}`;
     }
 
     if (filtrados.length === 0) {
@@ -148,8 +143,8 @@
         "<td class='sensitive-val' style='white-space:nowrap;'><strong>" + fmtBRL(it.valor) + "</strong></td>",
         "<td>" + (it.obs || "—") + "</td>",
         "<td style='white-space:nowrap;text-align:right;'>",
-          "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:none;background:rgba(56,189,248,0.16);border-radius:7px;padding:4px 8px;cursor:pointer;margin-right:4px;'>✏️</button>",
-          "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:none;background:rgba(244,63,94,0.16);border-radius:7px;padding:4px 8px;cursor:pointer;'>🗑️</button>",
+          "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:none;background:transparent;color:var(--text-muted);font-size:14px;padding:2px 6px;cursor:pointer;'>✎</button>",
+          "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:none;background:transparent;color:#e11d48;font-size:14px;padding:2px 6px;cursor:pointer;'>✕</button>",
         "</td>",
       "</tr>"
     ].join("")).join("");
