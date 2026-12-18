@@ -90,14 +90,6 @@
       document.getElementById("dp-busca-txt").oninput = renderTabelaFiltrada_;
     }
 
-    const trHead = tbl.querySelector("thead tr");
-    if (trHead && !trHead.querySelector(".dp-th-acoes")) {
-      const th = document.createElement("th");
-      th.className = "dp-th-acoes";
-      th.style.cssText = "width:68px;text-align:right;pointer-events:none;";
-      trHead.appendChild(th);
-    }
-
     renderTabelaFiltrada_();
   }
 
@@ -122,7 +114,7 @@
 
     const soma = filtrados.reduce((s, x) => s + Number(x.valor || 0), 0);
     const sig = mesSel + "|" + termo + "|" + filtrados.length + "|" + soma.toFixed(2);
-    const jaTemBotoes = tbody.querySelector(".dp-btn-ed") || (filtrados.length === 0 && tbody.querySelector("td[colspan='5']"));
+    const jaTemBotoes = tbody.querySelector(".dp-btn-ed") || (filtrados.length === 0 && tbody.querySelector("td[colspan='4']"));
     if (tbody.dataset.dpSig === sig && jaTemBotoes) return;
     tbody.dataset.dpSig = sig;
 
@@ -132,7 +124,7 @@
     }
 
     if (filtrados.length === 0) {
-      tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;padding:14px;color:var(--text-muted);'>Nenhum lançamento encontrado.</td></tr>";
+      tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;padding:14px;color:var(--text-muted);'>Nenhum lançamento encontrado.</td></tr>";
       return;
     }
 
@@ -142,10 +134,14 @@
         "<td style='white-space:nowrap;'>" + (it.data || "") + "</td>",
         "<td><span class='badge badge-blue'>" + (it.categoria || "") + "</span></td>",
         "<td class='sensitive-val' style='white-space:nowrap;'><strong>" + fmtBRL(it.valor) + "</strong></td>",
-        "<td>" + (it.obs || "—") + "</td>",
-        "<td style='white-space:nowrap;text-align:right;'>",
-          "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:none;background:transparent;color:var(--text-muted);font-size:14px;padding:2px 6px;cursor:pointer;'>✎</button>",
-          "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:none;background:transparent;color:#e11d48;font-size:14px;padding:2px 6px;cursor:pointer;'>✕</button>",
+        "<td>",
+          "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;'>",
+            "<span style='word-break:break-word;'>" + (it.obs || "—") + "</span>",
+            "<span style='display:inline-flex;align-items:center;gap:6px;flex-shrink:0;'>",
+              "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✎</button>",
+              "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.12);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✕</button>",
+            "</span>",
+          "</div>",
         "</td>",
       "</tr>"
     ].join("")).join("");
