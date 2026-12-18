@@ -1,5 +1,25 @@
 (function () {
   function injetarCssCompacto_() {
+        if (!document.getElementById("style-kpi-anim")) {
+      const stAnim = document.createElement("style");
+      stAnim.id = "style-kpi-anim";
+      stAnim.textContent = [
+        "@keyframes kpiFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }",
+        "#sec-visao .grid-4 > .card, #sec-visao .kpi-card {",
+        "  animation: kpiFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;",
+        "  transition: transform 0.22s ease, box-shadow 0.22s ease !important;",
+        "}",
+        "#sec-visao .grid-4 > .card:nth-child(2) { animation-delay: 0.06s; }",
+        "#sec-visao .grid-4 > .card:nth-child(3) { animation-delay: 0.12s; }",
+        "#sec-visao .grid-4 > .card:nth-child(4) { animation-delay: 0.18s; }",
+        "#sec-visao .grid-4 > .card:hover, #sec-visao .kpi-card:hover {",
+        "  transform: translateY(-3px) !important;",
+        "  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10) !important;",
+        "}"
+      ].join("\n");
+      document.head.appendChild(stAnim);
+    }
+    
     if (document.getElementById("style-layout-clean")) return;
     const st = document.createElement("style");
     st.id = "style-layout-clean";
@@ -203,4 +223,33 @@ const mesIbov = ant ? (((1 + Number(bAcum.ibov || 0)) / (1 + Number(ant.ibovPct 
 
   loopLayoutClean_();
   setInterval(loopLayoutClean_, 900);
+
+    function atualizarSubtituloProventosVisao_() {
+    const kpiProv = document.getElementById("kpi-proventos");
+    if (!kpiProv || typeof DATA === "undefined" || !DATA) return;
+    const sub = kpiProv.parentElement ? kpiProv.parentElement.querySelector(".kpi-sub") : null;
+    if (!sub) return;
+
+    const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "";
+    const matriz = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
+    const itemMes = matriz.find(m => String(m.mes || "").replace(".", "").toLowerCase() === mesAtual.replace(".", "").toLowerCase());
+
+    if (!itemMes) {
+      sub.textContent = "Sem lançamentos no mês";
+      return;
+    }
+
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+    const fmtCurto = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
+
+    const partes = [];
+    if (Number(itemMes.fiis || 0) > 0) partes.push("FIIs: " + fmtCurto(itemMes.fiis));
+    if (Number(itemMes.acoes || 0) > 0) partes.push("Ações: " + fmtCurto(itemMes.acoes));
+    if (Number(itemMes.rf || 0) > 0) partes.push("RF: " + fmtCurto(itemMes.rf));
+    if (Number(itemMes.extra || 0) > 0) partes.push("Extra: " + fmtCurto(itemMes.extra));
+
+    sub.textContent = partes.length ? partes.join(" • ") : "Sem detalhamento no mês";
+  }
+
+  setInterval(atualizarSubtituloProventosVisao_, 800);
 })();
