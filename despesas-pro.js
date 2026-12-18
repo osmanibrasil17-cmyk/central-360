@@ -122,7 +122,8 @@
 
     const soma = filtrados.reduce((s, x) => s + Number(x.valor || 0), 0);
     const sig = mesSel + "|" + termo + "|" + filtrados.length + "|" + soma.toFixed(2);
-    if (tbody.dataset.dpSig === sig) return;
+    const jaTemBotoes = tbody.querySelector(".dp-btn-ed") || (filtrados.length === 0 && tbody.querySelector("td[colspan='5']"));
+    if (tbody.dataset.dpSig === sig && jaTemBotoes) return;
     tbody.dataset.dpSig = sig;
 
     const badge = Array.from(cardLanc.querySelectorAll("span, div")).find(el => /lançamentos\s*•/i.test(el.textContent || ""));
