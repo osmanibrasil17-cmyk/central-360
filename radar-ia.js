@@ -79,7 +79,7 @@
     itens.forEach(it => container.appendChild(criarCardRadar_(it, "")));
   }
 
-  async function chamarRadar_(action, paramNome, paramValor, alvoEl, btn, labelOriginal, isPergunta) {
+    async function chamarRadar_(action, paramNome, paramValor, alvoEl, btn, labelOriginal, isPergunta) {
     let base = obterUrlApi_();
     if (!base) {
       const informada = prompt("Cole a URL /exec do seu Web App do Google Apps Script:");
@@ -87,11 +87,22 @@
       base = informada.trim();
       localStorage.setItem("central360_radar_api", base);
     }
+
+    if (!document.getElementById("style-radar-pulse")) {
+      const stP = document.createElement("style");
+      stP.id = "style-radar-pulse";
+      stP.textContent = "@keyframes radarPulse { 0%,100%{opacity:1} 50%{opacity:0.45} } .radar-thinking { animation: radarPulse 1.2s ease-in-out infinite; }";
+      document.head.appendChild(stP);
+    }
+
     const sep = base.includes("?") ? "&" : "?";
     const url = base + sep + "action=" + encodeURIComponent(action) + (paramValor ? "&" + paramNome + "=" + encodeURIComponent(paramValor) : "");
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "Analisando...";
+      btn.textContent = "⏳ Pensando...";
+    }
+    if (isPergunta && alvoEl) {
+      alvoEl.innerHTML = "<div class='radar-thinking' style='padding:12px 14px;border-radius:10px;background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.3);font-size:12.5px;font-weight:700;color:#0284c7;'>🔎 Consultando pregão na B3, notícias recentes e analisando com IA...</div>";
     }
     try {
       const resp = await fetch(url, { cache: "no-store" });
@@ -103,9 +114,11 @@
         } else {
           renderizarItens_(alvoEl, json);
         }
+      } else {
+        alvoEl.innerHTML = "<div style='padding:10px;border-radius:8px;background:rgba(244,63,94,0.12);color:#e11d48;font-size:12px;'>⚠️ " + ((json && json.error) || "Sem resposta do servidor.") + "</div>";
       }
     } catch (e) {
-      alvoEl.textContent = "Não foi possível consultar o Radar agora. Confira se a Nova versão do Apps Script foi publicada.";
+      alvoEl.innerHTML = "<div style='padding:10px;border-radius:8px;background:rgba(244,63,94,0.12);color:#e11d48;font-size:12px;'>⚠️ Falha de conexão. Confira se a Nova versão do Apps Script foi publicada.</div>";
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -113,7 +126,7 @@
       }
     }
   }
-
+  
   function montarAbaRadar_() {
     const refBtn = document.querySelector('.nav-item[data-nav="bussola"]') || document.querySelector(".nav-item:last-of-type");
     const secInv = document.getElementById("sec-investimentos");
