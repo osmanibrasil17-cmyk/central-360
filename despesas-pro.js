@@ -134,7 +134,7 @@
             "<span style='word-break:break-word;'>" + (it.obs || "—") + "</span>",
             "<span style='display:inline-flex;align-items:center;gap:6px;flex-shrink:0;'>",
               "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✎</button>",
-              "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✕</button>",
+              "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>🗑️</button>",
             "</span>",
           "</div>",
         "</td>",
