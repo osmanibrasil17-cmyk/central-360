@@ -78,6 +78,57 @@
     return tabelas.find(t => t.id !== "tbl-cats" && /descrição|data/i.test(t.textContent || "")) || tabelas[tabelas.length - 1] || null;
   }
 
+  function abrirResultadoBuscaDetalhado_() {
+    const inp = document.getElementById("dp-busca-txt");
+    const termo = String(inp?.value || "").trim();
+    if (!termo) {
+      if (typeof showToast === "function") showToast("Digite um nome (ex: Atacadão) para procurar.");
+      if (inp) inp.focus();
+      return;
+    }
+
+    const lista = Array.isArray(DATA?.detalhesDespesas) ? DATA.detalhesDespesas : [];
+    const termoLow = termo.toLowerCase();
+    const encontrados = lista.filter(item => {
+      const txt = `${item.data || ""} ${item.mesRef || ""} ${item.categoria || ""} ${item.obs || ""}`.toLowerCase();
+      return txt.includes(termoLow);
+    });
+
+    const soma = encontrados.reduce((s, x) => s + Number(x.valor || 0), 0);
+    const modalTitle = document.getElementById("modal-title");
+    const modalBody = document.getElementById("modal-body");
+    const modalOverlay = document.getElementById("modal-overlay");
+
+    if (modalTitle && modalBody && modalOverlay) {
+      modalTitle.textContent = `Histórico: "${termo.toUpperCase()}"`;
+      modalBody.innerHTML = [
+        "<div class='modal-grid' style='grid-template-columns:1fr 1fr;margin-bottom:14px;'>",
+          "<div class='modal-stat'><div class='modal-stat-lbl'>Ocorrências (Todos os Meses)</div><div class='modal-stat-val'>" + encontrados.length + (encontrados.length === 1 ? " vez" : " vezes") + "</div></div>",
+          "<div class='modal-stat'><div class='modal-stat-lbl'>Total Gasto</div><div class='modal-stat-val sensitive-val' style='color:#e11d48;'>" + fmtBRL(soma) + "</div></div>",
+        "</div>",
+        "<div class='table-wrap'>",
+          "<table>",
+            "<thead><tr><th>Data</th><th>Mês</th><th>Categoria</th><th>O que foi comprado / Descrição</th><th style='text-align:right;'>Valor</th></tr></thead>",
+            "<tbody>",
+              encontrados.length
+                ? encontrados.map(it => [
+                    "<tr>",
+                      "<td style='white-space:nowrap;'><b>" + (it.data || "—") + "</b></td>",
+                      "<td style='white-space:nowrap;'><span class='badge badge-amber'>" + (it.mesRef || "—") + "</span></td>",
+                      "<td style='white-space:nowrap;'><span class='badge badge-blue'>" + (it.categoria || "—") + "</span></td>",
+                      "<td style='word-break:break-word;'>" + (it.obs || "—") + "</td>",
+                      "<td class='sensitive-val' style='text-align:right;white-space:nowrap;'><b>" + fmtBRL(it.valor) + "</b></td>",
+                    "</tr>"
+                  ].join("")).join("")
+                : "<tr><td colspan='5' style='text-align:center;padding:16px;color:var(--text-muted);'>Nenhum registro encontrado com \"" + termo + "\".</td></tr>",
+            "</tbody>",
+          "</table>",
+        "</div>"
+      ].join("");
+      modalOverlay.classList.add("open");
+    }
+  }
+
   function injetarBotoesNasLinhas_() {
     const tbl = localizarTabelaLancamentos_();
     if (!tbl || typeof DATA === "undefined" || !DATA) return;
@@ -88,14 +139,27 @@
     if (!barra) {
       barra = document.createElement("div");
       barra.id = "dp-barra-busca";
-      barra.style.cssText = "margin:10px 0 12px;";
-      barra.innerHTML = "<input type='text' id='dp-busca-txt' class='inp' placeholder='🔍 Buscar gasto (ex: Carrefour, Atacadão, Uber...)' style='width:100%;' />";
+      barra.style.cssText = "display:flex;gap:8px;align-items:center;margin:10px 0 12px;";
+      barra.innerHTML = [
+        "<input type='text' id='dp-busca-txt' class='inp' placeholder='🔍 Buscar gasto (ex: Atacadão, Cabeleireiro, Uber...)' style='flex:1;' />",
+        "<button type='button' id='dp-btn-procurar' class='btn btn-primary' style='white-space:nowrap;'>🔍 Procurar</button>"
+      ].join("");
       const wrap = tbl.closest(".table-wrap") || tbl;
       wrap.parentElement.insertBefore(barra, wrap);
-      document.getElementById("dp-busca-txt").oninput = () => {
+
+      const inp = document.getElementById("dp-busca-txt");
+      const btnProc = document.getElementById("dp-btn-procurar");
+      inp.oninput = () => {
         tbody.dataset.dpDone = "";
         injetarBotoesNasLinhas_();
       };
+      inp.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          abrirResultadoBuscaDetalhado_();
+        }
+      };
+      btnProc.onclick = abrirResultadoBuscaDetalhado_;
     }
 
     const lista = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
@@ -133,7 +197,7 @@
           "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;'>",
             "<span style='word-break:break-word;'>" + (it.obs || "—") + "</span>",
             "<span style='display:inline-flex;align-items:center;gap:6px;flex-shrink:0;'>",
-              "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✎</button>",
+              "<button type='button' class='dp-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>✏️</button>",
               "<button type='button' class='dp-btn-del' data-idx='" + idx + "' title='Excluir' style='border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>🗑️</button>",
             "</span>",
           "</div>",
