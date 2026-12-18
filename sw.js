@@ -1,8 +1,14 @@
-const CACHE_NAME = "central-360-stable-v54";
+const CACHE_NAME = "central-360-stable-v55";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./app.js",
+  "./fechamento-pro.js",
+  "./layout-clean.js",
+  "./monexa-ui.js",
+  "./relatorios-pro.js",
+  "./radar-ia.js",
+  "./despesas-pro.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"
@@ -32,17 +38,14 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const rede = fetch(event.request)
-        .then((resp) => {
-          if (resp && resp.status === 200 && resp.type === "basic") {
-            const copia = resp.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
-          }
-          return resp;
-        })
-        .catch(() => cached);
-      return cached || rede;
-    })
+    fetch(event.request)
+      .then((resp) => {
+        if (resp && resp.status === 200 && resp.type === "basic") {
+          const copia = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
+        }
+        return resp;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
