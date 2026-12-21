@@ -224,32 +224,34 @@ const mesIbov = ant ? (((1 + Number(bAcum.ibov || 0)) / (1 + Number(ant.ibovPct 
   loopLayoutClean_();
   setInterval(loopLayoutClean_, 900);
 
-    function atualizarSubtituloProventosVisao_() {
-    const kpiProv = document.getElementById("kpi-proventos");
-    if (!kpiProv || typeof DATA === "undefined" || !DATA) return;
-    const sub = kpiProv.parentElement ? kpiProv.parentElement.querySelector(".kpi-sub") : null;
-    if (!sub) return;
+  function atualizarSetaVariacaoMes_() {
+    if (typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
+    const pct = Number(DATA.kpis.resultadoPct || 0);
+    const val = Number(DATA.kpis.resultadoValor || 0);
+    const negativo = pct < 0 || val < 0;
+    const positivo = pct > 0 || val > 0;
 
-    const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "";
-    const matriz = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
-    const itemMes = matriz.find(m => String(m.mes || "").replace(".", "").toLowerCase() === mesAtual.replace(".", "").toLowerCase());
+    const cor = negativo ? "#f43f5e" : (positivo ? "#10b981" : "inherit");
+    const seta = negativo ? "▼ " : (positivo ? "▲ " : "");
+    const pctFmt = (pct > 0 ? "+" : "") + (pct * 100).toFixed(2).replace(".", ",") + "%";
 
-    if (!itemMes) {
-      sub.textContent = "Sem lançamentos no mês";
-      return;
+    const elVal = document.getElementById("kpi-resultado");
+    if (elVal && elVal.dataset.setaAplicada !== pctFmt) {
+      elVal.dataset.setaAplicada = pctFmt;
+      elVal.style.color = cor;
     }
 
-    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
-    const fmtCurto = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
-
-    const partes = [];
-    if (Number(itemMes.fiis || 0) > 0) partes.push("FIIs: " + fmtCurto(itemMes.fiis));
-    if (Number(itemMes.acoes || 0) > 0) partes.push("Ações: " + fmtCurto(itemMes.acoes));
-    if (Number(itemMes.rf || 0) > 0) partes.push("RF: " + fmtCurto(itemMes.rf));
-    if (Number(itemMes.extra || 0) > 0) partes.push("Extra: " + fmtCurto(itemMes.extra));
-
-    sub.textContent = partes.length ? partes.join(" • ") : "Sem detalhamento no mês";
+    const elSub = document.getElementById("kpi-resultado-pct");
+    if (elSub) {
+      const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+      const htmlNovo = oculto
+        ? "Vs mês anterior: ••••"
+        : "Vs mês anterior: <strong style='color:" + cor + ";'>" + seta + pctFmt + "</strong>";
+      if (elSub.innerHTML !== htmlNovo) {
+        elSub.innerHTML = htmlNovo;
+      }
+    }
   }
 
-  setInterval(atualizarSubtituloProventosVisao_, 800);
+  setInterval(atualizarSetaVariacaoMes_, 800);
 })();
