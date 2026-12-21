@@ -5,10 +5,10 @@
       stAnim.id = "style-kpi-anim";
       stAnim.textContent = [
         "@keyframes kpiFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }",
-        "@keyframes setaSobe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }",
-        "@keyframes setaDesce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }",
-        ".seta-anim-up { display: inline-block; animation: setaSobe 1s ease-in-out infinite; }",
-        ".seta-anim-down { display: inline-block; animation: setaDesce 1s ease-in-out infinite; }",
+        "@keyframes setaSobe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }",
+        "@keyframes setaDesce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }",
+        ".seta-anim-up { display: inline-block; font-size: 10px; line-height: 1; animation: setaSobe 1s ease-in-out infinite; }",
+        ".seta-anim-down { display: inline-block; font-size: 10px; line-height: 1; animation: setaDesce 1s ease-in-out infinite; }",
         "#sec-visao .grid-4 > .card, #sec-visao .kpi-card {",
         "  animation: kpiFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;",
         "  transition: transform 0.22s ease, box-shadow 0.22s ease !important;",
@@ -20,6 +20,10 @@
         "#sec-visao .grid-4 > .card:hover, #sec-visao .kpi-card:hover {",
         "  transform: translateY(-3px) !important;",
         "  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10) !important;",
+        "}",
+        "@media (max-width: 767px) {",
+        "  #sec-visao .grid-4 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }",
+        "  #sec-visao .grid-4 > .card:first-child { grid-column: 1 / -1 !important; text-align: center !important; }",
         "}",
         "@media (min-width: 1024px) {",
         "  #sec-visao .grid-4 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }",
@@ -216,7 +220,7 @@
     if (typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
 
-    // 1. 5º CARD: CARTEIRA HOJE
+    // 1. 5º CARD: CARTEIRA HOJE (VALOR LIMPO EM REAIS + SETINHA ANIMADA PEQUENA SÓ NA %)
     const grid = document.querySelector("#sec-visao .grid-4");
     if (grid) {
       let cardHoje = document.getElementById("card-kpi-hoje");
@@ -240,47 +244,45 @@
       const posDia = valDia > 0.009;
       const negDia = valDia < -0.009;
       const corDia = posDia ? "#10b981" : (negDia ? "#f43f5e" : "inherit");
-      const setaDiaHtml = posDia
-        ? "<span class='seta-anim-up' style='color:#10b981;'>▲</span> "
-        : (negDia ? "<span class='seta-anim-down' style='color:#f43f5e;'>▼</span> " : "");
+      const setaPeqDia = posDia
+        ? "<span class='seta-anim-up'>▲</span> "
+        : (negDia ? "<span class='seta-anim-down'>▼</span> " : "");
 
       cardHoje.style.borderTopColor = posDia ? "#10b981" : (negDia ? "#f43f5e" : "#38bdf8");
       const elHojeVal = document.getElementById("kpi-hoje-val");
       const elHojePct = document.getElementById("kpi-hoje-pct");
       if (elHojeVal) {
-        elHojeVal.innerHTML = oculto
-          ? "R$ •••••"
-          : (setaDiaHtml + "<span style='color:" + corDia + ";'>" + (posDia ? "+" : "") + fmtBRL(valDia) + "</span>");
+        elHojeVal.textContent = oculto ? "R$ •••••" : ((posDia ? "+" : "") + fmtBRL(valDia));
+        elHojeVal.style.color = oculto ? "inherit" : corDia;
       }
       if (elHojePct) {
         elHojePct.innerHTML = oculto
           ? "Pregão hoje: ••••"
-          : "Pregão hoje: <strong style='color:" + corDia + ";'>" + setaDiaHtml + (posDia ? "+" : "") + pctDia.toFixed(2).replace(".", ",") + "%</strong>";
+          : "Pregão hoje: <strong style='color:" + corDia + ";'>" + setaPeqDia + (posDia ? "+" : "") + pctDia.toFixed(2).replace(".", ",") + "%</strong>";
       }
     }
 
-    // 2. VARIAÇÃO NO MÊS (SETA ANIMADA NO VALOR GRANDE E NO SUBTÍTULO)
+    // 2. VARIAÇÃO NO MÊS (VALOR LIMPO EM REAIS + SETINHA ANIMADA PEQUENA SÓ NA %)
     const pctMes = Number(DATA.kpis.resultadoPct || 0);
     const valMes = Number(DATA.kpis.resultadoValor || 0);
     const posMes = pctMes > 0 || valMes > 0;
     const negMes = pctMes < 0 || valMes < 0;
     const corMes = negMes ? "#f43f5e" : (posMes ? "#10b981" : "inherit");
-    const setaMesHtml = negMes
-      ? "<span class='seta-anim-down' style='color:#f43f5e;'>▼</span> "
-      : (posMes ? "<span class='seta-anim-up' style='color:#10b981;'>▲</span> " : "");
+    const setaPeqMes = negMes
+      ? "<span class='seta-anim-down'>▼</span> "
+      : (posMes ? "<span class='seta-anim-up'>▲</span> " : "");
     const pctMesFmt = (pctMes > 0 ? "+" : "") + (pctMes * 100).toFixed(2).replace(".", ",") + "%";
 
     const elResVal = document.getElementById("kpi-resultado");
     if (elResVal) {
-      elResVal.innerHTML = oculto
-        ? "R$ •••••"
-        : (setaMesHtml + "<span style='color:" + corMes + ";'>" + (posMes && valMes > 0 ? "+" : "") + fmtBRL(valMes) + "</span>");
+      elResVal.textContent = oculto ? "R$ •••••" : ((posMes && valMes > 0 ? "+" : "") + fmtBRL(valMes));
+      elResVal.style.color = oculto ? "inherit" : corMes;
     }
     const elResSub = document.getElementById("kpi-resultado-pct");
     if (elResSub) {
       elResSub.innerHTML = oculto
         ? "Vs mês anterior: ••••"
-        : "Vs mês anterior: <strong style='color:" + corMes + ";'>" + setaMesHtml + pctMesFmt + "</strong>";
+        : "Vs mês anterior: <strong style='color:" + corMes + ";'>" + setaPeqMes + pctMesFmt + "</strong>";
     }
 
     // 3. DETALHAMENTO DE PROVENTOS NO MÊS (FIIs • Ações • RF • Extra)
