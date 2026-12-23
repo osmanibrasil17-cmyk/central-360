@@ -1,6 +1,27 @@
 (function () {
   const MESES_ORD = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
+  function getUrlApi_() {
+    return (typeof API_URL !== "undefined" ? API_URL : "") ||
+           (typeof WEB_APP_URL !== "undefined" ? WEB_APP_URL : "") ||
+           (typeof SCRIPT_URL !== "undefined" ? SCRIPT_URL : "") ||
+           localStorage.getItem("central360_radar_api") || "";
+  }
+
+  async function postProv_(payload) {
+    const url = getUrlApi_();
+    if (!url) throw new Error("URL da API não encontrada.");
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const j = await resp.json();
+    if (!j || j.ok === false) throw new Error((j && j.error) || "Erro ao atualizar provento.");
+    if (typeof DATA !== "undefined") Object.assign(DATA, j.data || j);
+    if (typeof renderAll === "function") renderAll();
+  }
+
   function obterMesAnterior_(mesStr) {
     const m = String(mesStr || "").trim().toLowerCase().match(/^([a-z]{3}\.?)\/(\d{2})$/);
     if (!m) return "";
@@ -16,27 +37,37 @@
     return MESES_ORD[idxAnt] + "/" + String(ano).padStart(2, "0");
   }
 
-  function injetarCssProventosFix_() {
-    if (document.getElementById("style-proventos-fix")) return;
-    const st = document.createElement("style");
-    st.id = "style-proventos-fix";
-    st.textContent = [
-      "#sec-proventos table th:nth-child(n+10),",
-      "#sec-proventos table td:nth-child(n+10) { display: none !important; }"
-    ].join("\n");
-    document.head.appendChild(st);
-  }
-
-  function corrigirTabelaProventos_() {
-    injetarCssProventosFix_();
+  function montarTabelaEstavelProventos_() {
     const sec = document.getElementById("sec-proventos");
     if (!sec || typeof DATA === "undefined" || !DATA) return;
 
     const card = Array.from(sec.querySelectorAll(".card")).find(c => /proventos por ativo/i.test(c.textContent || ""));
     if (!card) return;
-    const tbody = card.querySelector("tbody");
-    if (!tbody) return;
 
+    // Esconde a tabela antiga do app.js para acabar com a disputa de renderização (latejamento)
+    const tblOriginal = Array.from(card.querySelectorAll("table")).find(t => t.id !== "pf-tabela-limpa");
+    if (tblOriginal) {
+      const wrapOrig = tblOriginal.closest(".table-wrap") || tblOriginal;
+      if (wrapOrig.style.display !== "none") wrapOrig.style.display = "none";
+    }
+
+    let wrapNovo = document.getElementById("pf-wrap-limpo");
+    if (!wrapNovo) {
+      wrapNovo = document.createElement("div");
+      wrapNovo.id = "pf-wrap-limpo";
+      wrapNovo.className = "table-wrap";
+      wrapNovo.innerHTML = [
+        "<table id='pf-tabela-limpa'>",
+          "<thead><tr>",
+            "<th>ATIVO</th><th>DATA</th><th>CLASSE</th><th>COTAS</th><th>POR COTA</th><th>TOTAL PAGO</th><th>DY MÊS (%)</th><th>VS. MÊS ANT.</th><th style='text-align:right;'>AÇÕES</th>",
+          "</tr></thead>",
+          "<tbody id='pf-tbody-limpo'></tbody>",
+        "</table>"
+      ].join("");
+      card.appendChild(wrapNovo);
+    }
+
+    const tbody = document.getElementById("pf-tbody-limpo");
     const selMes = card.querySelector("select");
     const mesSel = String(selMes && selMes.value ? selMes.value : (typeof getMesAtualStr === "function" ? getMesAtualStr() : "")).trim().toLowerCase();
     const mesAntStr = obterMesAnterior_(mesSel);
@@ -62,8 +93,8 @@
     const doMes = listaProv.filter(p => String(p.mesRef || "").trim().toLowerCase() === mesSel);
     const totalMes = doMes.reduce((s, p) => s + Number(p.valor || 0), 0);
 
-    const sig = mesSel + "|" + mesAntStr + "|" + doMes.length + "|" + totalMes.toFixed(2);
-    if (tbody.dataset.pfSig === sig && tbody.querySelector(".pf-row-ok") && !tbody.querySelector("td:nth-child(10)")) return;
+    const sig = mesSel + "|" + mesAntStr + "|" + doMes.map(x => x.row + ":" + x.valor + ":" + x.obs).join(",");
+    if (tbody.dataset.pfSig === sig) return;
     tbody.dataset.pfSig = sig;
 
     const badgeTot = Array.from(card.querySelectorAll("span, div")).find(el => /total recebido:/i.test(el.textContent || ""));
@@ -74,7 +105,8 @@
       return;
     }
 
-    tbody.innerHTML = doMes.map(p => {
+    window._pfItensMes = doMes;
+    tbody.innerHTML = doMes.map((p, idx) => {
       const tk = String(p.ticker || "").trim().toUpperCase();
       const ativo = mapaAtivos[tk];
       const ehExtra = /extra|uber|99|salário|salario/i.test(String(p.classe || "") + " " + tk);
@@ -98,22 +130,42 @@
       const obsTag = p.obs ? (" <span style='font-size:11px;color:var(--text-muted);'>(" + p.obs + ")</span>") : "";
 
       return [
-        "<tr class='pf-row-ok'>",
+        "<tr>",
           "<td><strong>" + tk + "</strong>" + obsTag + "</td>",
           "<td style='white-space:nowrap;'>" + (p.data || "—") + "</td>",
-          "<td><span class='badge badge-green'>" + (p.classe || "—") + "</span></td>",
+          "<td style='white-space:nowrap;'><span class='badge badge-green'>" + (p.classe || "—") + "</span></td>",
           "<td>" + cotas + "</td>",
           "<td class='sensitive-val'>" + fmtBRL(porCota) + "</td>",
           "<td class='sensitive-val'><strong>" + fmtBRL(p.valor) + "</strong></td>",
           "<td>" + (dyMes !== null ? ("<span style='color:#10b981;font-weight:700;'>" + dyMes.toFixed(2).replace(".", ",") + "%</span>") : "—") + "</td>",
           "<td>" + vsHtml + "</td>",
-          "<td class='pf-td-del' style='text-align:right;white-space:nowrap;'>",
-            p.row ? ("<button type='button' onclick='excluirProvento(" + p.row + ")' title='Excluir' style='border:none;background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;padding:4px 8px;cursor:pointer;'>🗑️</button>") : "",
+          "<td style='text-align:right;white-space:nowrap;'>",
+            "<button type='button' class='pf-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;margin-right:4px;'>✏️</button>",
+            p.row ? ("<button type='button' onclick='excluirProvento(" + p.row + ")' title='Excluir' style='border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>🗑️</button>") : "",
           "</td>",
         "</tr>"
       ].join("");
     }).join("");
+
+    tbody.querySelectorAll(".pf-btn-ed").forEach(btn => {
+      btn.onclick = async function () {
+        const it = (window._pfItensMes || [])[Number(this.dataset.idx)];
+        if (!it || !it.row) return;
+        const novoValStr = prompt("Editar valor recebido de " + it.ticker + " (R$):", Number(it.valor || 0).toFixed(2).replace(".", ","));
+        if (novoValStr === null) return;
+        const novoVal = parseFloat(novoValStr.replace(/\./g, "").replace(",", "."));
+        if (!Number.isFinite(novoVal) || novoVal <= 0) return alert("Informe um valor válido.");
+        const novaObs = prompt("Editar observação (opcional):", it.obs || "");
+        if (novaObs === null) return;
+        try {
+          if (typeof showToast === "function") showToast("Atualizando provento...");
+          await postProv_({ action: "editar_provento", row: it.row, valor: novoVal, obs: novaObs });
+          tbody.dataset.pfSig = "";
+          if (typeof showToast === "function") showToast("Provento atualizado na planilha!");
+        } catch (e) { alert(e.message); }
+      };
+    });
   }
 
-  setInterval(corrigirTabelaProventos_, 600);
+  setInterval(montarTabelaEstavelProventos_, 600);
 })();
