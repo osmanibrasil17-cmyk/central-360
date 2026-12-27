@@ -189,5 +189,8 @@
   btn.style.cssText = "background:rgba(139,92,246,0.14);color:#7c3aed;border:1px solid rgba(139,92,246,0.35);";
   btn.textContent = "📅 Retrospectiva 2026";
   btn.onclick = () => renderizarRetrospectiva_(2026);
-  topBar.insertBefore(btn, topBar.firstChild);
-}
+      topBar.insertBefore(btn, topBar.firstChild);
+  }
+
+  setInterval(montarBotaoRetrospectiva_, 1000);
+})();
