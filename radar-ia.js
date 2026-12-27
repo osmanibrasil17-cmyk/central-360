@@ -158,7 +158,20 @@
     const inpPerg = document.createElement("input");
     inpPerg.id = "radar-ia-pergunta";
     inpPerg.type = "text";
-    inpPerg.placeholder = "Ex: Por que VGIR11 subiu hoje? ou O que aconteceu com KNCR11?";
+    inpPerg.placeholder = "Ex: Qual ativo meu tem maior desconto? ou Por que VGIR11 subiu hoje?";
+
+const barSug = el_("div", null, "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;");
+[
+  "Qual ativo meu tem maior desconto?",
+  "Quanto falta para proventos cobrirem 100% dos gastos?",
+  "Como está minha alocação hoje?"
+].forEach(sugTxt => {
+  const bSug = el_("button", sugTxt, "font-size:11px !important;height:26px !important;padding:0 10px !important;border-radius:999px !important;background:rgba(56,189,248,0.12);color:#0284c7;border:1px solid rgba(56,189,248,0.3);cursor:pointer;");
+  bSug.type = "button";
+  bSug.onclick = () => { inpPerg.value = sugTxt; btnPerg.click(); };
+  barSug.appendChild(bSug);
+});
+boxPergunta.appendChild(barSug);
     inpPerg.style.cssText = "flex:1;min-width:230px;";
 
     const btnPerg = el_("button", "✨ Perguntar", "background:#0284c7;color:#ffffff;border:none;white-space:nowrap;");
