@@ -152,22 +152,21 @@
     });
   }
 
-  function montarBotaoIR_() {
-    const topBar = document.querySelector(".top-actions") || document.querySelector("#sec-visao")?.parentElement?.querySelector("header div:last-child");
-    if (!topBar || document.getElementById("btn-informe-ir")) return;
+function montarBotaoIR_() {
+  if (document.getElementById("btn-informe-ir")) return;
+  const btnAt = Array.from(document.querySelectorAll("button")).find(b => /atualizar/i.test(b.textContent || ""));
+  const topBar = btnAt ? btnAt.parentElement : null;
+  if (!topBar) return;
 
-    const btn = document.createElement("button");
-    btn.id = "btn-informe-ir";
-    btn.type = "button";
-    btn.className = "btn";
-    btn.style.cssText = "background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.35);";
-    btn.textContent = "🧾 Informe IR";
-    btn.onclick = () => abrirModalIR_(2026);
+  const btn = document.createElement("button");
+  btn.id = "btn-informe-ir";
+  btn.type = "button";
+  btn.className = "btn";
+  btn.style.cssText = "background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.35);";
+  btn.textContent = "🧾 Informe IR";
+  btn.onclick = () => abrirModalIR_(2026);
 
-    const btnRetro = document.getElementById("btn-retrospectiva-anual");
-    if (btnRetro) btnRetro.insertAdjacentElement("afterend", btn);
-    else topBar.insertBefore(btn, topBar.firstChild);
-  }
-
-  setInterval(montarBotaoIR_, 1000);
-})();
+  const btnRetro = document.getElementById("btn-retrospectiva-anual");
+  if (btnRetro) btnRetro.insertAdjacentElement("afterend", btn);
+  else topBar.insertBefore(btn, topBar.firstChild);
+}
