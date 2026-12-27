@@ -168,5 +168,8 @@ function montarBotaoIR_() {
 
   const btnRetro = document.getElementById("btn-retrospectiva-anual");
   if (btnRetro) btnRetro.insertAdjacentElement("afterend", btn);
-  else topBar.insertBefore(btn, topBar.firstChild);
-}
+      else topBar.insertBefore(btn, topBar.firstChild);
+  }
+
+  setInterval(montarBotaoIR_, 1000);
+})();
