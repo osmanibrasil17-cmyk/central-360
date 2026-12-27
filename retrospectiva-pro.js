@@ -177,18 +177,17 @@
   }
 
   function montarBotaoRetrospectiva_() {
-    const topBar = document.querySelector(".top-actions") || document.querySelector("#sec-visao")?.parentElement?.querySelector("header div:last-child");
-    if (!topBar || document.getElementById("btn-retrospectiva-anual")) return;
+  if (document.getElementById("btn-retrospectiva-anual")) return;
+  const btnAt = Array.from(document.querySelectorAll("button")).find(b => /atualizar/i.test(b.textContent || ""));
+  const topBar = btnAt ? btnAt.parentElement : null;
+  if (!topBar) return;
 
-    const btn = document.createElement("button");
-    btn.id = "btn-retrospectiva-anual";
-    btn.type = "button";
-    btn.className = "btn";
-    btn.style.cssText = "background:rgba(139,92,246,0.14);color:#7c3aed;border:1px solid rgba(139,92,246,0.35);";
-    btn.textContent = "📅 Retrospectiva 2026";
-    btn.onclick = () => renderizarRetrospectiva_(2026);
-    topBar.insertBefore(btn, topBar.firstChild);
-  }
-
-  setInterval(montarBotaoRetrospectiva_, 1000);
-})();
+  const btn = document.createElement("button");
+  btn.id = "btn-retrospectiva-anual";
+  btn.type = "button";
+  btn.className = "btn";
+  btn.style.cssText = "background:rgba(139,92,246,0.14);color:#7c3aed;border:1px solid rgba(139,92,246,0.35);";
+  btn.textContent = "📅 Retrospectiva 2026";
+  btn.onclick = () => renderizarRetrospectiva_(2026);
+  topBar.insertBefore(btn, topBar.firstChild);
+}
