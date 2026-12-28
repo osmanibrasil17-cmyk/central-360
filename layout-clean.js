@@ -219,24 +219,72 @@
   function padronizarCardsBarrasVisao_() {
     const secVisao = document.getElementById("sec-visao");
     if (!secVisao) return;
+
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+
     secVisao.querySelectorAll(".card").forEach(card => {
-      if (card.id === "card-barra-alocacao-visao" || card.id === "card-kpi-hoje") return;
+      if (card.id === "card-kpi-hoje") return;
       const txt = card.textContent || "";
-      if (/cobertura de gastos|origem da renda/i.test(txt)) {
+
+      if (card.id === "card-barra-alocacao-visao" || /cobertura de gastos|origem da renda/i.test(txt)) {
         card.style.padding = "10px 14px";
         card.style.marginBottom = "10px";
-        const primeiroDiv = card.querySelector("div, h3, h4");
-        if (primeiroDiv && /cobertura de gastos|origem da renda/i.test(primeiroDiv.textContent || "")) {
-          primeiroDiv.style.fontSize = "12px";
-          primeiroDiv.style.fontWeight = "800";
-          primeiroDiv.style.textTransform = "uppercase";
-          primeiroDiv.style.letterSpacing = "0.02em";
-          primeiroDiv.style.marginBottom = "4px";
+
+        // Padroniza o título dos 3 cards de barra exatamente igual
+        const hdr = card.firstElementChild;
+        if (hdr) {
+          const tituloEl = hdr.querySelector("h3, h4, span, div") || hdr;
+          tituloEl.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
+          tituloEl.style.fontSize = "12px";
+          tituloEl.style.fontWeight = "800";
+          tituloEl.style.textTransform = "uppercase";
+          tituloEl.style.letterSpacing = "0.02em";
+          tituloEl.style.color = "var(--text, #0f172a)";
+          tituloEl.style.margin = "0";
+        }
+
+        // Padroniza a legenda de "Cobertura de Gastos" no mesmo estilo das outras 2 barras
+        if (/cobertura de gastos/i.test(txt) && typeof DATA !== "undefined" && DATA && DATA.despesas) {
+          const base = Number(DATA.despesas.gastoMes || 0) + Number(DATA.despesas.saldoMes || 0);
+          const gasto = Number(DATA.despesas.gastoMes || 0);
+          const sobra = Math.max(0, Number(DATA.despesas.saldoMes || 0));
+          const pctGasto = base > 0 ? ((gasto / base) * 100).toFixed(1).replace(".", ",") : "0,0";
+          const pctSobra = base > 0 ? ((sobra / base) * 100).toFixed(1).replace(".", ",") : "0,0";
+
+          const fmtV = (v) => oculto ? "••••" : fmtBRL(v);
+          const divs = Array.from(card.children);
+          const rodape = divs[divs.length - 1];
+          if (rodape && rodape !== hdr) {
+            const sig = oculto + ":" + gasto + ":" + sobra;
+            if (rodape.dataset.padraoSig !== sig) {
+              rodape.dataset.padraoSig = sig;
+              rodape.style.cssText = "display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:6px;";
+              rodape.innerHTML = [
+                "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
+                  "<span style='width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;'></span>",
+                  "<span style='color:var(--text-muted);'>Gasto no Mês:</span>",
+                  "<strong>" + fmtV(gasto) + "</strong>",
+                  "<span style='color:#f59e0b;font-weight:700;'>(" + pctGasto + "%)</span>",
+                "</div>",
+                "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
+                  "<span style='width:8px;height:8px;border-radius:50%;background:#10b981;flex-shrink:0;'></span>",
+                  "<span style='color:var(--text-muted);'>Sobra Livre:</span>",
+                  "<strong>" + fmtV(sobra) + "</strong>",
+                  "<span style='color:#10b981;font-weight:700;'>(" + pctSobra + "%)</span>",
+                "</div>",
+                "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
+                  "<span style='width:8px;height:8px;border-radius:50%;background:#0284c7;flex-shrink:0;'></span>",
+                  "<span style='color:var(--text-muted);'>Base Total:</span>",
+                  "<strong>" + fmtV(base) + "</strong>",
+                "</div>"
+              ].join("");
+            }
+          }
         }
       }
     });
   }
-
+  
   function reorganizarAbasEMenu_() {
     const refBtnInv = document.querySelector('.nav-item[data-nav="investimentos"]');
     const navMenu = refBtnInv ? refBtnInv.parentElement : null;
