@@ -36,13 +36,28 @@
       const st = document.createElement("style");
       st.id = "style-layout-clean";
       st.textContent = [
+        "#sec-visao .card {",
+        "  padding: 10px 14px !important;",
+        "  margin-bottom: 10px !important;",
+        "  border-radius: 14px !important;",
+        "}",
+        "#sec-visao h3, #sec-visao .card-title, #sec-visao .bar-title, #sec-visao .prog-title {",
+        "  font-size: 12px !important;",
+        "  font-weight: 800 !important;",
+        "  text-transform: uppercase !important;",
+        "  letter-spacing: 0.02em !important;",
+        "  line-height: 1.25 !important;",
+        "  margin: 0 0 6px 0 !important;",
+        "}",
+        "#sec-visao .progress-track, #sec-visao .bar-bg, #sec-visao .prog-bar-wrap {",
+        "  height: 8px !important;",
+        "  margin: 5px 0 !important;",
+        "}",
         "@media (min-width: 768px) {",
         "  #sec-visao .kpi-grid, #sec-visao .grid-4, #sec-visao > div:first-child { gap: 10px !important; margin-bottom: 10px !important; }",
-        "  #sec-visao .kpi-card, #sec-visao .card { padding: 12px 14px !important; margin-bottom: 10px !important; border-radius: 16px !important; }",
         "  #sec-visao .kpi-lbl, #sec-visao .kpi-label { font-size: 11px !important; margin-bottom: 2px !important; }",
         "  #sec-visao .kpi-val, #sec-visao .kpi-value { font-size: 20px !important; line-height: 1.15 !important; margin: 2px 0 !important; }",
         "  #sec-visao .kpi-sub { font-size: 11px !important; margin-top: 2px !important; }",
-        "  #sec-visao h3 { font-size: 14px !important; margin-bottom: 8px !important; }",
         "  #grid-termometro { gap: 8px !important; }",
         "  .term-pill { padding: 7px 11px !important; }",
         "}"
@@ -105,6 +120,121 @@
       ].join("\n");
       document.head.appendChild(swStyle);
     }
+  }
+
+  function montarBarraAlocacaoPatrimonio_() {
+    const secVisao = document.getElementById("sec-visao");
+    const grid = secVisao ? secVisao.querySelector(".grid-4") : null;
+    if (!secVisao || !grid || typeof DATA === "undefined" || !DATA) return;
+
+    const rv = Array.isArray(DATA.ativosRV) ? DATA.ativosRV : [];
+    const rf = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : [];
+
+    let valRF = 0;
+    let valFIIsTodos = 0;
+    let valAcoes = 0;
+    let valEtfCriptoRico = 0;
+    let valBtcBinance = 0;
+
+    rv.forEach(a => {
+      const v = Number(a.atual || 0);
+      if (v <= 0) return;
+      const tk = String(a.ticker || "").toUpperCase();
+      const cls = String(a.classe || "").toLowerCase();
+      if (/cripto|etf/.test(cls) || /qbtc|hash|bith|ethe/.test(tk.toLowerCase())) {
+        valEtfCriptoRico += v;
+      } else if (/fii|fiagro|infra|cetipado/.test(cls)) {
+        valFIIsTodos += v;
+      } else {
+        valAcoes += v;
+      }
+    });
+
+    rf.forEach(r => {
+      const v = Number(r.atual || 0);
+      if (v <= 0) return;
+      const mix = (String(r.instituicao || "") + " " + String(r.produto || "") + " " + String(r.classe || "")).toLowerCase();
+      if (/cripto|bitcoin|btc|binance/.test(mix)) {
+        valBtcBinance += v;
+      } else {
+        valRF += v;
+      }
+    });
+
+    const total = valRF + valFIIsTodos + valAcoes + valEtfCriptoRico + valBtcBinance;
+    if (total <= 0) return;
+
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+    const fmtV = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
+
+    const blocos = [
+      { nome: "Renda Fixa", val: valRF, cor: "#0284c7" },
+      { nome: "FIIs & Fundos", val: valFIIsTodos, cor: "#10b981" },
+      { nome: "Ações", val: valAcoes, cor: "#8b5cf6" },
+      { nome: "ETF Cripto (Rico)", val: valEtfCriptoRico, cor: "#f59e0b" },
+      { nome: "Bitcoin (Binance)", val: valBtcBinance, cor: "#ea580c" }
+    ].filter(b => b.val > 0);
+
+    let cardAloc = document.getElementById("card-barra-alocacao-visao");
+    if (!cardAloc) {
+      cardAloc = document.createElement("div");
+      cardAloc.id = "card-barra-alocacao-visao";
+      cardAloc.className = "card";
+      grid.insertAdjacentElement("afterend", cardAloc);
+    }
+
+    const sig = oculto + "|" + blocos.map(b => b.nome + ":" + b.val.toFixed(0)).join("|");
+    if (cardAloc.dataset.sig === sig) return;
+    cardAloc.dataset.sig = sig;
+
+    const segsHtml = blocos.map(b => {
+      const pct = (b.val / total) * 100;
+      return "<div title='" + b.nome + ": " + pct.toFixed(1) + "%' style='width:" + pct.toFixed(2) + "%;height:100%;background:" + b.cor + ";transition:width 0.4s ease;'></div>";
+    }).join("");
+
+    const legHtml = blocos.map(b => {
+      const pct = ((b.val / total) * 100).toFixed(1).replace(".", ",");
+      return "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>" +
+        "<span style='width:8px;height:8px;border-radius:50%;background:" + b.cor + ";flex-shrink:0;'></span>" +
+        "<span style='color:var(--text-muted);'>" + b.nome + ":</span>" +
+        "<strong>" + fmtV(b.val) + "</strong>" +
+        "<span style='color:" + b.cor + ";font-weight:700;'>(" + pct + "%)</span>" +
+      "</div>";
+    }).join("");
+
+    cardAloc.innerHTML = [
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>",
+        "<h3 style='margin:0;font-size:12px !important;'>📊 DISTRIBUIÇÃO DO PATRIMÔNIO POR CLASSE</h3>",
+        "<span style='font-size:11px;color:var(--text-muted);'>FII + Fiagro + Infra + Cetipado agrupados</span>",
+      "</div>",
+      "<div style='width:100%;height:9px;border-radius:999px;background:rgba(148,163,184,0.18);overflow:hidden;display:flex;gap:2px;margin-bottom:8px;'>",
+        segsHtml,
+      "</div>",
+      "<div style='display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;'>",
+        legHtml,
+      "</div>"
+    ].join("");
+  }
+
+  function padronizarCardsBarrasVisao_() {
+    const secVisao = document.getElementById("sec-visao");
+    if (!secVisao) return;
+    secVisao.querySelectorAll(".card").forEach(card => {
+      if (card.id === "card-barra-alocacao-visao" || card.id === "card-kpi-hoje") return;
+      const txt = card.textContent || "";
+      if (/cobertura de gastos|origem da renda/i.test(txt)) {
+        card.style.padding = "10px 14px";
+        card.style.marginBottom = "10px";
+        const primeiroDiv = card.querySelector("div, h3, h4");
+        if (primeiroDiv && /cobertura de gastos|origem da renda/i.test(primeiroDiv.textContent || "")) {
+          primeiroDiv.style.fontSize = "12px";
+          primeiroDiv.style.fontWeight = "800";
+          primeiroDiv.style.textTransform = "uppercase";
+          primeiroDiv.style.letterSpacing = "0.02em";
+          primeiroDiv.style.marginBottom = "4px";
+        }
+      }
+    });
   }
 
   function reorganizarAbasEMenu_() {
@@ -220,7 +350,6 @@
     if (typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
 
-    // 1. 5º CARD: CARTEIRA HOJE (VALOR LIMPO EM REAIS + SETINHA ANIMADA PEQUENA SÓ NA %)
     const grid = document.querySelector("#sec-visao .grid-4");
     if (grid) {
       let cardHoje = document.getElementById("card-kpi-hoje");
@@ -262,7 +391,6 @@
       }
     }
 
-    // 2. VARIAÇÃO NO MÊS (VALOR LIMPO EM REAIS + SETINHA ANIMADA PEQUENA SÓ NA %)
     const pctMes = Number(DATA.kpis.resultadoPct || 0);
     const valMes = Number(DATA.kpis.resultadoValor || 0);
     const posMes = pctMes > 0 || valMes > 0;
@@ -285,7 +413,6 @@
         : "Vs mês anterior: <strong style='color:" + corMes + ";'>" + setaPeqMes + pctMesFmt + "</strong>";
     }
 
-    // 3. DETALHAMENTO DE PROVENTOS NO MÊS (FIIs • Ações • RF • Extra)
     const kpiProv = document.getElementById("kpi-proventos");
     if (kpiProv && kpiProv.parentElement) {
       const subProv = kpiProv.parentElement.querySelector(".kpi-sub");
@@ -311,8 +438,10 @@
   function loopLayoutClean_() {
     injetarCssCompacto_();
     reorganizarAbasEMenu_();
-    atualizarDueloDuplo_();
     atualizarCardsKpiVisao_();
+    montarBarraAlocacaoPatrimonio_();
+    padronizarCardsBarrasVisao_();
+    atualizarDueloDuplo_();
   }
 
   loopLayoutClean_();
