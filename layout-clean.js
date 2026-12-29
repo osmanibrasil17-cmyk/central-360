@@ -49,10 +49,6 @@
         "  line-height: 1.25 !important;",
         "  margin: 0 0 6px 0 !important;",
         "}",
-        "#sec-visao .progress-track, #sec-visao .bar-bg, #sec-visao .prog-bar-wrap {",
-        "  height: 8px !important;",
-        "  margin: 5px 0 !important;",
-        "}",
         "@media (min-width: 768px) {",
         "  #sec-visao .kpi-grid, #sec-visao .grid-4, #sec-visao > div:first-child { gap: 10px !important; margin-bottom: 10px !important; }",
         "  #sec-visao .kpi-lbl, #sec-visao .kpi-label { font-size: 11px !important; margin-bottom: 2px !important; }",
@@ -150,16 +146,16 @@
       }
     });
 
- rf.forEach(r => {
-   const v = Number(r.atual || 0);
-   if (v <= 0) return;
-   const cls = String(r.classe || "").toLowerCase();
-   if (/cripto/.test(cls)) {
-     valBtcBinance += v;
-   } else {
-     valRF += v;
-   }
- });
+    rf.forEach(r => {
+      const v = Number(r.atual || 0);
+      if (v <= 0) return;
+      const cls = String(r.classe || "").toLowerCase();
+      if (/cripto/.test(cls)) {
+        valBtcBinance += v;
+      } else {
+        valRF += v;
+      }
+    });
 
     const total = valRF + valFIIsTodos + valAcoes + valEtfCriptoRico + valBtcBinance;
     if (total <= 0) return;
@@ -167,13 +163,14 @@
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
     const fmtV = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
 
+    // Ordena do MAIOR para o MENOR
     const blocos = [
       { nome: "Renda Fixa", val: valRF, cor: "#0284c7" },
       { nome: "FIIs & Fundos", val: valFIIsTodos, cor: "#10b981" },
       { nome: "Ações", val: valAcoes, cor: "#8b5cf6" },
-      { nome: "ETF Cripto (Rico)", val: valEtfCriptoRico, cor: "#f59e0b" },
-      { nome: "Bitcoin (Binance)", val: valBtcBinance, cor: "#ea580c" }
-    ].filter(b => b.val > 0);
+      { nome: "Bitcoin (Binance)", val: valBtcBinance, cor: "#ea580c" },
+      { nome: "ETF Cripto (Rico)", val: valEtfCriptoRico, cor: "#f59e0b" }
+    ].filter(b => b.val > 0).sort((a, b) => b.val - a.val);
 
     let cardAloc = document.getElementById("card-barra-alocacao-visao");
     if (!cardAloc) {
@@ -189,7 +186,7 @@
 
     const segsHtml = blocos.map(b => {
       const pct = (b.val / total) * 100;
-      return "<div title='" + b.nome + ": " + pct.toFixed(1) + "%' style='width:" + pct.toFixed(2) + "%;height:100%;background:" + b.cor + ";transition:width 0.4s ease;'></div>";
+      return "<div title='" + b.nome + ": " + pct.toFixed(1) + "%' style='width:" + pct.toFixed(2) + "%;height:100%;background:" + b.cor + ";border-radius:3px;transition:width 0.4s ease;'></div>";
     }).join("");
 
     const legHtml = blocos.map(b => {
@@ -204,10 +201,10 @@
 
     cardAloc.innerHTML = [
       "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>",
-        "<h3 style='margin:0;font-size:12px !important;'>📊 DISTRIBUIÇÃO DO PATRIMÔNIO POR CLASSE</h3>",
-        "<span style='font-size:11px;color:var(--text-muted);'>FII + Fiagro + Infra + Cetipado agrupados</span>",
+        "<h3 style='margin:0;font-size:12px !important;font-weight:800 !important;'>📊 DISTRIBUIÇÃO DO PATRIMÔNIO POR CLASSE</h3>",
+        "<span style='font-size:11px;color:var(--text-muted);'>Maior → Menor</span>",
       "</div>",
-      "<div style='width:100%;height:9px;border-radius:999px;background:rgba(148,163,184,0.18);overflow:hidden;display:flex;gap:2px;margin-bottom:8px;'>",
+      "<div style='width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;display:flex;gap:3px;padding:1px;margin-bottom:8px;'>",
         segsHtml,
       "</div>",
       "<div style='display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;'>",
@@ -221,6 +218,7 @@
     if (!secVisao) return;
 
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+    const fmtV = (v) => oculto ? "••••" : fmtBRL(v);
 
     secVisao.querySelectorAll(".card").forEach(card => {
       if (card.id === "card-kpi-hoje") return;
@@ -230,10 +228,9 @@
         card.style.padding = "10px 14px";
         card.style.marginBottom = "10px";
 
-        // Padroniza o título dos 3 cards de barra exatamente igual
         const hdr = card.firstElementChild;
         if (hdr) {
-          const tituloEl = hdr.querySelector("h3, h4, span, div") || hdr;
+          const tituloEl = hdr.querySelector("h3, h4, strong, span, div") || hdr;
           tituloEl.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
           tituloEl.style.fontSize = "12px";
           tituloEl.style.fontWeight = "800";
@@ -243,7 +240,24 @@
           tituloEl.style.margin = "0";
         }
 
-        // Padroniza a legenda de "Cobertura de Gastos" no mesmo estilo das outras 2 barras
+        // Padroniza trilha de barra com gap limpo (idêntico à barra de patrimônio)
+        card.querySelectorAll("div").forEach(d => {
+          const st = d.style;
+          if (st && st.borderRadius && /999|10px|8px/.test(st.borderRadius) && d.children.length >= 1 && d.id !== "card-barra-alocacao-visao") {
+            if (d.offsetHeight > 0 && d.offsetHeight <= 18) {
+              d.style.height = "10px";
+              d.style.display = "flex";
+              d.style.gap = "3px";
+              d.style.padding = "1px";
+              d.style.background = "rgba(148,163,184,0.16)";
+              Array.from(d.children).forEach(seg => {
+                seg.style.borderRadius = "3px";
+                seg.style.height = "100%";
+              });
+            }
+          }
+        });
+
         if (/cobertura de gastos/i.test(txt) && typeof DATA !== "undefined" && DATA && DATA.despesas) {
           const base = Number(DATA.despesas.gastoMes || 0) + Number(DATA.despesas.saldoMes || 0);
           const gasto = Number(DATA.despesas.gastoMes || 0);
@@ -251,7 +265,6 @@
           const pctGasto = base > 0 ? ((gasto / base) * 100).toFixed(1).replace(".", ",") : "0,0";
           const pctSobra = base > 0 ? ((sobra / base) * 100).toFixed(1).replace(".", ",") : "0,0";
 
-          const fmtV = (v) => oculto ? "••••" : fmtBRL(v);
           const divs = Array.from(card.children);
           const rodape = divs[divs.length - 1];
           if (rodape && rodape !== hdr) {
@@ -284,7 +297,7 @@
       }
     });
   }
-  
+
   function reorganizarAbasEMenu_() {
     const refBtnInv = document.querySelector('.nav-item[data-nav="investimentos"]');
     const navMenu = refBtnInv ? refBtnInv.parentElement : null;
@@ -310,12 +323,25 @@
       mainArea.appendChild(secOp);
     }
 
+    // Ordem intuitiva na aba Operar & Fechar:
+    // 1º: Fechamento da Conta / Renda Fixa (topo)
+    // 2º: Registrar Ordem Compra/Venda (meio)
+    // 3º: Histórico de Encerrados + Importar Nota em Lote (embaixo)
     const cardFech = document.getElementById("card-fechamento-rf");
-    if (cardFech && cardFech.parentElement !== secOp) secOp.appendChild(cardFech);
+    if (cardFech && secOp.firstElementChild !== cardFech) {
+      secOp.insertBefore(cardFech, secOp.firstChild);
+    }
 
     const inpOrdem = document.getElementById("ord-ticker");
     const cardOrdem = inpOrdem ? inpOrdem.closest(".card") : null;
-    if (cardOrdem && cardOrdem.parentElement !== secOp) secOp.appendChild(cardOrdem);
+    if (cardOrdem && cardFech && cardFech.nextElementSibling !== cardOrdem) {
+      cardFech.insertAdjacentElement("afterend", cardOrdem);
+    }
+
+    const cardNota = document.getElementById("card-nota-lote");
+    if (cardNota && secOp.lastElementChild !== cardNota) {
+      secOp.appendChild(cardNota);
+    }
 
     const btnVal = document.querySelector('.nav-item[data-nav="valuation"]');
     const btnAp = document.querySelector('.nav-item[data-nav="aporte"]');
@@ -495,3 +521,4 @@
   loopLayoutClean_();
   setInterval(loopLayoutClean_, 800);
 })();
+
