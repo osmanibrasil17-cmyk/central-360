@@ -150,16 +150,16 @@
       }
     });
 
-    rf.forEach(r => {
-      const v = Number(r.atual || 0);
-      if (v <= 0) return;
-      const mix = (String(r.instituicao || "") + " " + String(r.produto || "") + " " + String(r.classe || "")).toLowerCase();
-      if (/cripto|bitcoin|btc|binance/.test(mix)) {
-        valBtcBinance += v;
-      } else {
-        valRF += v;
-      }
-    });
+ rf.forEach(r => {
+   const v = Number(r.atual || 0);
+   if (v <= 0) return;
+   const cls = String(r.classe || "").toLowerCase();
+   if (/cripto/.test(cls)) {
+     valBtcBinance += v;
+   } else {
+     valRF += v;
+   }
+ });
 
     const total = valRF + valFIIsTodos + valAcoes + valEtfCriptoRico + valBtcBinance;
     if (total <= 0) return;
