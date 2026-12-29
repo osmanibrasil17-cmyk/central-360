@@ -118,12 +118,13 @@
     }
   }
 
+  const MESES_LISTA = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
   function normMesBarra_(s) {
     const raw = String(s || "").trim().toLowerCase().replace(/\./g, "");
     const mIso = raw.match(/^(\d{4})-(\d{2})/);
     if (mIso) {
-      const mm = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-      return (mm[Number(mIso[2]) - 1] || "") + "/" + mIso[1].slice(-2);
+      return (MESES_LISTA[Number(mIso[2]) - 1] || "") + "/" + mIso[1].slice(-2);
     }
     return raw;
   }
@@ -133,33 +134,54 @@
     return p.length === 2 ? (p[0] + "./" + p[1]) : norm;
   }
 
+  function mesAnteriorDe_(norm) {
+    const p = String(norm || "").split("/");
+    if (p.length !== 2) return "";
+    const idx = MESES_LISTA.indexOf(p[0]);
+    let ano = Number(p[1]);
+    if (idx === -1) return "";
+    let idxAnt = idx - 1;
+    if (idxAnt < 0) {
+      idxAnt = 11;
+      ano = ano - 1;
+    }
+    return MESES_LISTA[idxAnt] + "/" + String(ano).padStart(2, "0");
+  }
+
+  // Seletor limpo: [Mês Atual] + [Mês Anterior / Histórico ▾]
   function criarSeletorMesesBarra_(listaMesesNorm, mesAtivoNorm, onChangeMes) {
     const unicos = Array.from(new Set(listaMesesNorm.filter(Boolean)));
-    const top2 = unicos.slice(0, 2);
-    const outros = unicos.slice(2);
+    const mesPrincipal = unicos[0] || mesAtivoNorm;
+    const anteriores = unicos.slice(1);
 
     const wrap = document.createElement("div");
-    wrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;";
+    wrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;";
 
-    top2.forEach(mNorm => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const ativo = mNorm === mesAtivoNorm;
-      btn.textContent = formatarMesBonito_(mNorm);
-      btn.style.cssText = "height:24px !important;padding:0 9px !important;font-size:11px !important;border-radius:999px !important;border:none;cursor:pointer;font-weight:700;" +
-        (ativo ? "background:#0284c7;color:#ffffff;" : "background:rgba(148,163,184,0.16);color:var(--text);");
-      btn.onclick = (e) => { e.stopPropagation(); onChangeMes(mNorm); };
-      wrap.appendChild(btn);
-    });
+    const btnAtual = document.createElement("button");
+    btnAtual.type = "button";
+    const isAtualAtivo = mesAtivoNorm === mesPrincipal;
+    btnAtual.textContent = formatarMesBonito_(mesPrincipal);
+    btnAtual.style.cssText = "height:24px !important;padding:0 10px !important;font-size:11px !important;border-radius:999px !important;border:none;cursor:pointer;font-weight:700;" +
+      (isAtualAtivo ? "background:#0284c7;color:#ffffff;" : "background:rgba(148,163,184,0.16);color:var(--text);");
+    btnAtual.onclick = (e) => { e.stopPropagation(); onChangeMes(mesPrincipal); };
+    wrap.appendChild(btnAtual);
 
-    if (outros.length > 0) {
+    if (anteriores.length > 0) {
       const sel = document.createElement("select");
-      const outroAtivo = outros.includes(mesAtivoNorm);
-      sel.style.cssText = "height:24px !important;padding:0 8px !important;font-size:11px !important;border-radius:999px !important;cursor:pointer;font-weight:700;" +
-        (outroAtivo ? "background:#0284c7;color:#ffffff;border:none !important;" : "background:rgba(148,163,184,0.16);color:var(--text);");
-      sel.innerHTML = "<option value=''" + (!outroAtivo ? " selected" : "") + ">Outros ▾</option>" +
-        outros.map(mNorm => "<option value='" + mNorm + "'" + (mNorm === mesAtivoNorm ? " selected" : "") + ">" + formatarMesBonito_(mNorm) + "</option>").join("");
+      const isAntAtivo = anteriores.includes(mesAtivoNorm);
+      const mesExibido = isAntAtivo ? mesAtivoNorm : anteriores[0];
+      sel.title = "Escolher mês anterior";
+      sel.style.cssText = "height:24px !important;padding:0 9px !important;font-size:11px !important;border-radius:999px !important;cursor:pointer;font-weight:700;" +
+        (isAntAtivo ? "background:#0284c7;color:#ffffff;border:none !important;" : "background:rgba(148,163,184,0.16);color:var(--text);");
+      sel.innerHTML = anteriores.map(mNorm =>
+        "<option value='" + mNorm + "'" + (mNorm === mesExibido ? " selected" : "") + ">" + formatarMesBonito_(mNorm) + "</option>"
+      ).join("");
       sel.onchange = (e) => { if (e.target.value) onChangeMes(e.target.value); };
+      sel.onclick = (e) => {
+        if (!isAntAtivo && sel.value) {
+          onChangeMes(sel.value);
+        }
+      };
       wrap.appendChild(sel);
     }
     return wrap;
@@ -286,7 +308,7 @@
     const cardCob = Array.from(secVisao.querySelectorAll(".card")).find(c => /cobertura de gastos/i.test(c.textContent || ""));
     const ancora = cardCob || cardAloc;
 
-    // 1. ORIGEM DA RENDA & PROVENTOS NO MÊS (com seletor de todos os meses)
+    // 1. ORIGEM DA RENDA & PROVENTOS NO MÊS
     if (ancora && Array.isArray(DATA.matrizProv)) {
       let cardOrigem = document.getElementById("card-barra-origem-renda");
       if (!cardOrigem) {
@@ -357,7 +379,7 @@
       }
     }
 
-    // 2. COBERTURA DE GASTOS PELA RENDA PASSIVA (com seletor de todos os meses)
+    // 2. COBERTURA DE GASTOS PELA RENDA PASSIVA (Base Total = Total Colhido do mês anterior incluindo Renda Extra)
     if (cardCob && DATA.despesas) {
       const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
       const listaMesesCob = hist.map(h => normMesBarra_(h.mes)).filter(Boolean);
@@ -368,17 +390,20 @@
       const rowHist = hist.find(h => normMesBarra_(h.mes) === mesEscolhido);
       const detDesp = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
       const somaDet = detDesp.filter(d => normMesBarra_(d.mesRef) === mesEscolhido).reduce((s, d) => s + Number(d.valor || 0), 0);
+
+      // Orçamento do mês escolhido = Total Colhido (Investimentos + Renda Extra) do mês anterior
+      const mesAntDoEscolhido = mesAnteriorDe_(mesEscolhido);
       const matProv = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
-      const rowProv = matProv.find(m => normMesBarra_(m.mes) === mesEscolhido);
-      const entrProv = rowProv ? Number(rowProv.total || 0) : 0;
+      const rowProvAnt = matProv.find(m => normMesBarra_(m.mes) === mesAntDoEscolhido);
+      const colhidoAntCompleto = rowProvAnt ? Number(rowProvAnt.total || 0) : 0;
 
       const gasto = rowHist && Number(rowHist.gastos) > 0
         ? Number(rowHist.gastos)
         : (somaDet > 0 ? somaDet : (mesEscolhido === mesAtualDef ? Number(DATA.despesas.gastoMes || 0) : 0));
 
-      const base = rowHist && Number(rowHist.entradas) > 0
-        ? Number(rowHist.entradas)
-        : (entrProv > 0 ? entrProv : (mesEscolhido === mesAtualDef ? (gasto + Number(DATA.despesas.saldoMes || 0)) : 0));
+      const base = colhidoAntCompleto > 0
+        ? colhidoAntCompleto
+        : (rowHist && Number(rowHist.entradas) > 0 ? Number(rowHist.entradas) : (mesEscolhido === mesAtualDef ? (gasto + Number(DATA.despesas.saldoMes || 0)) : 0));
 
       const sobra = Math.max(0, base - gasto);
       const pctGastoNum = base > 0 ? Math.min(100, (gasto / base) * 100) : 0;
@@ -414,7 +439,7 @@
             "</div>",
             "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
               "<span style='width:8px;height:8px;border-radius:50%;background:#0284c7;flex-shrink:0;'></span>",
-              "<span style='color:var(--text-muted);'>Base Total:</span>",
+              "<span style='color:var(--text-muted);'>Base (" + formatarMesBonito_(mesAntDoEscolhido) + "):</span>",
               "<strong>" + fmtV(base) + "</strong>",
             "</div>",
           "</div>"
