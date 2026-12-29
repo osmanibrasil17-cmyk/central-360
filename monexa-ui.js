@@ -49,38 +49,47 @@
   function alternarTabelaOriginal_(mostrarTabela) {
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv) return;
+
     Array.from(secInv.children).forEach(el => {
       if (el.id === "mx-investimentos-root" || el.id === "card-fechamento-rf") return;
+      if (el.id === "card-rf-encerrados" || el.id === "card-cripto-separado") {
+        el.style.display = "none";
+        return;
+      }
       el.style.display = mostrarTabela ? "" : "none";
     });
 
-    if (mostrarTabela) {
+    if (mostrarTabela && typeof DATA !== "undefined" && DATA) {
       secInv.querySelectorAll(".card, .table-wrap, table").forEach(node => {
-        if (node.closest("#mx-investimentos-root")) return;
+        if (node.closest("#mx-investimentos-root") || node.id === "card-rf-encerrados" || node.id === "card-cripto-separado") return;
         if (node.style.display === "none") node.style.display = "";
       });
 
-      // Garante que a tabela de Renda Fixa & Cripto (#tbl-rf) esteja sempre preenchida
+      // Preenche a tabela de Renda Fixa & Cripto (#tbl-rf) com TODOS os ativos ativos (16 RF + Binance)
       const tblRf = document.getElementById("tbl-rf");
-      if (tblRf && typeof DATA !== "undefined" && DATA && Array.isArray(DATA.ativosRF)) {
+      if (tblRf && Array.isArray(DATA.ativosRF)) {
         const tbody = tblRf.querySelector("tbody");
-        if (tbody && tbody.children.length === 0) {
+        if (tbody) {
           const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
           const valFmt = (v) => oculto ? "R$ ••••" : fmtBRL(v);
           const validos = DATA.ativosRF.filter(r => Number(r.atual || 0) > 0 || Number(r.investido || 0) > 0);
-          tbody.innerHTML = validos.map(r => {
-            const luc = Number(r.atual || 0) - Number(r.investido || 0);
-            return [
-              "<tr>",
-                "<td><strong>" + (r.instituicao || "") + "</strong></td>",
-                "<td>" + (r.produto || "") + "</td>",
-                "<td><span class='badge badge-blue'>" + (r.taxa || r.classe || "") + "</span></td>",
-                "<td class='sensitive-val'>" + valFmt(r.investido) + "</td>",
-                "<td class='sensitive-val'><strong>" + valFmt(r.atual) + "</strong></td>",
-                "<td class='sensitive-val' style='color:" + (luc >= 0 ? "#10b981" : "#f43f5e") + ";font-weight:800;'>" + (oculto ? "••••" : ((luc >= 0 ? "+" : "") + fmtBRL(luc))) + "</td>",
-              "</tr>"
-            ].join("");
-          }).join("");
+          const sigTbl = oculto + "|" + validos.map(r => r.instituicao + r.produto + r.atual).join("|");
+          if (tbody.dataset.mxTblSig !== sigTbl) {
+            tbody.dataset.mxTblSig = sigTbl;
+            tbody.innerHTML = validos.map(r => {
+              const luc = Number(r.atual || 0) - Number(r.investido || 0);
+              return [
+                "<tr>",
+                  "<td><strong>" + (r.instituicao || "") + "</strong></td>",
+                  "<td>" + (r.produto || "") + "</td>",
+                  "<td><span class='badge badge-blue'>" + (r.taxa || r.classe || "") + "</span></td>",
+                  "<td class='sensitive-val'>" + valFmt(r.investido) + "</td>",
+                  "<td class='sensitive-val'><strong>" + valFmt(r.atual) + "</strong></td>",
+                  "<td class='sensitive-val' style='color:" + (luc >= 0 ? "#10b981" : "#f43f5e") + ";font-weight:800;'>" + (oculto ? "••••" : ((luc >= 0 ? "+" : "") + fmtBRL(luc))) + "</td>",
+                "</tr>"
+              ].join("");
+            }).join("");
+          }
         }
       }
     }
