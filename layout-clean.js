@@ -47,7 +47,7 @@
         "  text-transform: uppercase !important;",
         "  letter-spacing: 0.02em !important;",
         "  line-height: 1.25 !important;",
-        "  margin: 0 0 6px 0 !important;",
+        "  margin: 0 !important;",
         "}",
         "@media (min-width: 768px) {",
         "  #sec-visao .kpi-grid, #sec-visao .grid-4, #sec-visao > div:first-child { gap: 10px !important; margin-bottom: 10px !important; }",
@@ -118,59 +118,57 @@
     }
   }
 
+  function normMesBarra_(s) {
+    const raw = String(s || "").trim().toLowerCase().replace(/\./g, "");
+    const mIso = raw.match(/^(\d{4})-(\d{2})/);
+    if (mIso) {
+      const mm = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+      return (mm[Number(mIso[2]) - 1] || "") + "/" + mIso[1].slice(-2);
+    }
+    return raw;
+  }
+
+  function formatarMesBonito_(norm) {
+    const p = String(norm || "").split("/");
+    return p.length === 2 ? (p[0] + "./" + p[1]) : norm;
+  }
+
+  function criarSeletorMesesBarra_(listaMesesNorm, mesAtivoNorm, onChangeMes) {
+    const unicos = Array.from(new Set(listaMesesNorm.filter(Boolean)));
+    const top2 = unicos.slice(0, 2);
+    const outros = unicos.slice(2);
+
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;";
+
+    top2.forEach(mNorm => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const ativo = mNorm === mesAtivoNorm;
+      btn.textContent = formatarMesBonito_(mNorm);
+      btn.style.cssText = "height:24px !important;padding:0 9px !important;font-size:11px !important;border-radius:999px !important;border:none;cursor:pointer;font-weight:700;" +
+        (ativo ? "background:#0284c7;color:#ffffff;" : "background:rgba(148,163,184,0.16);color:var(--text);");
+      btn.onclick = (e) => { e.stopPropagation(); onChangeMes(mNorm); };
+      wrap.appendChild(btn);
+    });
+
+    if (outros.length > 0) {
+      const sel = document.createElement("select");
+      const outroAtivo = outros.includes(mesAtivoNorm);
+      sel.style.cssText = "height:24px !important;padding:0 8px !important;font-size:11px !important;border-radius:999px !important;cursor:pointer;font-weight:700;" +
+        (outroAtivo ? "background:#0284c7;color:#ffffff;border:none !important;" : "background:rgba(148,163,184,0.16);color:var(--text);");
+      sel.innerHTML = "<option value=''" + (!outroAtivo ? " selected" : "") + ">Outros ▾</option>" +
+        outros.map(mNorm => "<option value='" + mNorm + "'" + (mNorm === mesAtivoNorm ? " selected" : "") + ">" + formatarMesBonito_(mNorm) + "</option>").join("");
+      sel.onchange = (e) => { if (e.target.value) onChangeMes(e.target.value); };
+      wrap.appendChild(sel);
+    }
+    return wrap;
+  }
+
   function montarBarraAlocacaoPatrimonio_() {
     const secVisao = document.getElementById("sec-visao");
     const grid = secVisao ? secVisao.querySelector(".grid-4") : null;
     if (!secVisao || !grid || typeof DATA === "undefined" || !DATA) return;
-
-    const rv = Array.isArray(DATA.ativosRV) ? DATA.ativosRV : [];
-    const rf = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : [];
-
-    let valRF = 0;
-    let valFIIsTodos = 0;
-    let valAcoes = 0;
-    let valEtfCriptoRico = 0;
-    let valBtcBinance = 0;
-
-    rv.forEach(a => {
-      const v = Number(a.atual || 0);
-      if (v <= 0) return;
-      const tk = String(a.ticker || "").toUpperCase();
-      const cls = String(a.classe || "").toLowerCase();
-      if (/cripto|etf/.test(cls) || /qbtc|hash|bith|ethe/.test(tk.toLowerCase())) {
-        valEtfCriptoRico += v;
-      } else if (/fii|fiagro|infra|cetipado/.test(cls)) {
-        valFIIsTodos += v;
-      } else {
-        valAcoes += v;
-      }
-    });
-
-    rf.forEach(r => {
-      const v = Number(r.atual || 0);
-      if (v <= 0) return;
-      const cls = String(r.classe || "").toLowerCase();
-      if (/cripto/.test(cls)) {
-        valBtcBinance += v;
-      } else {
-        valRF += v;
-      }
-    });
-
-    const total = valRF + valFIIsTodos + valAcoes + valEtfCriptoRico + valBtcBinance;
-    if (total <= 0) return;
-
-    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
-    const fmtV = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
-
-    // Ordena do MAIOR para o MENOR
-    const blocos = [
-      { nome: "Renda Fixa", val: valRF, cor: "#0284c7" },
-      { nome: "FIIs & Fundos", val: valFIIsTodos, cor: "#10b981" },
-      { nome: "Ações", val: valAcoes, cor: "#8b5cf6" },
-      { nome: "Bitcoin (Binance)", val: valBtcBinance, cor: "#ea580c" },
-      { nome: "ETF Cripto (Rico)", val: valEtfCriptoRico, cor: "#f59e0b" }
-    ].filter(b => b.val > 0).sort((a, b) => b.val - a.val);
 
     let cardAloc = document.getElementById("card-barra-alocacao-visao");
     if (!cardAloc) {
@@ -180,13 +178,69 @@
       grid.insertAdjacentElement("afterend", cardAloc);
     }
 
-    const sig = oculto + "|" + blocos.map(b => b.nome + ":" + b.val.toFixed(0)).join("|");
+    const evPat = Array.isArray(DATA.evolucaoPatrimonio) ? DATA.evolucaoPatrimonio : [];
+    const listaMeses = evPat.slice().reverse().map(x => normMesBarra_(x.mes));
+    const mesAtualDef = normMesBarra_(typeof getMesAtualStr === "function" ? getMesAtualStr() : (listaMeses[0] || "dez/26"));
+    if (!listaMeses.includes(mesAtualDef)) listaMeses.unshift(mesAtualDef);
+
+    const mesSel = cardAloc.dataset.mesAtivo || mesAtualDef;
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+    const fmtV = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
+
+    let blocos = [];
+    if (mesSel === mesAtualDef) {
+      const rv = Array.isArray(DATA.ativosRV) ? DATA.ativosRV : [];
+      const rf = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : [];
+      let valRF = 0, valFIIsTodos = 0, valAcoes = 0, valEtfCriptoRico = 0, valBtcBinance = 0;
+
+      rv.forEach(a => {
+        const v = Number(a.atual || 0);
+        if (v <= 0) return;
+        const tk = String(a.ticker || "").toUpperCase();
+        const cls = String(a.classe || "").toLowerCase();
+        if (/cripto|etf/.test(cls) || /qbtc|hash|bith|ethe/.test(tk.toLowerCase())) valEtfCriptoRico += v;
+        else if (/fii|fiagro|infra|cetipado/.test(cls)) valFIIsTodos += v;
+        else valAcoes += v;
+      });
+      rf.forEach(r => {
+        const v = Number(r.atual || 0);
+        if (v <= 0) return;
+        if (/cripto/.test(String(r.classe || "").toLowerCase())) valBtcBinance += v;
+        else valRF += v;
+      });
+
+      blocos = [
+        { nome: "Renda Fixa", val: valRF, cor: "#0284c7" },
+        { nome: "FIIs & Fundos", val: valFIIsTodos, cor: "#10b981" },
+        { nome: "Ações", val: valAcoes, cor: "#8b5cf6" },
+        { nome: "Bitcoin (Binance)", val: valBtcBinance, cor: "#ea580c" },
+        { nome: "ETF Cripto (Rico)", val: valEtfCriptoRico, cor: "#f59e0b" }
+      ];
+    } else {
+      const reg = evPat.find(x => normMesBarra_(x.mes) === mesSel);
+      if (reg) {
+        const rfH = Number(reg.rfPura !== undefined ? reg.rfPura : (Number(reg.investido || 0) - Number(reg.binance || 0)));
+        const ricoH = Number(reg.rico || (Number(reg.total || 0) - Number(reg.investido || 0)));
+        const btcH = Number(reg.binance || 0);
+        blocos = [
+          { nome: "Renda Fixa", val: Math.max(0, rfH), cor: "#0284c7" },
+          { nome: "Bolsa & Fundos (Rico)", val: Math.max(0, ricoH), cor: "#10b981" },
+          { nome: "Bitcoin (Binance)", val: Math.max(0, btcH), cor: "#ea580c" }
+        ];
+      }
+    }
+
+    blocos = blocos.filter(b => b.val > 0).sort((a, b) => b.val - a.val);
+    const total = blocos.reduce((s, b) => s + b.val, 0);
+    if (total <= 0) return;
+
+    const sig = oculto + "|" + mesSel + "|" + listaMeses.length + "|" + blocos.map(b => b.nome + ":" + b.val.toFixed(0)).join("|");
     if (cardAloc.dataset.sig === sig) return;
     cardAloc.dataset.sig = sig;
 
     const segsHtml = blocos.map(b => {
       const pct = (b.val / total) * 100;
-      return "<div title='" + b.nome + ": " + pct.toFixed(1) + "%' style='width:" + pct.toFixed(2) + "%;height:100%;background:" + b.cor + ";border-radius:3px;transition:width 0.4s ease;'></div>";
+      return "<div style='width:" + pct.toFixed(2) + "%;height:100%;background:" + b.cor + ";border-radius:3px;'></div>";
     }).join("");
 
     const legHtml = blocos.map(b => {
@@ -200,9 +254,8 @@
     }).join("");
 
     cardAloc.innerHTML = [
-      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>",
+      "<div id='hdr-aloc-pat' style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;'>",
         "<h3 style='margin:0;font-size:12px !important;font-weight:800 !important;'>📊 DISTRIBUIÇÃO DO PATRIMÔNIO POR CLASSE</h3>",
-        "<span style='font-size:11px;color:var(--text-muted);'>Maior → Menor</span>",
       "</div>",
       "<div style='width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;display:flex;gap:3px;padding:1px;margin-bottom:8px;'>",
         segsHtml,
@@ -211,20 +264,29 @@
         legHtml,
       "</div>"
     ].join("");
+
+    const hdrEl = document.getElementById("hdr-aloc-pat");
+    if (hdrEl) {
+      hdrEl.appendChild(criarSeletorMesesBarra_(listaMeses, mesSel, (novoMes) => {
+        cardAloc.dataset.mesAtivo = novoMes;
+        cardAloc.dataset.sig = "";
+        montarBarraAlocacaoPatrimonio_();
+      }));
+    }
   }
 
-    function padronizarCardsBarrasVisao_() {
+  function padronizarCardsBarrasVisao_() {
     const secVisao = document.getElementById("sec-visao");
     if (!secVisao || typeof DATA === "undefined" || !DATA) return;
 
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
     const fmtV = (v) => oculto ? "••••" : fmtBRL(v);
 
-    // 1. Garante a 3ª barra: ORIGEM DA RENDA & PROVENTOS NO MÊS
     const cardAloc = document.getElementById("card-barra-alocacao-visao");
     const cardCob = Array.from(secVisao.querySelectorAll(".card")).find(c => /cobertura de gastos/i.test(c.textContent || ""));
     const ancora = cardCob || cardAloc;
 
+    // 1. ORIGEM DA RENDA & PROVENTOS NO MÊS (com seletor de todos os meses)
     if (ancora && Array.isArray(DATA.matrizProv)) {
       let cardOrigem = document.getElementById("card-barra-origem-renda");
       if (!cardOrigem) {
@@ -234,18 +296,22 @@
         ancora.insertAdjacentElement("afterend", cardOrigem);
       }
 
-      const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "dez./26";
-      const itemMes = DATA.matrizProv.find(m => String(m.mes || "").replace(".", "").toLowerCase() === mesAtual.replace(".", "").toLowerCase()) || { fiis: 0, acoes: 0, rf: 0, extra: 0, total: 0 };
+      const listaMesesProv = DATA.matrizProv.map(m => normMesBarra_(m.mes)).filter(Boolean);
+      const mesAtualDef = normMesBarra_(typeof getMesAtualStr === "function" ? getMesAtualStr() : (listaMesesProv[0] || "dez/26"));
+      if (!listaMesesProv.includes(mesAtualDef)) listaMesesProv.unshift(mesAtualDef);
+
+      const mesSel = cardOrigem.dataset.mesAtivo || mesAtualDef;
+      const itemMes = DATA.matrizProv.find(m => normMesBarra_(m.mes) === mesSel) || { fiis: 0, acoes: 0, rf: 0, extra: 0, total: 0 };
 
       const partes = [
         { nome: "FIIs & Fundos", val: Number(itemMes.fiis || 0), cor: "#10b981" },
         { nome: "Ações", val: Number(itemMes.acoes || 0), cor: "#8b5cf6" },
         { nome: "Renda Fixa", val: Number(itemMes.rf || 0), cor: "#0284c7" },
         { nome: "Renda Extra", val: Number(itemMes.extra || 0), cor: "#f59e0b" }
-      ].filter(p => p.val > 0);
+      ].filter(p => p.val > 0).sort((a, b) => b.val - a.val);
 
       const totProv = partes.reduce((s, p) => s + p.val, 0);
-      const sigOrig = oculto + "|" + mesAtual + "|" + partes.map(p => p.nome + ":" + p.val.toFixed(2)).join("|");
+      const sigOrig = oculto + "|" + mesSel + "|" + listaMesesProv.length + "|" + partes.map(p => p.nome + ":" + p.val.toFixed(2)).join("|");
 
       if (cardOrigem.dataset.sig !== sigOrig) {
         cardOrigem.dataset.sig = sigOrig;
@@ -263,12 +329,14 @@
                 "<span style='color:" + p.cor + ";font-weight:700;'>(" + pct + "%)</span>" +
               "</div>";
             }).join("")
-          : "<span style='font-size:11.5px;color:var(--text-muted);'>Sem rendimentos lançados no mês.</span>";
+          : "<span style='font-size:11.5px;color:var(--text-muted);'>Sem rendimentos lançados em " + formatarMesBonito_(mesSel) + ".</span>";
 
         cardOrigem.innerHTML = [
-          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>",
+          "<div id='hdr-origem-renda' style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;'>",
             "<h3 style='margin:0;font-size:12px !important;font-weight:800 !important;'>💰 ORIGEM DA RENDA & PROVENTOS NO MÊS</h3>",
-            "<span style='font-size:11px;font-weight:700;color:#10b981;'>Total: " + fmtV(totProv) + "</span>",
+            "<div id='ctrl-origem-renda' style='display:inline-flex;align-items:center;gap:8px;'>",
+              "<span style='font-size:11px;font-weight:700;color:#10b981;'>Total: " + fmtV(totProv) + "</span>",
+            "</div>",
           "</div>",
           "<div style='width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;display:flex;gap:3px;padding:1px;margin-bottom:8px;'>",
             segsHtml,
@@ -277,131 +345,91 @@
             legHtml,
           "</div>"
         ].join("");
+
+        const ctrlOrig = document.getElementById("ctrl-origem-renda");
+        if (ctrlOrig) {
+          ctrlOrig.appendChild(criarSeletorMesesBarra_(listaMesesProv, mesSel, (novoMes) => {
+            cardOrigem.dataset.mesAtivo = novoMes;
+            cardOrigem.dataset.sig = "";
+            padronizarCardsBarrasVisao_();
+          }));
+        }
       }
     }
 
-    // 2. Padroniza e faz funcionar o seletor de mês em COBERTURA DE GASTOS PELA RENDA PASSIVA
-    secVisao.querySelectorAll(".card").forEach(card => {
-      if (card.id === "card-kpi-hoje") return;
-      const txt = card.textContent || "";
+    // 2. COBERTURA DE GASTOS PELA RENDA PASSIVA (com seletor de todos os meses)
+    if (cardCob && DATA.despesas) {
+      const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
+      const listaMesesCob = hist.map(h => normMesBarra_(h.mes)).filter(Boolean);
+      const mesAtualDef = normMesBarra_(typeof getMesAtualStr === "function" ? getMesAtualStr() : (listaMesesCob[0] || "dez/26"));
+      if (!listaMesesCob.includes(mesAtualDef)) listaMesesCob.unshift(mesAtualDef);
 
-      if (card.id === "card-barra-alocacao-visao" || card.id === "card-barra-origem-renda" || /cobertura de gastos/i.test(txt)) {
-        card.style.padding = "10px 14px";
-        card.style.marginBottom = "10px";
+      const mesEscolhido = cardCob.dataset.mesCobAtivo || mesAtualDef;
+      const rowHist = hist.find(h => normMesBarra_(h.mes) === mesEscolhido);
+      const detDesp = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
+      const somaDet = detDesp.filter(d => normMesBarra_(d.mesRef) === mesEscolhido).reduce((s, d) => s + Number(d.valor || 0), 0);
+      const matProv = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
+      const rowProv = matProv.find(m => normMesBarra_(m.mes) === mesEscolhido);
+      const entrProv = rowProv ? Number(rowProv.total || 0) : 0;
 
-        const hdr = card.firstElementChild;
-        if (hdr) {
-          const tituloEl = hdr.querySelector("h3, h4, strong, span, div") || hdr;
-          tituloEl.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
-          tituloEl.style.fontSize = "12px";
-          tituloEl.style.fontWeight = "800";
-          tituloEl.style.textTransform = "uppercase";
-          tituloEl.style.letterSpacing = "0.02em";
-          tituloEl.style.color = "var(--text, #0f172a)";
-          tituloEl.style.margin = "0";
-        }
+      const gasto = rowHist && Number(rowHist.gastos) > 0
+        ? Number(rowHist.gastos)
+        : (somaDet > 0 ? somaDet : (mesEscolhido === mesAtualDef ? Number(DATA.despesas.gastoMes || 0) : 0));
 
-        if (/cobertura de gastos/i.test(txt) && DATA.despesas) {
-          const normMes = (s) => {
-            const raw = String(s || "").trim().toLowerCase().replace(/\./g, "");
-            const mIso = raw.match(/^(\d{4})-(\d{2})/);
-            if (mIso) {
-              const mm = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-              return (mm[Number(mIso[2]) - 1] || "") + "/" + mIso[1].slice(-2);
-            }
-            return raw;
-          };
+      const base = rowHist && Number(rowHist.entradas) > 0
+        ? Number(rowHist.entradas)
+        : (entrProv > 0 ? entrProv : (mesEscolhido === mesAtualDef ? (gasto + Number(DATA.despesas.saldoMes || 0)) : 0));
 
-          const mesAtualDef = normMes(typeof getMesAtualStr === "function" ? getMesAtualStr() : "dez/26");
-          const mesEscolhido = card.dataset.mesCobAtivo || mesAtualDef;
+      const sobra = Math.max(0, base - gasto);
+      const pctGastoNum = base > 0 ? Math.min(100, (gasto / base) * 100) : 0;
+      const pctGasto = base > 0 ? ((gasto / base) * 100).toFixed(1).replace(".", ",") : "0,0";
+      const pctSobra = base > 0 ? ((sobra / base) * 100).toFixed(1).replace(".", ",") : "0,0";
 
-          const btnsMes = Array.from(card.querySelectorAll("button")).filter(b => /^[a-z]{3}\.?\/\d{2}$/i.test((b.textContent || "").trim()));
-          btnsMes.forEach(b => {
-            const mBtn = normMes(b.textContent);
-            const ativo = mBtn === mesEscolhido;
-            b.style.background = ativo ? "#0284c7" : "rgba(148,163,184,0.16)";
-            b.style.color = ativo ? "#ffffff" : "var(--text)";
-            b.style.fontWeight = "700";
+      const sigCob = oculto + "|" + mesEscolhido + "|" + listaMesesCob.length + "|" + gasto.toFixed(2) + "|" + base.toFixed(2);
+      if (cardCob.dataset.padraoSig !== sigCob) {
+        cardCob.dataset.padraoSig = sigCob;
+        cardCob.innerHTML = [
+          "<div id='hdr-cob-gastos' style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;'>",
+            "<h3 style='margin:0;font-size:12px !important;font-weight:800 !important;'>🛡️ COBERTURA DE GASTOS PELA RENDA PASSIVA</h3>",
+            "<div id='ctrl-cob-gastos' style='display:inline-flex;align-items:center;gap:8px;'>",
+              "<span style='background:rgba(245,158,11,0.16);color:#d97706;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;'>" + pctGasto + "% Usado</span>",
+            "</div>",
+          "</div>",
+          "<div style='width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;display:flex;gap:3px;padding:1px;margin-bottom:8px;'>",
+            "<div style='width:" + pctGastoNum.toFixed(2) + "%;height:100%;background:#f59e0b;border-radius:3px;'></div>",
+            "<div style='width:" + Math.max(0, 100 - pctGastoNum).toFixed(2) + "%;height:100%;background:#10b981;border-radius:3px;'></div>",
+          "</div>",
+          "<div style='display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;'>",
+            "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
+              "<span style='width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;'></span>",
+              "<span style='color:var(--text-muted);'>Gasto (" + formatarMesBonito_(mesEscolhido) + "):</span>",
+              "<strong>" + fmtV(gasto) + "</strong>",
+              "<span style='color:#f59e0b;font-weight:700;'>(" + pctGasto + "%)</span>",
+            "</div>",
+            "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
+              "<span style='width:8px;height:8px;border-radius:50%;background:#10b981;flex-shrink:0;'></span>",
+              "<span style='color:var(--text-muted);'>Sobra Livre:</span>",
+              "<strong>" + fmtV(sobra) + "</strong>",
+              "<span style='color:#10b981;font-weight:700;'>(" + pctSobra + "%)</span>",
+            "</div>",
+            "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
+              "<span style='width:8px;height:8px;border-radius:50%;background:#0284c7;flex-shrink:0;'></span>",
+              "<span style='color:var(--text-muted);'>Base Total:</span>",
+              "<strong>" + fmtV(base) + "</strong>",
+            "</div>",
+          "</div>"
+        ].join("");
 
-            if (!b.dataset.cobHook) {
-              b.dataset.cobHook = "1";
-              b.onclick = function (ev) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                card.dataset.mesCobAtivo = mBtn;
-                padronizarCardsBarrasVisao_();
-              };
-            }
-          });
-
-          const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
-          const rowHist = hist.find(h => normMes(h.mes) === mesEscolhido);
-
-          const detDesp = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
-          const somaDet = detDesp.filter(d => normMes(d.mesRef) === mesEscolhido).reduce((s, d) => s + Number(d.valor || 0), 0);
-
-          const matProv = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
-          const rowProv = matProv.find(m => normMes(m.mes) === mesEscolhido);
-          const entrProv = rowProv ? Number(rowProv.total || 0) : 0;
-
-          const gasto = rowHist && Number(rowHist.gastos) > 0
-            ? Number(rowHist.gastos)
-            : (somaDet > 0 ? somaDet : (mesEscolhido === mesAtualDef ? Number(DATA.despesas.gastoMes || 0) : 0));
-
-          const base = rowHist && Number(rowHist.entradas) > 0
-            ? Number(rowHist.entradas)
-            : (entrProv > 0 ? entrProv : (mesEscolhido === mesAtualDef ? (gasto + Number(DATA.despesas.saldoMes || 0)) : 0));
-
-          const sobra = Math.max(0, base - gasto);
-          const pctGastoNum = base > 0 ? Math.min(100, (gasto / base) * 100) : 0;
-          const pctGasto = base > 0 ? ((gasto / base) * 100).toFixed(1).replace(".", ",") : "0,0";
-          const pctSobra = base > 0 ? ((sobra / base) * 100).toFixed(1).replace(".", ",") : "0,0";
-
-          const pillUsado = Array.from(card.querySelectorAll("span")).find(s => /%\s*usado/i.test(s.textContent || ""));
-          if (pillUsado) pillUsado.textContent = pctGasto + "% Usado";
-
-          const divs = Array.from(card.children);
-          const trilha = divs[1];
-          if (trilha && trilha !== hdr) {
-            trilha.style.cssText = "width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;display:flex;gap:3px;padding:1px;margin:6px 0 8px;";
-            trilha.innerHTML = [
-              "<div style='width:" + pctGastoNum.toFixed(2) + "%;height:100%;background:#f59e0b;border-radius:3px;transition:width 0.35s ease;'></div>",
-              "<div style='width:" + Math.max(0, 100 - pctGastoNum).toFixed(2) + "%;height:100%;background:#10b981;border-radius:3px;transition:width 0.35s ease;'></div>"
-            ].join("");
-          }
-
-          const btnAtivoObj = btnsMes.find(b => normMes(b.textContent) === mesEscolhido);
-          const labelMes = btnAtivoObj ? btnAtivoObj.textContent.trim() : mesEscolhido;
-          const rodape = divs[divs.length - 1];
-          if (rodape && rodape !== hdr && rodape !== trilha) {
-            const sig = oculto + ":" + mesEscolhido + ":" + gasto.toFixed(2) + ":" + base.toFixed(2);
-            if (rodape.dataset.padraoSig !== sig) {
-              rodape.dataset.padraoSig = sig;
-              rodape.style.cssText = "display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:6px;";
-              rodape.innerHTML = [
-                "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
-                  "<span style='width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;'></span>",
-                  "<span style='color:var(--text-muted);'>Gasto (" + labelMes + "):</span>",
-                  "<strong>" + fmtV(gasto) + "</strong>",
-                  "<span style='color:#f59e0b;font-weight:700;'>(" + pctGasto + "%)</span>",
-                "</div>",
-                "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
-                  "<span style='width:8px;height:8px;border-radius:50%;background:#10b981;flex-shrink:0;'></span>",
-                  "<span style='color:var(--text-muted);'>Sobra Livre:</span>",
-                  "<strong>" + fmtV(sobra) + "</strong>",
-                  "<span style='color:#10b981;font-weight:700;'>(" + pctSobra + "%)</span>",
-                "</div>",
-                "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
-                  "<span style='width:8px;height:8px;border-radius:50%;background:#0284c7;flex-shrink:0;'></span>",
-                  "<span style='color:var(--text-muted);'>Base Total:</span>",
-                  "<strong>" + fmtV(base) + "</strong>",
-                "</div>"
-              ].join("");
-            }
-          }
+        const ctrlCob = document.getElementById("ctrl-cob-gastos");
+        if (ctrlCob) {
+          ctrlCob.appendChild(criarSeletorMesesBarra_(listaMesesCob, mesEscolhido, (novoMes) => {
+            cardCob.dataset.mesCobAtivo = novoMes;
+            cardCob.dataset.padraoSig = "";
+            padronizarCardsBarrasVisao_();
+          }));
         }
       }
-    });
+    }
   }
 
   function reorganizarAbasEMenu_() {
@@ -429,10 +457,6 @@
       mainArea.appendChild(secOp);
     }
 
-    // Ordem intuitiva na aba Operar & Fechar:
-    // 1º: Fechamento da Conta / Renda Fixa (topo)
-    // 2º: Registrar Ordem Compra/Venda (meio)
-    // 3º: Histórico de Encerrados + Importar Nota em Lote (embaixo)
     const cardFech = document.getElementById("card-fechamento-rf");
     if (cardFech && secOp.firstElementChild !== cardFech) {
       secOp.insertBefore(cardFech, secOp.firstChild);
