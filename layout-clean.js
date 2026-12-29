@@ -215,16 +215,77 @@
 
   function padronizarCardsBarrasVisao_() {
     const secVisao = document.getElementById("sec-visao");
-    if (!secVisao) return;
+    if (!secVisao || typeof DATA === "undefined" || !DATA) return;
 
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
     const fmtV = (v) => oculto ? "••••" : fmtBRL(v);
 
+    // 1. Garante a 3ª barra: ORIGEM DA RENDA & PROVENTOS NO MÊS (idêntica às outras 2)
+    const cardAloc = document.getElementById("card-barra-alocacao-visao");
+    const cardCob = Array.from(secVisao.querySelectorAll(".card")).find(c => /cobertura de gastos/i.test(c.textContent || ""));
+    const ancora = cardCob || cardAloc;
+
+    if (ancora && Array.isArray(DATA.matrizProv)) {
+      let cardOrigem = document.getElementById("card-barra-origem-renda");
+      if (!cardOrigem) {
+        cardOrigem = document.createElement("div");
+        cardOrigem.id = "card-barra-origem-renda";
+        cardOrigem.className = "card";
+        ancora.insertAdjacentElement("afterend", cardOrigem);
+      }
+
+      const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "dez./26";
+      const itemMes = DATA.matrizProv.find(m => String(m.mes || "").replace(".", "").toLowerCase() === mesAtual.replace(".", "").toLowerCase()) || { fiis: 0, acoes: 0, rf: 0, extra: 0, total: 0 };
+
+      const partes = [
+        { nome: "FIIs & Fundos", val: Number(itemMes.fiis || 0), cor: "#10b981" },
+        { nome: "Ações", val: Number(itemMes.acoes || 0), cor: "#8b5cf6" },
+        { nome: "Renda Fixa", val: Number(itemMes.rf || 0), cor: "#0284c7" },
+        { nome: "Renda Extra", val: Number(itemMes.extra || 0), cor: "#f59e0b" }
+      ].filter(p => p.val > 0);
+
+      const totProv = partes.reduce((s, p) => s + p.val, 0);
+      const sigOrig = oculto + "|" + mesAtual + "|" + partes.map(p => p.nome + ":" + p.val.toFixed(2)).join("|");
+
+      if (cardOrigem.dataset.sig !== sigOrig) {
+        cardOrigem.dataset.sig = sigOrig;
+        const segsHtml = totProv > 0
+          ? partes.map(p => "<div style='width:" + ((p.val / totProv) * 100).toFixed(2) + "%;height:100%;background:" + p.cor + ";border-radius:3px;'></div>").join("")
+          : "<div style='width:100%;height:100%;background:rgba(148,163,184,0.25);border-radius:3px;'></div>";
+
+        const legHtml = totProv > 0
+          ? partes.map(p => {
+              const pct = ((p.val / totProv) * 100).toFixed(1).replace(".", ",");
+              return "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>" +
+                "<span style='width:8px;height:8px;border-radius:50%;background:" + p.cor + ";flex-shrink:0;'></span>" +
+                "<span style='color:var(--text-muted);'>" + p.nome + ":</span>" +
+                "<strong>" + fmtV(p.val) + "</strong>" +
+                "<span style='color:" + p.cor + ";font-weight:700;'>(" + pct + "%)</span>" +
+              "</div>";
+            }).join("")
+          : "<span style='font-size:11.5px;color:var(--text-muted);'>Sem rendimentos lançados no mês.</span>";
+
+        cardOrigem.innerHTML = [
+          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>",
+            "<h3 style='margin:0;font-size:12px !important;font-weight:800 !important;'>💰 ORIGEM DA RENDA & PROVENTOS NO MÊS</h3>",
+            "<span style='font-size:11px;font-weight:700;color:#10b981;'>Total: " + fmtV(totProv) + "</span>",
+          "</div>",
+          "<div style='width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;display:flex;gap:3px;padding:1px;margin-bottom:8px;'>",
+            segsHtml,
+          "</div>",
+          "<div style='display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;'>",
+            legHtml,
+          "</div>"
+        ].join("");
+      }
+    }
+
+    // 2. Padroniza e faz funcionar o seletor de mês em COBERTURA DE GASTOS PELA RENDA PASSIVA
     secVisao.querySelectorAll(".card").forEach(card => {
       if (card.id === "card-kpi-hoje") return;
       const txt = card.textContent || "";
 
-      if (card.id === "card-barra-alocacao-visao" || /cobertura de gastos|origem da renda/i.test(txt)) {
+      if (card.id === "card-barra-alocacao-visao" || card.id === "card-barra-origem-renda" || /cobertura de gastos/i.test(txt)) {
         card.style.padding = "10px 14px";
         card.style.marginBottom = "10px";
 
@@ -240,42 +301,57 @@
           tituloEl.style.margin = "0";
         }
 
-        // Padroniza trilha de barra com gap limpo (idêntico à barra de patrimônio)
-        card.querySelectorAll("div").forEach(d => {
-          const st = d.style;
-          if (st && st.borderRadius && /999|10px|8px/.test(st.borderRadius) && d.children.length >= 1 && d.id !== "card-barra-alocacao-visao") {
-            if (d.offsetHeight > 0 && d.offsetHeight <= 18) {
-              d.style.height = "10px";
-              d.style.display = "flex";
-              d.style.gap = "3px";
-              d.style.padding = "1px";
-              d.style.background = "rgba(148,163,184,0.16)";
-              Array.from(d.children).forEach(seg => {
-                seg.style.borderRadius = "3px";
-                seg.style.height = "100%";
+        if (/cobertura de gastos/i.test(txt) && DATA.despesas) {
+          // Conecta os botões de mês (dez./26, nov./26, etc.) dentro do card
+          const btnsMes = Array.from(card.querySelectorAll("button")).filter(b => /^[a-z]{3}\.?\/\d{2}$/i.test((b.textContent || "").trim()));
+          btnsMes.forEach(b => {
+            if (!b.dataset.cobHook) {
+              b.dataset.cobHook = "1";
+              b.addEventListener("click", () => {
+                card.dataset.mesCobAtivo = (b.textContent || "").trim().toLowerCase();
+                padronizarCardsBarrasVisao_();
               });
             }
-          }
-        });
+          });
 
-        if (/cobertura de gastos/i.test(txt) && typeof DATA !== "undefined" && DATA && DATA.despesas) {
-          const base = Number(DATA.despesas.gastoMes || 0) + Number(DATA.despesas.saldoMes || 0);
-          const gasto = Number(DATA.despesas.gastoMes || 0);
-          const sobra = Math.max(0, Number(DATA.despesas.saldoMes || 0));
+          const mesAtualDef = typeof getMesAtualStr === "function" ? getMesAtualStr().toLowerCase() : "dez./26";
+          const mesEscolhido = card.dataset.mesCobAtivo || mesAtualDef;
+          const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
+          const rowHist = hist.find(h => String(h.mes || "").trim().toLowerCase() === mesEscolhido);
+
+          const gasto = rowHist ? Number(rowHist.gastos || 0) : Number(DATA.despesas.gastoMes || 0);
+          const base = rowHist ? Number(rowHist.entradas || 0) : (gasto + Number(DATA.despesas.saldoMes || 0));
+          const sobra = Math.max(0, base - gasto);
+
+          const pctGastoNum = base > 0 ? Math.min(100, (gasto / base) * 100) : 0;
           const pctGasto = base > 0 ? ((gasto / base) * 100).toFixed(1).replace(".", ",") : "0,0";
           const pctSobra = base > 0 ? ((sobra / base) * 100).toFixed(1).replace(".", ",") : "0,0";
 
+          // Atualiza o pill "% Usado" no cabeçalho do card
+          const pillUsado = Array.from(card.querySelectorAll("span")).find(s => /%\s*usado/i.test(s.textContent || ""));
+          if (pillUsado) pillUsado.textContent = pctGasto + "% Usado";
+
+          // Atualiza a barra visual (10px + gap 3px idêntica às outras)
           const divs = Array.from(card.children);
+          const trilha = divs[1];
+          if (trilha && trilha !== hdr) {
+            trilha.style.cssText = "width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;display:flex;gap:3px;padding:1px;margin:6px 0 8px;";
+            trilha.innerHTML = [
+              "<div style='width:" + pctGastoNum.toFixed(2) + "%;height:100%;background:#f59e0b;border-radius:3px;transition:width 0.35s ease;'></div>",
+              "<div style='width:" + Math.max(0, 100 - pctGastoNum).toFixed(2) + "%;height:100%;background:#10b981;border-radius:3px;transition:width 0.35s ease;'></div>"
+            ].join("");
+          }
+
           const rodape = divs[divs.length - 1];
-          if (rodape && rodape !== hdr) {
-            const sig = oculto + ":" + gasto + ":" + sobra;
+          if (rodape && rodape !== hdr && rodape !== trilha) {
+            const sig = oculto + ":" + mesEscolhido + ":" + gasto + ":" + sobra;
             if (rodape.dataset.padraoSig !== sig) {
               rodape.dataset.padraoSig = sig;
               rodape.style.cssText = "display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:6px;";
               rodape.innerHTML = [
                 "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
                   "<span style='width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;'></span>",
-                  "<span style='color:var(--text-muted);'>Gasto no Mês:</span>",
+                  "<span style='color:var(--text-muted);'>Gasto (" + mesEscolhido + "):</span>",
                   "<strong>" + fmtV(gasto) + "</strong>",
                   "<span style='color:#f59e0b;font-weight:700;'>(" + pctGasto + "%)</span>",
                 "</div>",
