@@ -301,37 +301,66 @@
           tituloEl.style.margin = "0";
         }
 
-        if (/cobertura de gastos/i.test(txt) && DATA.despesas) {
-          // Conecta os botões de mês (dez./26, nov./26, etc.) dentro do card
+               if (/cobertura de gastos/i.test(txt) && DATA.despesas) {
+          const normMes = (s) => {
+            const raw = String(s || "").trim().toLowerCase().replace(/\./g, "");
+            const mIso = raw.match(/^(\d{4})-(\d{2})/);
+            if (mIso) {
+              const mm = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+              return (mm[Number(mIso[2]) - 1] || "") + "/" + mIso[1].slice(-2);
+            }
+            return raw;
+          };
+
+          const mesAtualDef = normMes(typeof getMesAtualStr === "function" ? getMesAtualStr() : "dez/26");
+          const mesEscolhido = card.dataset.mesCobAtivo || mesAtualDef;
+
           const btnsMes = Array.from(card.querySelectorAll("button")).filter(b => /^[a-z]{3}\.?\/\d{2}$/i.test((b.textContent || "").trim()));
           btnsMes.forEach(b => {
+            const mBtn = normMes(b.textContent);
+            const ativo = mBtn === mesEscolhido;
+            b.style.background = ativo ? "#0284c7" : "rgba(148,163,184,0.16)";
+            b.style.color = ativo ? "#ffffff" : "var(--text)";
+            b.style.fontWeight = "700";
+
             if (!b.dataset.cobHook) {
               b.dataset.cobHook = "1";
-              b.addEventListener("click", () => {
-                card.dataset.mesCobAtivo = (b.textContent || "").trim().toLowerCase();
+              b.onclick = function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                card.dataset.mesCobAtivo = mBtn;
                 padronizarCardsBarrasVisao_();
-              });
+              };
             }
           });
 
-          const mesAtualDef = typeof getMesAtualStr === "function" ? getMesAtualStr().toLowerCase() : "dez./26";
-          const mesEscolhido = card.dataset.mesCobAtivo || mesAtualDef;
           const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
-          const rowHist = hist.find(h => String(h.mes || "").trim().toLowerCase() === mesEscolhido);
+          const rowHist = hist.find(h => normMes(h.mes) === mesEscolhido);
 
-          const gasto = rowHist ? Number(rowHist.gastos || 0) : Number(DATA.despesas.gastoMes || 0);
-          const base = rowHist ? Number(rowHist.entradas || 0) : (gasto + Number(DATA.despesas.saldoMes || 0));
+          // Busca também nos detalhes de despesas e na matriz de proventos caso o histórico mensal não tenha a linha
+          const detDesp = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
+          const somaDet = detDesp.filter(d => normMes(d.mesRef) === mesEscolhido).reduce((s, d) => s + Number(d.valor || 0), 0);
+
+          const matProv = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
+          const rowProv = matProv.find(m => normMes(m.mes) === mesEscolhido);
+          const entrProv = rowProv ? Number(rowProv.total || 0) : 0;
+
+          const gasto = rowHist && Number(rowHist.gastos) > 0
+            ? Number(rowHist.gastos)
+            : (somaDet > 0 ? somaDet : (mesEscolhido === mesAtualDef ? Number(DATA.despesas.gastoMes || 0) : 0));
+
+          const base = rowHist && Number(rowHist.entradas) > 0
+            ? Number(rowHist.entradas)
+            : (entrProv > 0 ? entrProv : (mesEscolhido === mesAtualDef ? (gasto + Number(DATA.despesas.saldoMes || 0)) : 0));
+
           const sobra = Math.max(0, base - gasto);
-
           const pctGastoNum = base > 0 ? Math.min(100, (gasto / base) * 100) : 0;
           const pctGasto = base > 0 ? ((gasto / base) * 100).toFixed(1).replace(".", ",") : "0,0";
           const pctSobra = base > 0 ? ((sobra / base) * 100).toFixed(1).replace(".", ",") : "0,0";
 
-          // Atualiza o pill "% Usado" no cabeçalho do card
           const pillUsado = Array.from(card.querySelectorAll("span")).find(s => /%\s*usado/i.test(s.textContent || ""));
           if (pillUsado) pillUsado.textContent = pctGasto + "% Usado";
 
-          // Atualiza a barra visual (10px + gap 3px idêntica às outras)
           const divs = Array.from(card.children);
           const trilha = divs[1];
           if (trilha && trilha !== hdr) {
@@ -342,16 +371,17 @@
             ].join("");
           }
 
+          const labelMes = btnsMes.find(b => normMes(b.textContent) === mesEscolhido)?.textContent.trim() || mesEscolhido;
           const rodape = divs[divs.length - 1];
           if (rodape && rodape !== hdr && rodape !== trilha) {
-            const sig = oculto + ":" + mesEscolhido + ":" + gasto + ":" + sobra;
+            const sig = oculto + ":" + mesEscolhido + ":" + gasto.toFixed(2) + ":" + base.toFixed(2);
             if (rodape.dataset.padraoSig !== sig) {
               rodape.dataset.padraoSig = sig;
               rodape.style.cssText = "display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:6px;";
               rodape.innerHTML = [
                 "<div style='display:inline-flex;align-items:center;gap:5px;font-size:11.5px;'>",
                   "<span style='width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;'></span>",
-                  "<span style='color:var(--text-muted);'>Gasto (" + mesEscolhido + "):</span>",
+                  "<span style='color:var(--text-muted);'>Gasto (" + labelMes + "):</span>",
                   "<strong>" + fmtV(gasto) + "</strong>",
                   "<span style='color:#f59e0b;font-weight:700;'>(" + pctGasto + "%)</span>",
                 "</div>",
@@ -370,9 +400,6 @@
             }
           }
         }
-      }
-    });
-  }
 
   function reorganizarAbasEMenu_() {
     const refBtnInv = document.querySelector('.nav-item[data-nav="investimentos"]');
