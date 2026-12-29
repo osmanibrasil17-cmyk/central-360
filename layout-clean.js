@@ -213,14 +213,14 @@
     ].join("");
   }
 
-  function padronizarCardsBarrasVisao_() {
+    function padronizarCardsBarrasVisao_() {
     const secVisao = document.getElementById("sec-visao");
     if (!secVisao || typeof DATA === "undefined" || !DATA) return;
 
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
     const fmtV = (v) => oculto ? "••••" : fmtBRL(v);
 
-    // 1. Garante a 3ª barra: ORIGEM DA RENDA & PROVENTOS NO MÊS (idêntica às outras 2)
+    // 1. Garante a 3ª barra: ORIGEM DA RENDA & PROVENTOS NO MÊS
     const cardAloc = document.getElementById("card-barra-alocacao-visao");
     const cardCob = Array.from(secVisao.querySelectorAll(".card")).find(c => /cobertura de gastos/i.test(c.textContent || ""));
     const ancora = cardCob || cardAloc;
@@ -301,7 +301,7 @@
           tituloEl.style.margin = "0";
         }
 
-               if (/cobertura de gastos/i.test(txt) && DATA.despesas) {
+        if (/cobertura de gastos/i.test(txt) && DATA.despesas) {
           const normMes = (s) => {
             const raw = String(s || "").trim().toLowerCase().replace(/\./g, "");
             const mIso = raw.match(/^(\d{4})-(\d{2})/);
@@ -337,7 +337,6 @@
           const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
           const rowHist = hist.find(h => normMes(h.mes) === mesEscolhido);
 
-          // Busca também nos detalhes de despesas e na matriz de proventos caso o histórico mensal não tenha a linha
           const detDesp = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
           const somaDet = detDesp.filter(d => normMes(d.mesRef) === mesEscolhido).reduce((s, d) => s + Number(d.valor || 0), 0);
 
@@ -371,7 +370,8 @@
             ].join("");
           }
 
-          const labelMes = btnsMes.find(b => normMes(b.textContent) === mesEscolhido)?.textContent.trim() || mesEscolhido;
+          const btnAtivoObj = btnsMes.find(b => normMes(b.textContent) === mesEscolhido);
+          const labelMes = btnAtivoObj ? btnAtivoObj.textContent.trim() : mesEscolhido;
           const rodape = divs[divs.length - 1];
           if (rodape && rodape !== hdr && rodape !== trilha) {
             const sig = oculto + ":" + mesEscolhido + ":" + gasto.toFixed(2) + ":" + base.toFixed(2);
@@ -400,6 +400,9 @@
             }
           }
         }
+      }
+    });
+  }
 
   function reorganizarAbasEMenu_() {
     const refBtnInv = document.querySelector('.nav-item[data-nav="investimentos"]');
