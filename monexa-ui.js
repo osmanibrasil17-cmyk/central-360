@@ -29,8 +29,22 @@
     document.head.appendChild(st);
   }
 
-  let modoVisao = "cards"; // cards | tabela
-  const gruposAbertos = { "RENDA FIXA": true, "FIIs & FUNDOS": true };
+  let modoVisao = "cards";
+  let gruposAbertos = {}; // Sempre inicia fechado por padrão
+
+  function garantirResetAoClicarMenu_() {
+    const btnNavInv = document.querySelector('.nav-item[data-nav="investimentos"]');
+    if (btnNavInv && !btnNavInv.dataset.mxResetHook) {
+      btnNavInv.dataset.mxResetHook = "1";
+      btnNavInv.addEventListener("click", () => {
+        modoVisao = "cards";
+        gruposAbertos = {};
+        const root = document.getElementById("mx-investimentos-root");
+        if (root) root.dataset.sig = "";
+        renderizarInvestimentosMonexa_();
+      });
+    }
+  }
 
   function alternarTabelaOriginal_(mostrarTabela) {
     const secInv = document.getElementById("sec-investimentos");
@@ -39,17 +53,42 @@
       if (el.id === "mx-investimentos-root" || el.id === "card-fechamento-rf") return;
       el.style.display = mostrarTabela ? "" : "none";
     });
-    // Garante que dentro dos cards originais nenhuma tabela fique presa oculta
+
     if (mostrarTabela) {
       secInv.querySelectorAll(".card, .table-wrap, table").forEach(node => {
         if (node.closest("#mx-investimentos-root")) return;
         if (node.style.display === "none") node.style.display = "";
       });
+
+      // Garante que a tabela de Renda Fixa & Cripto (#tbl-rf) esteja sempre preenchida
+      const tblRf = document.getElementById("tbl-rf");
+      if (tblRf && typeof DATA !== "undefined" && DATA && Array.isArray(DATA.ativosRF)) {
+        const tbody = tblRf.querySelector("tbody");
+        if (tbody && tbody.children.length === 0) {
+          const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+          const valFmt = (v) => oculto ? "R$ ••••" : fmtBRL(v);
+          const validos = DATA.ativosRF.filter(r => Number(r.atual || 0) > 0 || Number(r.investido || 0) > 0);
+          tbody.innerHTML = validos.map(r => {
+            const luc = Number(r.atual || 0) - Number(r.investido || 0);
+            return [
+              "<tr>",
+                "<td><strong>" + (r.instituicao || "") + "</strong></td>",
+                "<td>" + (r.produto || "") + "</td>",
+                "<td><span class='badge badge-blue'>" + (r.taxa || r.classe || "") + "</span></td>",
+                "<td class='sensitive-val'>" + valFmt(r.investido) + "</td>",
+                "<td class='sensitive-val'><strong>" + valFmt(r.atual) + "</strong></td>",
+                "<td class='sensitive-val' style='color:" + (luc >= 0 ? "#10b981" : "#f43f5e") + ";font-weight:800;'>" + (oculto ? "••••" : ((luc >= 0 ? "+" : "") + fmtBRL(luc))) + "</td>",
+              "</tr>"
+            ].join("");
+          }).join("");
+        }
+      }
     }
   }
 
   function renderizarInvestimentosMonexa_() {
     injetarCssMonexa_();
+    garantirResetAoClicarMenu_();
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv || typeof DATA === "undefined" || !DATA) return;
 
@@ -66,7 +105,6 @@
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
     const fmtV = (v) => oculto ? "R$ ••••" : fmtBRL(v);
 
-    // Agrupa os ativos de forma clara e intuitiva
     const grupos = [
       { nome: "RENDA FIXA", cor: "#0284c7", itens: [] },
       { nome: "FIIs & FUNDOS", cor: "#10b981", itens: [] },
@@ -89,7 +127,6 @@
       const cardObj = {
         titulo: inst,
         subtitulo: prod + (taxa && prod.toLowerCase().indexOf(taxa.toLowerCase()) === -1 ? " • " + taxa : ""),
-        badge: taxa || r.classe || "RF",
         investido: inv,
         atual: atu,
         lucro: (atu - inv) + prov12,
@@ -115,7 +152,6 @@
       const cardObj = {
         titulo: tk,
         subtitulo: String(a.nome || a.setor || a.classe || ""),
-        badge: String(a.classe || ""),
         qtde: Number(a.qtde || 0),
         pm: Number(a.pm || 0),
         cotacao: Number(a.cotacao || 0),
