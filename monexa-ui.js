@@ -1,387 +1,260 @@
 (function () {
-  const COR_CLASSE = {
-    "Ação": "#10b981",
-    "FII": "#06b6d4",
-    "Fiagro": "#06b6d4",
-    "FI-Infra": "#06b6d4",
-    "Cetipado": "#38bdf8",
-    "Renda Fixa": "#f59e0b",
-    "Tesouro Direto": "#f59e0b",
-    "Cripto": "#8b5cf6"
-  };
-
-    let modoVista = "cards";
-  let ultimoHash = "";
-  let classeAberta = "";
-  let todasAbertas = false;
-
-  function corDaClasse_(cls) {
-    const s = String(cls || "");
-    if (/ação|acao/i.test(s)) return COR_CLASSE["Ação"];
-    if (/fii|fiagro|infra/i.test(s)) return COR_CLASSE["FII"];
-    if (/cetipado/i.test(s)) return COR_CLASSE["Cetipado"];
-    if (/cripto/i.test(s)) return COR_CLASSE["Cripto"];
-    return COR_CLASSE["Renda Fixa"];
-  }
-
   function injetarCssMonexa_() {
     if (document.getElementById("style-monexa-ui")) return;
     const st = document.createElement("style");
     st.id = "style-monexa-ui";
     st.textContent = [
-      ".mx-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }",
-      ".mx-switch { display:inline-flex; gap:4px; padding:3px; border-radius:10px; background:rgba(148,163,184,0.16); }",
-      ".mx-switch button { border:none; background:transparent; color:var(--text, #0f172a); opacity:0.75; padding:5px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }",
-      ".mx-switch button.ativo { background:#10b981; color:#052e16; opacity:1; }",
-      ".mx-grupo { margin-bottom:10px; }",
-      ".mx-grupo-hdr { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(135px,1.4fr) 64px minmax(110px,1fr) 92px 104px 92px 32px; align-items:center; gap:8px; padding:11px 14px; border-radius:12px; background:var(--card, var(--surface, #ffffff)); color:var(--text, #0f172a); border:1px solid var(--border, rgba(148,163,184,0.28)); box-shadow:0 2px 8px rgba(15,23,42,0.05); margin-bottom:8px; cursor:pointer; }",
-      ".mx-col-lbl { display:block; font-size:10px; font-weight:600; color:var(--muted, var(--text-muted, #64748b)); text-transform:none !important; margin-bottom:2px; }",
-      ".mx-col-val { font-size:12.5px; font-weight:700; }",
-      ".mx-chev { width:26px; height:26px; border-radius:50%; background:rgba(148,163,184,0.16); display:inline-flex; align-items:center; justify-content:center; font-size:12px; }",
-      ".mx-grupo-peso { position:absolute; left:0; bottom:0; height:2px; opacity:0.85; }",
-      ".mx-btn-todas { border:1px solid var(--border, rgba(148,163,184,0.35)); background:var(--card, var(--surface, #ffffff)); color:var(--text, #0f172a); padding:5px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; }",
-      "@media (max-width: 760px) { .mx-grupo-hdr { grid-template-columns:repeat(3, minmax(0, 1fr)); } }",
-      ".mx-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:8px; margin-bottom:8px; }",
-      ".mx-card { background:var(--card, var(--surface, #ffffff)); color:var(--text, #0f172a); border:1px solid var(--border, rgba(148,163,184,0.28)); border-top:2.5px solid #06b6d4; border-radius:12px; padding:9px 11px; }",
-      ".mx-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:6px; }",
-      ".mx-badge { display:inline-block; font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.14); color:#0284c7; }",
-      ".mx-rows { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; font-size:11px; margin-bottom:4px; }",
-      ".mx-rows div { display:flex; justify-content:space-between; gap:4px; }",
-      ".mx-rows span { color:var(--muted, var(--text-muted, #64748b)); }",
-      ".mx-selo { font-size:10.5px; padding:4px 7px; border-radius:7px; margin-top:4px; background:rgba(148,163,184,0.12); }",
-      ".mx-selo.comprar { background:rgba(16,185,129,0.14); color:#059669; }",
-      ".mx-selo.aguardar { background:rgba(245,158,11,0.14); color:#d97706; }",
-      "body.mx-privado canvas { pointer-events:none !important; }"
+      ".mx-inv-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; }",
+      ".mx-seg-group { display:inline-flex; background:rgba(148,163,184,0.14); border-radius:10px; padding:3px; gap:3px; }",
+      ".mx-seg-btn { border:none; background:transparent; color:var(--text-muted); padding:6px 12px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; transition:all 0.2s; }",
+      ".mx-seg-btn.active { background:#0284c7; color:#ffffff; }",
+      ".mx-acc-item { background:var(--card, var(--surface, #fff)); border:1px solid var(--border, rgba(148,163,184,0.28)); border-radius:14px; margin-bottom:10px; overflow:hidden; }",
+      ".mx-acc-hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; cursor:pointer; user-select:none; }",
+      ".mx-acc-hdr:hover { background:rgba(148,163,184,0.06); }",
+      ".mx-acc-left { display:flex; align-items:center; gap:8px; min-width:160px; }",
+      ".mx-acc-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }",
+      ".mx-acc-metrics { display:flex; align-items:center; gap:18px; flex-wrap:wrap; font-size:12px; }",
+      ".mx-acc-m-lbl { display:block; font-size:10px; color:var(--text-muted); font-weight:600; text-transform:none !important; }",
+      ".mx-acc-body { padding:0 14px 14px; border-top:1px solid var(--border, rgba(148,163,184,0.18)); }",
+      ".mx-cards-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(235px, 1fr)); gap:10px; padding-top:12px; }",
+      ".mx-asset-card { background:rgba(148,163,184,0.06); border:1px solid var(--border, rgba(148,163,184,0.24)); border-radius:12px; padding:11px 13px; transition:transform 0.18s ease, border-color 0.18s ease; }",
+      ".mx-asset-card:hover { transform:translateY(-2px); border-color:#38bdf8; }",
+      ".mx-asset-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:4px; }",
+      ".mx-asset-title { font-size:13px; font-weight:800; line-height:1.25; }",
+      ".mx-asset-sub { font-size:11px; color:var(--text-muted); margin-bottom:8px; line-height:1.3; }",
+      ".mx-asset-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px 10px; font-size:11.5px; }",
+      ".mx-asset-row { display:flex; justify-content:space-between; gap:4px; }",
+      ".mx-asset-k { color:var(--text-muted); font-size:10.5px; }"
     ].join("\n");
     document.head.appendChild(st);
   }
 
-  function sincronizarPrivacidadeCanvas_() {
-    const btnPriv = Array.from(document.querySelectorAll("button")).find(b => /ocultar|mostrar/i.test(b.textContent || ""));
-    const oculto = btnPriv ? /mostrar/i.test(btnPriv.textContent || "") : false;
-    document.body.classList.toggle("mx-privado", oculto);
-  }
+  let modoVisao = "cards"; // cards | tabela
+  const gruposAbertos = { "RENDA FIXA": true, "FIIs & FUNDOS": true };
 
-  function mapaProventos12M_() {
-    const mapa = {};
-    const limite = new Date();
-    limite.setFullYear(limite.getFullYear() - 1);
-    const lista = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.proventosPorAtivo)) ? DATA.proventosPorAtivo : new Array();
-    lista.forEach(p => {
-      const tk = String(p.ticker || "").trim().toUpperCase();
-      if (!tk) return;
-      let soma = 0;
-      (Array.isArray(p.historico) ? p.historico : new Array()).forEach(h => {
-        const pt = String(h.data || "").split("/");
-        if (pt.length === 3) {
-          const dt = new Date(Number(pt.at(2)), Number(pt.at(1)) - 1, Number(pt.at(0)));
-          if (!isNaN(dt.getTime()) && dt >= limite) soma += Number(h.valor || 0);
-        } else {
-          soma += Number(h.valor || 0);
-        }
-      });
-      mapa[tk] = soma;
-    });
-    return mapa;
-  }
-
-  function buscarProvAtivo_(mapa, nome) {
-    const alvo = String(nome || "").trim().toUpperCase();
-    if (!alvo) return 0;
-    if (mapa[alvo]) return mapa[alvo];
-    const chave = Object.keys(mapa).find(k => alvo.includes(k) || k.includes(alvo));
-    return chave ? mapa[chave] : 0;
-  }
-
-  function aplicarVisibilidadeTabelas_(secInv, wrapCards) {
+  function alternarTabelaOriginal_(mostrarTabela) {
+    const secInv = document.getElementById("sec-investimentos");
+    if (!secInv) return;
     Array.from(secInv.children).forEach(el => {
-      if (el.id === "mx-barra-vista" || el.id === "mx-cards-wrap" || el.id === "rel-barra-export") return;
-      if (el.querySelector && el.querySelector("table")) {
-        el.style.display = modoVista === "tabela" ? "" : "none";
-      }
+      if (el.id === "mx-investimentos-root" || el.id === "card-fechamento-rf") return;
+      el.style.display = mostrarTabela ? "" : "none";
     });
-    wrapCards.style.display = modoVista === "cards" ? "block" : "none";
+    // Garante que dentro dos cards originais nenhuma tabela fique presa oculta
+    if (mostrarTabela) {
+      secInv.querySelectorAll(".card, .table-wrap, table").forEach(node => {
+        if (node.closest("#mx-investimentos-root")) return;
+        if (node.style.display === "none") node.style.display = "";
+      });
+    }
   }
-  function montarCardsAtivos_() {
+
+  function renderizarInvestimentosMonexa_() {
+    injetarCssMonexa_();
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv || typeof DATA === "undefined" || !DATA) return;
 
-    const antigoDesvio = document.getElementById("mx-desvio-card");
-    if (antigoDesvio) antigoDesvio.remove();
+    const rv = Array.isArray(DATA.ativosRV) ? DATA.ativosRV : [];
+    const rf = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : [];
+    const provAtivos = Array.isArray(DATA.proventosPorAtivo) ? DATA.proventosPorAtivo : [];
+    const mapaProv12m = {};
+    provAtivos.forEach(p => {
+      const k = String(p.ticker || "").trim().toUpperCase();
+      if (k) mapaProv12m[k] = Number(p.totalRecebido || 0);
+    });
 
-    let barra = document.getElementById("mx-barra-vista");
-    if (!barra) {
-      barra = document.createElement("div");
-      barra.id = "mx-barra-vista";
-      barra.className = "mx-bar";
-      barra.innerHTML = [
-        "<strong id='mx-titulo-ativos' style='font-size:14px;'>Meus Ativos</strong>",
-        "<div style='display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;'>",
-          "<div class='mx-switch'>",
-            "<button type='button' id='mx-btn-cards'>Cards</button>",
-            "<button type='button' id='mx-btn-tabela'>Tabela</button>",
-          "</div>",
-          "<button type='button' id='mx-btn-todas' class='mx-btn-todas'>Abrir todas</button>",
-        "</div>"
-      ].join("");
-      secInv.insertBefore(barra, secInv.firstChild);
+    const patTotal = Math.max(1, Number(DATA.kpis?.patrimonioAtual || 1));
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+    const fmtV = (v) => oculto ? "R$ ••••" : fmtBRL(v);
 
-      document.getElementById("mx-btn-cards").onclick = function () {
-        modoVista = "cards";
-        ultimoHash = "";
-        montarCardsAtivos_();
+    // Agrupa os ativos de forma clara e intuitiva
+    const grupos = [
+      { nome: "RENDA FIXA", cor: "#0284c7", itens: [] },
+      { nome: "FIIs & FUNDOS", cor: "#10b981", itens: [] },
+      { nome: "AÇÕES", cor: "#8b5cf6", itens: [] },
+      { nome: "CRIPTO", cor: "#ea580c", itens: [] },
+      { nome: "ETFs", cor: "#f59e0b", itens: [] }
+    ];
+
+    rf.forEach(r => {
+      const atu = Number(r.atual || 0);
+      const inv = Number(r.investido || 0);
+      if (atu <= 0 && inv <= 0) return;
+      const cls = String(r.classe || "").toLowerCase();
+      const inst = String(r.instituicao || "Banco").trim();
+      const prod = String(r.produto || "").trim();
+      const taxa = String(r.taxa || "").trim();
+      const prov12 = mapaProv12m[prod.toUpperCase()] || mapaProv12m[inst.toUpperCase()] || 0;
+      const dy12 = inv > 0 ? (prov12 / inv) * 100 : 0;
+
+      const cardObj = {
+        titulo: inst,
+        subtitulo: prod + (taxa && prod.toLowerCase().indexOf(taxa.toLowerCase()) === -1 ? " • " + taxa : ""),
+        badge: taxa || r.classe || "RF",
+        investido: inv,
+        atual: atu,
+        lucro: (atu - inv) + prov12,
+        varPct: inv > 0 ? (((atu - inv) / inv) * 100) : 0,
+        prov12: prov12,
+        dy12: dy12,
+        ehRF: true
       };
-      document.getElementById("mx-btn-tabela").onclick = function () {
-        modoVista = "tabela";
-        ultimoHash = "";
-        montarCardsAtivos_();
-      };
-      document.getElementById("mx-btn-todas").onclick = function () {
-        todasAbertas = !todasAbertas;
-        if (todasAbertas) classeAberta = "";
-        this.textContent = todasAbertas ? "Recolher todas" : "Abrir todas";
-        ultimoHash = "";
-        montarCardsAtivos_();
-      };
-    }
 
-    let wrap = document.getElementById("mx-cards-wrap");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.id = "mx-cards-wrap";
-      barra.insertAdjacentElement("afterend", wrap);
-    }
+      if (/cripto/.test(cls)) grupos[3].itens.push(cardObj);
+      else grupos[0].itens.push(cardObj);
+    });
 
-    document.getElementById("mx-btn-cards").className = modoVista === "cards" ? "ativo" : "";
-    document.getElementById("mx-btn-tabela").className = modoVista === "tabela" ? "ativo" : "";
-    aplicarVisibilidadeTabelas_(secInv, wrap);
-    if (modoVista !== "cards") return;
+    rv.forEach(a => {
+      const atu = Number(a.atual || 0);
+      const inv = Number(a.investido || 0);
+      if (atu <= 0 && inv <= 0) return;
+      const tk = String(a.ticker || "").toUpperCase();
+      const cls = String(a.classe || "").toLowerCase();
+      const prov12 = mapaProv12m[tk] || 0;
+      const dy12 = inv > 0 ? (prov12 / inv) * 100 : 0;
 
-    const chkZer = document.getElementById("chk-mostrar-zeradas");
-    const mostrarZer = chkZer ? chkZer.checked : false;
-    const listaRV = Array.isArray(DATA.ativosRV) ? DATA.ativosRV : new Array();
-    const listaRF = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : new Array();
-
-    const hash = listaRV.length + ":" + listaRF.length + ":" + mostrarZer + ":" + Number((DATA.kpis && DATA.kpis.patrimonioAtual) || 0).toFixed(0);
-    if (hash === ultimoHash && wrap.innerHTML) return;
-    ultimoHash = hash;
-
-    const provMap = mapaProventos12M_();
-    const grupos = {};
-    let totalGeral = 0;
-
-    listaRV.forEach(a => {
-      const atual = Number(a.atual || 0);
-      if (atual <= 0 && !mostrarZer) return;
-      const cls = String(a.classe || "Outros").trim();
-      if (!grupos[cls]) grupos[cls] = { total: 0, itens: new Array() };
-      grupos[cls].total += atual;
-      totalGeral += atual;
-      grupos[cls].itens.push({
-        titulo: a.ticker,
-        sub: cls,
-        qtd: Number(a.qtde || 0),
+      const cardObj = {
+        titulo: tk,
+        subtitulo: String(a.nome || a.setor || a.classe || ""),
+        badge: String(a.classe || ""),
+        qtde: Number(a.qtde || 0),
         pm: Number(a.pm || 0),
-        preco: Number(a.cotacao || 0),
-        inv: Number(a.investido || 0),
-        atual,
-        prov12m: buscarProvAtivo_(provMap, a.ticker),
-        pesoAtual: Number(a.pesoAtual || 0),
-        pesoAlvo: Number(a.pesoAlvo || 0),
-        isRF: false
-      });
+        cotacao: Number(a.cotacao || 0),
+        investido: inv,
+        atual: atu,
+        lucro: Number(a.retorno || ((atu - inv) + prov12)),
+        varPct: inv > 0 ? (((atu - inv) / inv) * 100) : 0,
+        prov12: prov12,
+        dy12: dy12,
+        ehRF: false
+      };
+
+      if (/cripto/.test(cls) || /qbtc11|hash11/.test(tk.toLowerCase())) grupos[3].itens.push(cardObj);
+      else if (/fii|fiagro|infra|cetipado/.test(cls)) grupos[1].itens.push(cardObj);
+      else if (/etf/.test(cls)) grupos[4].itens.push(cardObj);
+      else grupos[2].itens.push(cardObj);
     });
 
-    listaRF.forEach(r => {
-      const atual = Number(r.atual || 0);
-      if (atual <= 0 && !mostrarZer) return;
-      const cls = String(r.classe || "Renda Fixa").trim();
-      if (!grupos[cls]) grupos[cls] = { total: 0, itens: new Array() };
-      grupos[cls].total += atual;
-      totalGeral += atual;
-      grupos[cls].itens.push({
-        titulo: r.produto || r.instituicao,
-        sub: r.taxa || r.instituicao || cls,
-        qtd: 0,
-        pm: 0,
-        preco: 0,
-        inv: Number(r.investido || 0),
-        atual,
-        prov12m: buscarProvAtivo_(provMap, r.produto || r.instituicao),
-        pesoAtual: 0,
-        pesoAlvo: 0,
-        isRF: true
-      });
-    });
+    const gruposAtivos = grupos.filter(g => g.itens.length > 0);
+    const totalAtivos = gruposAtivos.reduce((s, g) => s + g.itens.length, 0);
 
-    const base = Math.max(0.01, totalGeral);
-    const totalQtd = Object.values(grupos).reduce((s, g) => s + g.itens.length, 0);
-    const elTit = document.getElementById("mx-titulo-ativos");
-    if (elTit) elTit.textContent = "Meus Ativos (" + totalQtd + ")";
+    let root = document.getElementById("mx-investimentos-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "mx-investimentos-root";
+      secInv.insertBefore(root, secInv.firstChild);
+    }
 
-    const classesOrdenadas = Object.keys(grupos).sort((a, b) => grupos[b].total - grupos[a].total);
-    wrap.innerHTML = classesOrdenadas.map(cls => {
-      const g = grupos[cls];
-      const cor = corDaClasse_(cls);
-      const pctGrupo = ((g.total / base) * 100).toFixed(1).replace(".", ",");
-      g.itens.sort((a, b) => Number(b.inv || 0) - Number(a.inv || 0));
+    alternarTabelaOriginal_(modoVisao === "tabela");
 
-      const cardsHtml = g.itens.map(it => {
-        const ret = it.inv > 0 ? ((it.atual - it.inv) / it.inv) * 100 : 0;
-        const corRet = ret >= 0 ? "#10b981" : "#f43f5e";
-        const sinalRet = (ret >= 0 ? "+" : "") + ret.toFixed(1).replace(".", ",") + "%";
-        const dy12m = it.inv > 0 ? ((it.prov12m / it.inv) * 100).toFixed(2).replace(".", ",") + "%" : "0,00%";
+    const sig = modoVisao + "|" + oculto + "|" + totalAtivos + "|" +
+      gruposAtivos.map(g => g.nome + ":" + Boolean(gruposAbertos[g.nome]) + ":" + g.itens.reduce((s, x) => s + x.atual, 0).toFixed(0)).join("|");
+    if (root.dataset.sig === sig) return;
+    root.dataset.sig = sig;
 
-        let seloHtml = "";
-        if (!it.isRF && it.pesoAlvo > 0) {
-          const difVal = (it.pesoAlvo - it.pesoAtual) * base;
-          seloHtml = difVal > 20
-            ? "<div class='mx-selo comprar'>+ Aportar ~" + fmtBRL(difVal) + "</div>"
-            : "<div class='mx-selo aguardar'>⏸ Aguardar (acima do alvo)</div>";
-        }
+    const toolbarHtml = [
+      "<div class='mx-inv-toolbar'>",
+        "<strong style='font-size:13.5px;'>MEUS ATIVOS (" + totalAtivos + ")</strong>",
+        "<div style='display:flex;align-items:center;gap:8px;'>",
+          "<div class='mx-seg-group'>",
+            "<button type='button' id='mx-btn-modo-cards' class='mx-seg-btn " + (modoVisao === "cards" ? "active" : "") + "'>Cards</button>",
+            "<button type='button' id='mx-btn-modo-tabela' class='mx-seg-btn " + (modoVisao === "tabela" ? "active" : "") + "'>Tabela</button>",
+          "</div>",
+          modoVisao === "cards" ? "<button type='button' id='mx-btn-abrir-todas' class='btn' style='height:32px !important;font-size:11px !important;background:rgba(148,163,184,0.14);color:var(--text);'>Abrir todas</button>" : "",
+        "</div>",
+      "</div>"
+    ].join("");
 
-        const linhas = it.isRF
-          ? "<div><span>Aplicado</span><strong class='sensitive-val'>" + fmtBRL(it.inv) + "</strong></div>" +
-            "<div><span>Atual</span><strong class='sensitive-val'>" + fmtBRL(it.atual) + "</strong></div>" +
-            "<div><span>Prov. 12M</span><strong class='sensitive-val'>" + fmtBRL(it.prov12m) + "</strong></div>" +
-            "<div><span>DY 12M</span><strong>" + dy12m + "</strong></div>"
-          : "<div><span>Qtd</span><strong>" + it.qtd + "</strong></div>" +
-            "<div><span>PM</span><strong class='sensitive-val'>" + fmtBRL(it.pm) + "</strong></div>" +
-            "<div><span>Preço</span><strong class='sensitive-val'>" + fmtBRL(it.preco) + "</strong></div>" +
-            "<div><span>Posição</span><strong class='sensitive-val'>" + fmtBRL(it.atual) + "</strong></div>" +
-            "<div><span>Prov. 12M</span><strong class='sensitive-val'>" + fmtBRL(it.prov12m) + "</strong></div>" +
-            "<div><span>DY 12M</span><strong>" + dy12m + "</strong></div>";
+    if (modoVisao === "tabela") {
+      root.innerHTML = toolbarHtml;
+    } else {
+      const accHtml = gruposAtivos.map(g => {
+        const aberto = Boolean(gruposAbertos[g.nome]);
+        const totAtual = g.itens.reduce((s, x) => s + x.atual, 0);
+        const totInv = g.itens.reduce((s, x) => s + x.investido, 0);
+        const totLucro = g.itens.reduce((s, x) => s + x.lucro, 0);
+        const varPct = totInv > 0 ? (((totAtual - totInv) / totInv) * 100) : 0;
+        const rentPct = totInv > 0 ? ((totLucro / totInv) * 100) : 0;
+        const pctCart = (totAtual / patTotal) * 100;
 
-        return "<div class='mx-card' style='border-top-color:" + cor + ";'>" +
-          "<div class='mx-top'><div><strong>" + it.titulo + "</strong> <span class='mx-badge'>" + it.sub + "</span></div>" +
-          "<strong style='color:" + corRet + ";font-size:12px;'>" + sinalRet + "</strong></div>" +
-          "<div class='mx-rows'>" + linhas + "</div>" +
-          seloHtml + "</div>";
+        const cardsHtml = aberto ? ("<div class='mx-acc-body'><div class='mx-cards-grid'>" + g.itens.map(it => {
+          const corVar = it.varPct > 0.01 ? "#10b981" : (it.varPct < -0.01 ? "#f43f5e" : "#94a3b8");
+          const linhasInfo = it.ehRF
+            ? [
+                "<div class='mx-asset-row'><span class='mx-asset-k'>Aplicado</span><strong>" + fmtV(it.investido) + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>Atual</span><strong>" + fmtV(it.atual) + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>Prov. 12M</span><strong>" + fmtV(it.prov12) + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>DY 12M</span><strong>" + it.dy12.toFixed(2).replace(".", ",") + "%</strong></div>"
+              ].join("")
+            : [
+                "<div class='mx-asset-row'><span class='mx-asset-k'>Qtd</span><strong>" + it.qtde + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>PM</span><strong>" + fmtV(it.pm) + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>Preço</span><strong>" + fmtV(it.cotacao) + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>Posição</span><strong>" + fmtV(it.atual) + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>Prov. 12M</span><strong>" + fmtV(it.prov12) + "</strong></div>",
+                "<div class='mx-asset-row'><span class='mx-asset-k'>DY 12M</span><strong>" + it.dy12.toFixed(2).replace(".", ",") + "%</strong></div>"
+              ].join("");
+
+          return [
+            "<div class='mx-asset-card'>",
+              "<div class='mx-asset-top'>",
+                "<span class='mx-asset-title'>" + it.titulo + "</span>",
+                "<span style='color:" + corVar + ";font-weight:800;font-size:11.5px;white-space:nowrap;'>" + (it.varPct > 0 ? "+" : "") + it.varPct.toFixed(1).replace(".", ",") + "%</span>",
+              "</div>",
+              "<div class='mx-asset-sub'>" + it.subtitulo + "</div>",
+              "<div class='mx-asset-grid'>" + linhasInfo + "</div>",
+            "</div>"
+          ].join("");
+        }).join("") + "</div></div>") : "";
+
+        return [
+          "<div class='mx-acc-item'>",
+            "<div class='mx-acc-hdr' data-grupo='" + g.nome + "'>",
+              "<div class='mx-acc-left'>",
+                "<span class='mx-acc-dot' style='background:" + g.cor + ";'></span>",
+                "<strong>" + g.nome + "</strong>",
+              "</div>",
+              "<div class='mx-acc-metrics'>",
+                "<div><span class='mx-acc-m-lbl'>Ativos</span><strong>" + g.itens.length + "</strong></div>",
+                "<div><span class='mx-acc-m-lbl'>Valor total</span><strong>" + fmtV(totAtual) + "</strong></div>",
+                "<div><span class='mx-acc-m-lbl'>Variação</span><strong style='color:" + (varPct >= 0 ? "#10b981" : "#f43f5e") + ";'>" + (varPct >= 0 ? "+" : "") + varPct.toFixed(2).replace(".", ",") + "%</strong></div>",
+                "<div><span class='mx-acc-m-lbl'>Rentabilidade</span><strong style='color:" + (rentPct >= 0 ? "#10b981" : "#f43f5e") + ";'>" + (rentPct >= 0 ? "+" : "") + rentPct.toFixed(2).replace(".", ",") + "%</strong></div>",
+                "<div><span class='mx-acc-m-lbl'>% na carteira</span><strong>" + pctCart.toFixed(1).replace(".", ",") + "%</strong></div>",
+                "<span style='font-size:12px;opacity:0.7;'>" + (aberto ? "▴" : "▾") + "</span>",
+              "</div>",
+            "</div>",
+            cardsHtml,
+          "</div>"
+        ].join("");
       }).join("");
 
-      const invGrupo = g.itens.reduce((s, x) => s + Number(x.inv || 0), 0);
-      const provGrupo = g.itens.reduce((s, x) => s + Number(x.prov12m || 0), 0);
-      const varGrupo = invGrupo > 0 ? ((g.total - invGrupo) / invGrupo) * 100 : 0;
-      const rentGrupo = invGrupo > 0 ? ((g.total + provGrupo - invGrupo) / invGrupo) * 100 : 0;
-      const corVar = varGrupo >= 0 ? "#10b981" : "#f43f5e";
-      const corRent = rentGrupo >= 0 ? "#10b981" : "#f43f5e";
-      const txtVar = (varGrupo >= 0 ? "+" : "") + varGrupo.toFixed(2).replace(".", ",") + "% " + (varGrupo >= 0 ? "▲" : "▼");
-      const txtRent = (rentGrupo >= 0 ? "+" : "") + rentGrupo.toFixed(2).replace(".", ",") + "% " + (rentGrupo >= 0 ? "↗" : "↘");
-      const aberto = todasAbertas || classeAberta === cls;
+      root.innerHTML = toolbarHtml + accHtml;
+    }
 
-      return "<div class='mx-grupo'>" +
-        "<div class='mx-grupo-hdr' data-mx-cls='" + cls + "' style='border-left:3px solid " + cor + ";'>" +
-          "<div style='display:flex;align-items:center;gap:8px;'>" +
-            "<span style='width:10px;height:10px;border-radius:50%;background:" + cor + ";flex-shrink:0;'></span>" +
-            "<strong>" + cls + "</strong>" +
-          "</div>" +
-          "<div><span class='mx-col-lbl'>Ativos</span><span class='mx-col-val'>" + g.itens.length + "</span></div>" +
-          "<div><span class='mx-col-lbl'>Valor total</span><span class='mx-col-val sensitive-val'>" + fmtBRL(g.total) + "</span></div>" +
-          "<div><span class='mx-col-lbl'>Variação</span><span class='mx-col-val' style='color:" + corVar + ";'>" + txtVar + "</span></div>" +
-          "<div><span class='mx-col-lbl'>Rentabilidade</span><span class='mx-col-val' style='color:" + corRent + ";'>" + txtRent + "</span></div>" +
-          "<div><span class='mx-col-lbl'>% na carteira</span><span class='mx-col-val'>" + pctGrupo + "%</span></div>" +
-          "<span class='mx-chev'>" + (aberto ? "⌃" : "⌄") + "</span>" +
-          "<span class='mx-grupo-peso' style='width:" + Math.min(100, Number((g.total / base) * 100)).toFixed(1) + "%;background:" + cor + ";'></span>" +
-        "</div>" +
-        "<div class='mx-grid' style='display:" + (aberto ? "grid" : "none") + ";'>" + cardsHtml + "</div>" +
-      "</div>";
-    }).join("");
+    const btnCards = document.getElementById("mx-btn-modo-cards");
+    const btnTab = document.getElementById("mx-btn-modo-tabela");
+    const btnTodas = document.getElementById("mx-btn-abrir-todas");
 
-    wrap.querySelectorAll(".mx-grupo-hdr").forEach(hdr => {
-      hdr.onclick = function () {
-        const alvo = this.getAttribute("data-mx-cls") || "";
-        todasAbertas = false;
-        classeAberta = classeAberta === alvo ? "" : alvo;
-        const btTodas = document.getElementById("mx-btn-todas");
-        if (btTodas) btTodas.textContent = "Abrir todas";
-        ultimoHash = "";
-        montarCardsAtivos_();
+    if (btnCards) btnCards.onclick = () => { modoVisao = "cards"; root.dataset.sig = ""; renderizarInvestimentosMonexa_(); };
+    if (btnTab) btnTab.onclick = () => { modoVisao = "tabela"; root.dataset.sig = ""; renderizarInvestimentosMonexa_(); };
+    if (btnTodas) {
+      const todosAbertos = gruposAtivos.every(g => gruposAbertos[g.nome]);
+      btnTodas.textContent = todosAbertos ? "Fechar todas" : "Abrir todas";
+      btnTodas.onclick = () => {
+        gruposAtivos.forEach(g => { gruposAbertos[g.nome] = !todosAbertos; });
+        root.dataset.sig = "";
+        renderizarInvestimentosMonexa_();
+      };
+    }
+
+    root.querySelectorAll(".mx-acc-hdr").forEach(hdr => {
+      hdr.onclick = () => {
+        const gNome = hdr.getAttribute("data-grupo");
+        gruposAbertos[gNome] = !gruposAbertos[gNome];
+        root.dataset.sig = "";
+        renderizarInvestimentosMonexa_();
       };
     });
   }
 
-  function montarTopPagadores12M_() {
-    const secProv = document.getElementById("sec-proventos");
-    if (!secProv || typeof DATA === "undefined" || !DATA) return;
-
-    const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "";
-    const lista = Array.isArray(DATA.proventos) ? DATA.proventos : new Array();
-    const mapaMes = {};
-
-    lista.forEach(p => {
-      if (mesAtual && String(p.mesRef || "").trim() !== mesAtual) return;
-      const tk = String(p.ticker || "").trim().toUpperCase();
-      const cls = String(p.classe || "").trim();
-      if (!tk || /EXTRA|UBER|99|SALARIO|SALÁRIO/i.test(tk) || /EXTRA|UBER|SALARIO|SALÁRIO/i.test(cls)) return;
-      if (!mapaMes[tk]) mapaMes[tk] = { ticker: tk, classe: cls, total: 0 };
-      mapaMes[tk].total += Number(p.valor || 0);
-    });
-
-    const top = Object.values(mapaMes).filter(x => x.total > 0).sort((a, b) => b.total - a.total).slice(0, 8);
-    let card = document.getElementById("mx-top-pagadores");
-    if (top.length === 0) {
-      if (card) card.style.display = "none";
-      return;
-    }
-
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "mx-top-pagadores";
-      card.className = "card";
-      card.style.cssText = "margin-top:14px;border-top:3px solid #8b5cf6;";
-    }
-    card.style.display = "";
-    if (secProv.lastElementChild !== card) {
-      secProv.appendChild(card);
-    }
-
-    const sig = mesAtual + "|" + top.map(x => x.ticker + ":" + x.total.toFixed(2)).join("|");
-    if (card.dataset.sig === sig) return;
-    card.dataset.sig = sig;
-
-    const maior = Math.max(0.01, top.at(0).total);
-    const linhasHtml = top.map(item => {
-      const cor = corDaClasse_(item.classe);
-      const largura = Math.max(4, (item.total / maior) * 100).toFixed(1);
-      const b = document.createElement("div");
-      b.style.marginBottom = "9px";
-      b.innerHTML = [
-        "<div style='display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;'>",
-        "<span><span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:" + cor + ";margin-right:7px;'></span><strong>" + item.ticker + "</strong></span>",
-        "<strong class='sensitive-val'>" + fmtBRL(item.total) + "</strong>",
-        "</div>",
-        "<div style='width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;'>",
-        "<div style='height:100%;width:" + largura + "%;background:linear-gradient(90deg," + cor + ",#10b981);border-radius:999px;'></div>",
-        "</div>"
-      ].join("");
-      return b.outerHTML;
-    }).join("");
-
-    card.innerHTML = [
-      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
-      "<h3 style='margin:0;'>Top pagadores (" + (mesAtual || "Mês atual") + ")</h3>",
-      "<span style='font-size:11px;color:var(--muted, var(--text-muted, #64748b));'>Proventos do mês vigente</span>",
-      "</div>"
-    ].join("") + linhasHtml;
-  }
-
-  function aplicarFiletesCards_() {
-    const cores = new Array("#10b981", "#38bdf8", "#06b6d4", "#f59e0b");
-    document.querySelectorAll("#sec-visao .kpi-card").forEach((el, idx) => {
-      if (el.dataset.mxFilete === "1") return;
-      el.dataset.mxFilete = "1";
-      el.style.borderTop = "3px solid " + cores.at(idx % cores.length);
-    });
-  }
-
-  function loopMonexa_() {
-    injetarCssMonexa_();
-    sincronizarPrivacidadeCanvas_();
-    montarCardsAtivos_();
-    montarTopPagadores12M_();
-    aplicarFiletesCards_();
-  }
-
-  loopMonexa_();
-  setInterval(loopMonexa_, 900);
+  setInterval(renderizarInvestimentosMonexa_, 900);
 })();
