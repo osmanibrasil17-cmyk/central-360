@@ -30,7 +30,7 @@
   }
 
   let modoVisao = "cards";
-  let gruposAbertos = {}; // Sempre inicia fechado por padrão
+  let gruposAbertos = {};
 
   function garantirResetAoClicarMenu_() {
     const btnNavInv = document.querySelector('.nav-item[data-nav="investimentos"]');
@@ -46,53 +46,13 @@
     }
   }
 
-  function alternarTabelaOriginal_(mostrarTabela) {
+  function ocultarElementosAntigos_() {
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv) return;
-
     Array.from(secInv.children).forEach(el => {
       if (el.id === "mx-investimentos-root" || el.id === "card-fechamento-rf") return;
-      if (el.id === "card-rf-encerrados" || el.id === "card-cripto-separado") {
-        el.style.display = "none";
-        return;
-      }
-      el.style.display = mostrarTabela ? "" : "none";
+      if (el.style.display !== "none") el.style.display = "none";
     });
-
-    if (mostrarTabela && typeof DATA !== "undefined" && DATA) {
-      secInv.querySelectorAll(".card, .table-wrap, table").forEach(node => {
-        if (node.closest("#mx-investimentos-root") || node.id === "card-rf-encerrados" || node.id === "card-cripto-separado") return;
-        if (node.style.display === "none") node.style.display = "";
-      });
-
-      // Preenche a tabela de Renda Fixa & Cripto (#tbl-rf) com TODOS os ativos ativos (16 RF + Binance)
-      const tblRf = document.getElementById("tbl-rf");
-      if (tblRf && Array.isArray(DATA.ativosRF)) {
-        const tbody = tblRf.querySelector("tbody");
-        if (tbody) {
-          const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
-          const valFmt = (v) => oculto ? "R$ ••••" : fmtBRL(v);
-          const validos = DATA.ativosRF.filter(r => Number(r.atual || 0) > 0 || Number(r.investido || 0) > 0);
-          const sigTbl = oculto + "|" + validos.map(r => r.instituicao + r.produto + r.atual).join("|");
-          if (tbody.dataset.mxTblSig !== sigTbl) {
-            tbody.dataset.mxTblSig = sigTbl;
-            tbody.innerHTML = validos.map(r => {
-              const luc = Number(r.atual || 0) - Number(r.investido || 0);
-              return [
-                "<tr>",
-                  "<td><strong>" + (r.instituicao || "") + "</strong></td>",
-                  "<td>" + (r.produto || "") + "</td>",
-                  "<td><span class='badge badge-blue'>" + (r.taxa || r.classe || "") + "</span></td>",
-                  "<td class='sensitive-val'>" + valFmt(r.investido) + "</td>",
-                  "<td class='sensitive-val'><strong>" + valFmt(r.atual) + "</strong></td>",
-                  "<td class='sensitive-val' style='color:" + (luc >= 0 ? "#10b981" : "#f43f5e") + ";font-weight:800;'>" + (oculto ? "••••" : ((luc >= 0 ? "+" : "") + fmtBRL(luc))) + "</td>",
-                "</tr>"
-              ].join("");
-            }).join("");
-          }
-        }
-      }
-    }
   }
 
   function renderizarInvestimentosMonexa_() {
@@ -122,6 +82,7 @@
       { nome: "ETFs", cor: "#f59e0b", itens: [] }
     ];
 
+    const listaRFAtiva = [];
     rf.forEach(r => {
       const atu = Number(r.atual || 0);
       const inv = Number(r.investido || 0);
@@ -136,6 +97,10 @@
       const cardObj = {
         titulo: inst,
         subtitulo: prod + (taxa && prod.toLowerCase().indexOf(taxa.toLowerCase()) === -1 ? " • " + taxa : ""),
+        instituicao: inst,
+        produto: prod,
+        taxa: taxa || r.classe || "RF",
+        classe: r.classe || "Renda Fixa",
         investido: inv,
         atual: atu,
         lucro: (atu - inv) + prov12,
@@ -145,10 +110,12 @@
         ehRF: true
       };
 
+      listaRFAtiva.push(cardObj);
       if (/cripto/.test(cls)) grupos[3].itens.push(cardObj);
       else grupos[0].itens.push(cardObj);
     });
 
+    const listaRVAtiva = [];
     rv.forEach(a => {
       const atu = Number(a.atual || 0);
       const inv = Number(a.investido || 0);
@@ -161,6 +128,7 @@
       const cardObj = {
         titulo: tk,
         subtitulo: String(a.nome || a.setor || a.classe || ""),
+        classe: String(a.classe || ""),
         qtde: Number(a.qtde || 0),
         pm: Number(a.pm || 0),
         cotacao: Number(a.cotacao || 0),
@@ -173,6 +141,7 @@
         ehRF: false
       };
 
+      listaRVAtiva.push(cardObj);
       if (/cripto/.test(cls) || /qbtc11|hash11/.test(tk.toLowerCase())) grupos[3].itens.push(cardObj);
       else if (/fii|fiagro|infra|cetipado/.test(cls)) grupos[1].itens.push(cardObj);
       else if (/etf/.test(cls)) grupos[4].itens.push(cardObj);
@@ -180,7 +149,7 @@
     });
 
     const gruposAtivos = grupos.filter(g => g.itens.length > 0);
-    const totalAtivos = gruposAtivos.reduce((s, g) => s + g.itens.length, 0);
+    const totalAtivos = listaRVAtiva.length + listaRFAtiva.length;
 
     let root = document.getElementById("mx-investimentos-root");
     if (!root) {
@@ -189,7 +158,7 @@
       secInv.insertBefore(root, secInv.firstChild);
     }
 
-    alternarTabelaOriginal_(modoVisao === "tabela");
+    ocultarElementosAntigos_();
 
     const sig = modoVisao + "|" + oculto + "|" + totalAtivos + "|" +
       gruposAtivos.map(g => g.nome + ":" + Boolean(gruposAbertos[g.nome]) + ":" + g.itens.reduce((s, x) => s + x.atual, 0).toFixed(0)).join("|");
@@ -210,7 +179,65 @@
     ].join("");
 
     if (modoVisao === "tabela") {
-      root.innerHTML = toolbarHtml;
+      const totRV = listaRVAtiva.reduce((s, x) => s + x.atual, 0);
+      const totRF = listaRFAtiva.reduce((s, x) => s + x.atual, 0);
+
+      const tblRVHtml = [
+        "<div class='card' style='margin-bottom:14px;'>",
+          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
+            "<h3 style='margin:0;font-size:13.5px;'>📈 BOLSA & CETIPADOS (" + listaRVAtiva.length + " ATIVOS)</h3>",
+            "<span class='badge badge-blue'>Total: " + fmtV(totRV) + "</span>",
+          "</div>",
+          "<div class='table-wrap'><table><thead><tr>",
+            "<th>Ativo</th><th>Classe</th><th>Qtde</th><th>PM</th><th>Cotação</th><th>Posição Atual</th><th>Var. %</th><th>% Cart.</th>",
+          "</tr></thead><tbody>",
+            listaRVAtiva.map(a => {
+              const corV = a.varPct >= 0 ? "#10b981" : "#f43f5e";
+              const pctC = ((a.atual / patTotal) * 100).toFixed(1).replace(".", ",") + "%";
+              return [
+                "<tr>",
+                  "<td><strong>" + a.titulo + "</strong><div style='font-size:11px;color:var(--text-muted);'>" + a.subtitulo + "</div></td>",
+                  "<td><span class='badge badge-green'>" + a.classe + "</span></td>",
+                  "<td>" + a.qtde + "</td>",
+                  "<td class='sensitive-val'>" + fmtV(a.pm) + "</td>",
+                  "<td class='sensitive-val'>" + fmtV(a.cotacao) + "</td>",
+                  "<td class='sensitive-val'><strong>" + fmtV(a.atual) + "</strong></td>",
+                  "<td style='color:" + corV + ";font-weight:700;'>" + (a.varPct > 0 ? "+" : "") + a.varPct.toFixed(1).replace(".", ",") + "%</td>",
+                  "<td>" + pctC + "</td>",
+                "</tr>"
+              ].join("");
+            }).join(""),
+          "</tbody></table></div>",
+        "</div>"
+      ].join("");
+
+      const tblRFHtml = [
+        "<div class='card'>",
+          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
+            "<h3 style='margin:0;font-size:13.5px;'>🏦 RENDA FIXA & CRIPTO EXTERNA (" + listaRFAtiva.length + " ATIVOS)</h3>",
+            "<span class='badge badge-green'>Total: " + fmtV(totRF) + "</span>",
+          "</div>",
+          "<div class='table-wrap'><table><thead><tr>",
+            "<th>Instituição</th><th>Produto / Modalidade</th><th>Taxa</th><th>Investido</th><th>Saldo Atual</th><th>% Cart.</th>",
+          "</tr></thead><tbody>",
+            listaRFAtiva.map(r => {
+              const pctC = ((r.atual / patTotal) * 100).toFixed(1).replace(".", ",") + "%";
+              return [
+                "<tr>",
+                  "<td><strong>" + r.instituicao + "</strong></td>",
+                  "<td>" + r.produto + "</td>",
+                  "<td><span class='badge badge-blue'>" + r.taxa + "</span></td>",
+                  "<td class='sensitive-val'>" + fmtV(r.investido) + "</td>",
+                  "<td class='sensitive-val'><strong>" + fmtV(r.atual) + "</strong></td>",
+                  "<td>" + pctC + "</td>",
+                "</tr>"
+              ].join("");
+            }).join(""),
+          "</tbody></table></div>",
+        "</div>"
+      ].join("");
+
+      root.innerHTML = toolbarHtml + tblRVHtml + tblRFHtml;
     } else {
       const accHtml = gruposAtivos.map(g => {
         const aberto = Boolean(gruposAbertos[g.nome]);
