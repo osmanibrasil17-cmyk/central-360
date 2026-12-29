@@ -32,6 +32,40 @@
     });
   }
 
+  function gerarHtmlTabelaEncerrados_(encList) {
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+    const valFmt = (v) => oculto ? "••••" : fmtBRL(v);
+
+    return [
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
+        "<div>",
+          "<h3 style='margin:0;font-size:13.5px;'>📜 HISTÓRICO DE APLICAÇÕES ENCERRADAS & JUROS COLHIDOS</h3>",
+          "<span style='font-size:11.5px;color:var(--text-muted);'>Investimentos finalizados, saldo anterior resgatado e rendimento líquido</span>",
+        "</div>",
+        "<span class='badge badge-blue'>" + encList.length + (encList.length === 1 ? " encerrada" : " encerradas") + "</span>",
+      "</div>",
+      "<div class='table-wrap'><table><thead><tr>",
+        "<th>Instituição / Produto</th><th>Taxa</th><th>Data Encerr.</th><th>Base Aplicada</th><th>Resgatado</th><th>Lucro Colhido</th><th>Rentab.</th><th>Status</th>",
+      "</tr></thead><tbody>",
+        encList.map(e => {
+          const rentPct = (Number(e.rentabilidade || 0) * 100).toFixed(2).replace(".", ",") + "%";
+          return [
+            "<tr>",
+              "<td><strong>" + e.instituicao + "</strong> <span style='color:var(--text-muted);font-size:11.5px;'>• " + e.produto + "</span></td>",
+              "<td>" + (e.taxa || "—") + "</td>",
+              "<td style='white-space:nowrap;'>" + (e.dataEncerramento || "—") + "</td>",
+              "<td class='sensitive-val'>" + valFmt(e.investido) + "</td>",
+              "<td class='sensitive-val'>" + valFmt(e.resgatado || (Number(e.investido || 0) + Number(e.lucro || 0))) + "</td>",
+              "<td class='sensitive-val' style='color:#10b981;font-weight:800;'>+" + valFmt(e.lucro) + "</td>",
+              "<td style='color:#0284c7;font-weight:700;'>" + rentPct + "</td>",
+              "<td><span class='badge badge-amber'>" + (e.status || "ENCERRADO") + "</span></td>",
+            "</tr>"
+          ].join("");
+        }).join(""),
+      "</tbody></table></div>"
+    ].join("");
+  }
+
   function montarFechamentoInvestimentos_() {
     const secInv = document.getElementById("sec-investimentos");
     if (!secInv) return;
@@ -226,37 +260,45 @@
     }
 
     const encList = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.encerradosRF)) ? DATA.encerradosRF : [];
-    const tblRfWrap = tblRf ? (tblRf.closest(".card") || tblRf.parentElement) : null;
-    if (tblRfWrap && encList.length > 0) {
-      let cardEnc = document.getElementById("card-rf-encerrados");
-      if (!cardEnc) {
-        cardEnc = document.createElement("div");
-        cardEnc.id = "card-rf-encerrados";
-        cardEnc.className = "card";
-        cardEnc.style.marginTop = "14px";
-        tblRfWrap.insertAdjacentElement("afterend", cardEnc);
+    if (encList.length > 0) {
+      const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+      const sigEnc = oculto + "|" + encList.map(e => e.instituicao + e.produto + e.lucro + e.dataEncerramento).join("|");
+      const htmlEnc = gerarHtmlTabelaEncerrados_(encList);
+
+      // 1. Exibe na aba Investimentos (logo abaixo da tabela de Renda Fixa)
+      const tblRfWrap = tblRf ? (tblRf.closest(".card") || tblRf.parentElement) : null;
+      if (tblRfWrap) {
+        let cardEnc = document.getElementById("card-rf-encerrados");
+        if (!cardEnc) {
+          cardEnc = document.createElement("div");
+          cardEnc.id = "card-rf-encerrados";
+          cardEnc.className = "card";
+          cardEnc.style.marginTop = "14px";
+          tblRfWrap.insertAdjacentElement("afterend", cardEnc);
+        }
+        if (cardEnc.dataset.sig !== sigEnc) {
+          cardEnc.dataset.sig = sigEnc;
+          cardEnc.innerHTML = htmlEnc;
+        }
       }
-      const sigEnc = encList.map(e => e.instituicao + e.produto + e.lucro + e.dataEncerramento).join("|");
-      if (cardEnc.dataset.sig !== sigEnc) {
-        cardEnc.dataset.sig = sigEnc;
-        cardEnc.innerHTML = [
-          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
-            "<h3 style='margin:0;font-size:13.5px;'>📜 HISTÓRICO DE APLICAÇÕES ENCERRADAS & JUROS COLHIDOS</h3>",
-            "<span class='badge badge-blue'>" + encList.length + " encerrada(s)</span>",
-          "</div>",
-          "<div class='table-wrap'><table><thead><tr><th>Instituição / Conta</th><th>Taxa</th><th>Data Encerr.</th><th>Base Aplicada</th><th>Lucro Colhido</th><th>Status</th></tr></thead><tbody>",
-            encList.map(e => [
-              "<tr>",
-                "<td><strong>" + e.instituicao + "</strong> <span style='color:var(--text-muted);font-size:12px;'>• " + e.produto + "</span></td>",
-                "<td>" + (e.taxa || "—") + "</td>",
-                "<td>" + (e.dataEncerramento || "—") + "</td>",
-                "<td class='sensitive-val'>" + fmtBRL(e.investido) + "</td>",
-                "<td class='sensitive-val' style='color:#10b981;font-weight:800;'>+" + fmtBRL(e.lucro) + "</td>",
-                "<td><span class='badge badge-amber'>" + (e.status || "ENCERRADO") + "</span></td>",
-              "</tr>"
-            ].join("")).join(""),
-          "</tbody></table></div>"
-        ].join("");
+
+      // 2. Exibe também na aba Operar & Fechar (logo abaixo de Registrar Ordem)
+      const secOp = document.getElementById("sec-operar");
+      if (secOp) {
+        let cardEncOp = document.getElementById("card-rf-encerrados-op");
+        if (!cardEncOp) {
+          cardEncOp = document.createElement("div");
+          cardEncOp.id = "card-rf-encerrados-op";
+          cardEncOp.className = "card";
+          cardEncOp.style.marginTop = "14px";
+          const cardNota = document.getElementById("card-nota-lote");
+          if (cardNota) secOp.insertBefore(cardEncOp, cardNota);
+          else secOp.appendChild(cardEncOp);
+        }
+        if (cardEncOp.dataset.sig !== sigEnc) {
+          cardEncOp.dataset.sig = sigEnc;
+          cardEncOp.innerHTML = htmlEnc;
+        }
       }
     }
   }
