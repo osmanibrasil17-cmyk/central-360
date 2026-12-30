@@ -37,6 +37,28 @@
     return MESES_ORD[idxAnt] + "/" + String(ano).padStart(2, "0");
   }
 
+  // Encurta nomes longos antigos na exibição para caber perfeito no celular
+  function formatarNomeExibicaoProv_(ticker, classe) {
+    const tk = String(ticker || "").trim();
+    const low = tk.toLowerCase();
+    if (low === "cofrinho 130% cdi (a)") return "MP • Virada 130% (A)";
+    if (low === "cofrinho 130% cdi (b)") return "MP • Virada 130% (B)";
+    if (low === "cofrinho 120% cdi") return "MP • Liberdade 120%";
+    if (low === "cofrinho 115% cdi") return "MP • Invest 115%";
+    if (low === "conta corrente" && /renda fixa/i.test(classe)) return "MP • Conta Corrente";
+    if (low.includes("cdb 114% cdi (lote principal)")) return "Paulista • CDB 114% (L1)";
+    if (low.includes("cdb 114% cdi (lote 2)")) return "Paulista • CDB 114% (L2)";
+    if (low === "cdb 115% cdi") return "Paulista • CDB 115%";
+    if (low === "cdb 116% cdi") return "Paulista • CDB 116%";
+    if (low === "lci 98% cdi") return "Paulista • LCI 98%";
+    if (low === "conta corrente remunerada") return "AstroPay • Conta 110%";
+    if (low === "cofrinho picpay") return "PicPay • Cofrinho";
+    if (low === "cdb 110% cdi") return "BV • CDB 110%";
+    if (low === "caixinha 115% cdi") return "Nubank • Caixinha 115%";
+    if (low === "cofrinho 140% cdi") return "99Pay • Cofrinho 140%";
+    return tk;
+  }
+
   function montarTabelaEstavelProventos_() {
     const sec = document.getElementById("sec-proventos");
     if (!sec || typeof DATA === "undefined" || !DATA) return;
@@ -44,7 +66,6 @@
     const card = Array.from(sec.querySelectorAll(".card")).find(c => /proventos por ativo/i.test(c.textContent || ""));
     if (!card) return;
 
-    // Esconde a tabela antiga do app.js para acabar com a disputa de renderização (latejamento)
     const tblOriginal = Array.from(card.querySelectorAll("table")).find(t => t.id !== "pf-tabela-limpa");
     if (tblOriginal) {
       const wrapOrig = tblOriginal.closest(".table-wrap") || tblOriginal;
@@ -57,9 +78,9 @@
       wrapNovo.id = "pf-wrap-limpo";
       wrapNovo.className = "table-wrap";
       wrapNovo.innerHTML = [
-        "<table id='pf-tabela-limpa'>",
+        "<table id='pf-tabela-limpa' style='font-size:12px;'>",
           "<thead><tr>",
-            "<th>ATIVO</th><th>DATA</th><th>CLASSE</th><th>COTAS</th><th>POR COTA</th><th>TOTAL PAGO</th><th>DY MÊS (%)</th><th>VS. MÊS ANT.</th><th style='text-align:right;'>AÇÕES</th>",
+            "<th>ATIVO</th><th>DATA</th><th>CLASSE</th><th>COTAS</th><th>POR COTA</th><th>TOTAL PAGO</th><th>DY MÊS</th><th>VS. ANT.</th><th style='text-align:right;'>AÇÕES</th>",
           "</tr></thead>",
           "<tbody id='pf-tbody-limpo'></tbody>",
         "</table>"
@@ -107,18 +128,21 @@
 
     window._pfItensMes = doMes;
     tbody.innerHTML = doMes.map((p, idx) => {
-      const tk = String(p.ticker || "").trim().toUpperCase();
-      const ativo = mapaAtivos[tk];
-      const ehExtra = /extra|uber|99|salário|salario/i.test(String(p.classe || "") + " " + tk);
+      const tkRaw = String(p.ticker || "").trim();
+      const tkUp = tkRaw.toUpperCase();
+      const nomeExib = formatarNomeExibicaoProv_(tkRaw, p.classe);
+      const ativo = mapaAtivos[tkUp];
+      const ehExtra = /extra|uber|99(?!pay)|salário|salario|promo/i.test(String(p.classe || "") + " " + tkUp);
+      const ehRF = /renda\s*fixa/i.test(String(p.classe || ""));
 
-      const cotas = ehExtra ? "—" : (ativo && Number(ativo.qtde) > 0 ? Number(ativo.qtde) : (Number(p.qtde) > 0 ? Number(p.qtde) : 1));
-      const porCota = (!ehExtra && typeof cotas === "number" && cotas > 0) ? (Number(p.valor || 0) / cotas) : Number(p.valor || 0);
+      const cotas = (ehExtra || ehRF) ? "—" : (ativo && Number(ativo.qtde) > 0 ? Number(ativo.qtde) : (Number(p.qtde) > 0 ? Number(p.qtde) : 1));
+      const porCota = (!ehExtra && !ehRF && typeof cotas === "number" && cotas > 0) ? (Number(p.valor || 0) / cotas) : Number(p.valor || 0);
 
       const baseValor = ativo ? Math.max(Number(ativo.atual || 0), Number(ativo.investido || 0)) : 0;
-      const dyMes = (!ehExtra && baseValor > 0) ? ((Number(p.valor || 0) / baseValor) * 100) : null;
+      const dyMes = (!ehExtra && !ehRF && baseValor > 0) ? ((Number(p.valor || 0) / baseValor) * 100) : null;
 
-      const atualTk = somaMesAtualPorTk[tk] || Number(p.valor || 0);
-      const antVal = somaMesAntPorTk[tk] || 0;
+      const atualTk = somaMesAtualPorTk[tkUp] || Number(p.valor || 0);
+      const antVal = somaMesAntPorTk[tkUp] || 0;
       let vsHtml = "<span style='color:#38bdf8;font-weight:700;font-size:11px;'>NOVO</span>";
       if (antVal > 0) {
         const diffPct = ((atualTk - antVal) / antVal) * 100;
@@ -127,21 +151,23 @@
         vsHtml = "<span style='color:" + cor + ";font-weight:700;font-size:11px;'>" + seta + diffPct.toFixed(1).replace(".", ",") + "%</span>";
       }
 
-      const obsTag = p.obs ? (" <span style='font-size:11px;color:var(--text-muted);'>(" + p.obs + ")</span>") : "";
+      const obsLimpa = String(p.obs || "").replace(/^fechamento rf$/i, "").trim();
+      const obsTag = obsLimpa ? (" <span style='font-size:10.5px;color:var(--text-muted);'>(" + obsLimpa + ")</span>") : "";
+      const dataCurta = String(p.data || "—").replace(/\/20(\d{2})$/, "/$1");
 
       return [
         "<tr>",
-          "<td><strong>" + tk + "</strong>" + obsTag + "</td>",
-          "<td style='white-space:nowrap;'>" + (p.data || "—") + "</td>",
+          "<td style='white-space:nowrap;'><strong>" + nomeExib + "</strong>" + obsTag + "</td>",
+          "<td style='white-space:nowrap;'>" + dataCurta + "</td>",
           "<td style='white-space:nowrap;'><span class='badge badge-green'>" + (p.classe || "—") + "</span></td>",
           "<td>" + cotas + "</td>",
-          "<td class='sensitive-val'>" + fmtBRL(porCota) + "</td>",
-          "<td class='sensitive-val'><strong>" + fmtBRL(p.valor) + "</strong></td>",
+          "<td class='sensitive-val' style='white-space:nowrap;'>" + fmtBRL(porCota) + "</td>",
+          "<td class='sensitive-val' style='white-space:nowrap;'><strong>" + fmtBRL(p.valor) + "</strong></td>",
           "<td>" + (dyMes !== null ? ("<span style='color:#10b981;font-weight:700;'>" + dyMes.toFixed(2).replace(".", ",") + "%</span>") : "—") + "</td>",
-          "<td>" + vsHtml + "</td>",
+          "<td style='white-space:nowrap;'>" + vsHtml + "</td>",
           "<td style='text-align:right;white-space:nowrap;'>",
-            "<button type='button' class='pf-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#0284c7;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;margin-right:4px;'>✏️</button>",
-            p.row ? ("<button type='button' onclick='excluirProvento(" + p.row + ")' title='Excluir' style='border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;min-width:26px;height:26px;padding:0;cursor:pointer;font-size:13px;'>🗑️</button>") : "",
+            "<button type='button' class='pf-btn-ed' data-idx='" + idx + "' title='Editar' style='border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#0284c7;border-radius:6px;min-width:25px;height:25px;padding:0;cursor:pointer;font-size:12px;margin-right:3px;'>✏️</button>",
+            p.row ? ("<button type='button' onclick='excluirProvento(" + p.row + ")' title='Excluir' style='border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.14);color:#e11d48;border-radius:6px;min-width:25px;height:25px;padding:0;cursor:pointer;font-size:12px;'>🗑️</button>") : "",
           "</td>",
         "</tr>"
       ].join("");
@@ -151,7 +177,7 @@
       btn.onclick = async function () {
         const it = (window._pfItensMes || [])[Number(this.dataset.idx)];
         if (!it || !it.row) return;
-        const novoValStr = prompt("Editar valor recebido de " + it.ticker + " (R$):", Number(it.valor || 0).toFixed(2).replace(".", ","));
+        const novoValStr = prompt("Editar valor recebido de " + formatarNomeExibicaoProv_(it.ticker, it.classe) + " (R$):", Number(it.valor || 0).toFixed(2).replace(".", ","));
         if (novoValStr === null) return;
         const novoVal = parseFloat(novoValStr.replace(/\./g, "").replace(",", "."));
         if (!Number.isFinite(novoVal) || novoVal <= 0) return alert("Informe um valor válido.");
