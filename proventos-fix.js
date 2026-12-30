@@ -37,7 +37,6 @@
     return MESES_ORD[idxAnt] + "/" + String(ano).padStart(2, "0");
   }
 
-  // Encurta nomes longos antigos na exibição para caber perfeito no celular
   function formatarNomeExibicaoProv_(ticker, classe) {
     const tk = String(ticker || "").trim();
     const low = tk.toLowerCase();
@@ -57,6 +56,60 @@
     if (low === "caixinha 115% cdi") return "Nubank • Caixinha 115%";
     if (low === "cofrinho 140% cdi") return "99Pay • Cofrinho 140%";
     return tk;
+  }
+
+  // Encontra o capital base individual de cada lote de Renda Fixa para calcular o DY Mês real
+  function obterBaseIndividualRF_(apelidoOuTicker, listaRF) {
+    const norm = String(apelidoOuTicker || "").toLowerCase();
+    for (let i = 0; i < listaRF.length; i++) {
+      const r = listaRF[i];
+      const inst = String(r.instituicao || "").toLowerCase();
+      const prod = String(r.produto || "").toLowerCase();
+      const valBase = Math.max(Number(r.investido || 0), Number(r.atual || 0));
+      if (valBase <= 0) continue;
+
+      if (norm.includes("virada 130% (a)") && inst.includes("mercado pago") && prod.includes("130") && prod.includes("(a)")) return valBase;
+      if (norm.includes("virada 130% (b)") && inst.includes("mercado pago") && prod.includes("130") && prod.includes("(b)")) return valBase;
+      if (norm.includes("liberdade 120%") && inst.includes("mercado pago") && prod.includes("120")) return valBase;
+      if (norm.includes("invest 115%") && inst.includes("mercado pago") && prod.includes("115")) return valBase;
+      if (norm.includes("mp • conta") && inst.includes("mercado pago") && prod.includes("conta")) return valBase;
+
+      if (norm.includes("cdb 114% (l1)") && inst.includes("paulista") && prod.includes("principal")) return valBase;
+      if (norm.includes("cdb 114% (l2)") && inst.includes("paulista") && prod.includes("lote 2")) return valBase;
+      if (norm.includes("cdb 115%") && inst.includes("paulista") && prod.includes("115")) return valBase;
+      if (norm.includes("cdb 116%") && inst.includes("paulista") && prod.includes("116")) return valBase;
+      if (norm.includes("lci 98%") && inst.includes("paulista") && prod.includes("98")) return valBase;
+
+      if (norm.includes("astropay") && inst.includes("astropay")) return valBase;
+      if (norm.includes("picpay") && inst.includes("picpay")) return valBase;
+      if ((norm.startsWith("bv") || norm.includes("banco bv")) && inst.includes("bv")) return valBase;
+      if (norm.includes("nubank") && inst.includes("nubank")) return valBase;
+      if (norm.includes("binance rende") && inst.includes("binance rende")) return valBase;
+      if (norm.includes("99pay") && inst.includes("99pay")) return valBase;
+
+      // Match direto por produto ou instituição única
+      if (prod && norm.includes(prod)) return valBase;
+    }
+
+    // Fallback para lançamentos antigos agrupados por banco (ex: "Banco Paulista" em nov/26)
+    const porBanco = listaRF.filter(r => String(r.instituicao || "").toLowerCase() === norm);
+    if (porBanco.length > 0) {
+      return porBanco.reduce((s, r) => s + Math.max(Number(r.investido || 0), Number(r.atual || 0)), 0);
+    }
+    return 0;
+  }
+
+  function chaveBancoRF_(nome) {
+    const low = String(nome || "").toLowerCase();
+    if (low.startsWith("mp ") || low.includes("mercado pago")) return "BANCO_MP";
+    if (low.startsWith("paulista") || low.includes("banco paulista")) return "BANCO_PAULISTA";
+    if (low.includes("astropay")) return "BANCO_ASTROPAY";
+    if (low.includes("picpay")) return "BANCO_PICPAY";
+    if (low.startsWith("bv ") || low.includes("banco bv")) return "BANCO_BV";
+    if (low.includes("nubank")) return "BANCO_NUBANK";
+    if (low.includes("99pay")) return "BANCO_99PAY";
+    if (low.includes("binance")) return "BANCO_BINANCE";
+    return "";
   }
 
   function montarTabelaEstavelProventos_() {
@@ -95,6 +148,7 @@
 
     const listaProv = Array.isArray(DATA.proventos) ? DATA.proventos : [];
     const listaRV = Array.isArray(DATA.ativosRV) ? DATA.ativosRV : [];
+    const listaRF = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : [];
     const mapaAtivos = {};
     listaRV.forEach(a => {
       const tk = String(a.ticker || "").trim().toUpperCase();
@@ -103,12 +157,24 @@
 
     const somaMesAtualPorTk = {};
     const somaMesAntPorTk = {};
+    const somaMesAtualPorBanco = {};
+    const somaMesAntPorBanco = {};
+
     listaProv.forEach(p => {
       const mRef = String(p.mesRef || "").trim().toLowerCase();
-      const tk = String(p.ticker || "").trim().toUpperCase();
-      if (!tk) return;
-      if (mRef === mesSel) somaMesAtualPorTk[tk] = (somaMesAtualPorTk[tk] || 0) + Number(p.valor || 0);
-      if (mesAntStr && mRef === mesAntStr) somaMesAntPorTk[tk] = (somaMesAntPorTk[tk] || 0) + Number(p.valor || 0);
+      const tkExib = formatarNomeExibicaoProv_(p.ticker, p.classe).toUpperCase();
+      const chBanco = chaveBancoRF_(tkExib);
+      const val = Number(p.valor || 0);
+      if (!tkExib) return;
+
+      if (mRef === mesSel) {
+        somaMesAtualPorTk[tkExib] = (somaMesAtualPorTk[tkExib] || 0) + val;
+        if (chBanco) somaMesAtualPorBanco[chBanco] = (somaMesAtualPorBanco[chBanco] || 0) + val;
+      }
+      if (mesAntStr && mRef === mesAntStr) {
+        somaMesAntPorTk[tkExib] = (somaMesAntPorTk[tkExib] || 0) + val;
+        if (chBanco) somaMesAntPorBanco[chBanco] = (somaMesAntPorBanco[chBanco] || 0) + val;
+      }
     });
 
     const doMes = listaProv.filter(p => String(p.mesRef || "").trim().toLowerCase() === mesSel);
@@ -131,6 +197,7 @@
       const tkRaw = String(p.ticker || "").trim();
       const tkUp = tkRaw.toUpperCase();
       const nomeExib = formatarNomeExibicaoProv_(tkRaw, p.classe);
+      const nomeExibUp = nomeExib.toUpperCase();
       const ativo = mapaAtivos[tkUp];
       const ehExtra = /extra|uber|99(?!pay)|salário|salario|promo/i.test(String(p.classe || "") + " " + tkUp);
       const ehRF = /renda\s*fixa/i.test(String(p.classe || ""));
@@ -138,14 +205,29 @@
       const cotas = (ehExtra || ehRF) ? "—" : (ativo && Number(ativo.qtde) > 0 ? Number(ativo.qtde) : (Number(p.qtde) > 0 ? Number(p.qtde) : 1));
       const porCota = (!ehExtra && !ehRF && typeof cotas === "number" && cotas > 0) ? (Number(p.valor || 0) / cotas) : Number(p.valor || 0);
 
-      const baseValor = ativo ? Math.max(Number(ativo.atual || 0), Number(ativo.investido || 0)) : 0;
-      const dyMes = (!ehExtra && !ehRF && baseValor > 0) ? ((Number(p.valor || 0) / baseValor) * 100) : null;
+      // Base para DY Mês: RV usa valor atual/investido; RF usa o capital base individual daquele lote!
+      let baseValor = 0;
+      if (!ehExtra && !ehRF && ativo) {
+        baseValor = Math.max(Number(ativo.investido || 0), Number(ativo.atual || 0));
+      } else if (ehRF) {
+        baseValor = obterBaseIndividualRF_(nomeExib, listaRF);
+      }
+      const dyMes = (!ehExtra && baseValor > 0) ? ((Number(p.valor || 0) / baseValor) * 100) : null;
 
-      const atualTk = somaMesAtualPorTk[tkUp] || Number(p.valor || 0);
-      const antVal = somaMesAntPorTk[tkUp] || 0;
-      let vsHtml = "<span style='color:#38bdf8;font-weight:700;font-size:11px;'>NOVO</span>";
+      // Comparação VS. ANT.: tenta primeiro pelo lote exato; se não existir, compara pelo banco no mês anterior
+      let atualComp = somaMesAtualPorTk[nomeExibUp] || Number(p.valor || 0);
+      let antVal = somaMesAntPorTk[nomeExibUp] || 0;
+      if (antVal <= 0 && ehRF) {
+        const chB = chaveBancoRF_(nomeExib);
+        if (chB && somaMesAntPorBanco[chB] > 0) {
+          atualComp = somaMesAtualPorBanco[chB];
+          antVal = somaMesAntPorBanco[chB];
+        }
+      }
+
+      let vsHtml = "<span style='color:#94a3b8;font-weight:700;font-size:11px;'>BASE</span>";
       if (antVal > 0) {
-        const diffPct = ((atualTk - antVal) / antVal) * 100;
+        const diffPct = ((atualComp - antVal) / antVal) * 100;
         const cor = diffPct > 0.05 ? "#10b981" : (diffPct < -0.05 ? "#f43f5e" : "var(--text-muted)");
         const seta = diffPct > 0.05 ? "▲ +" : (diffPct < -0.05 ? "▼ " : "• ");
         vsHtml = "<span style='color:" + cor + ";font-weight:700;font-size:11px;'>" + seta + diffPct.toFixed(1).replace(".", ",") + "%</span>";
