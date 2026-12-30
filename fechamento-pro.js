@@ -29,6 +29,33 @@
     return m[2] === mesAtual && m[3] === anoAtual;
   }
 
+  function apelidoCurtoAtivoRF_(inst, prod) {
+    const i = String(inst || "").trim();
+    const p = String(prod || "").trim();
+    const mix = (i + " " + p).toLowerCase();
+
+    if (mix.includes("mercado pago")) {
+      if (mix.includes("130") && mix.includes("(a)")) return "MP • Virada 130% (A)";
+      if (mix.includes("130") && mix.includes("(b)")) return "MP • Virada 130% (B)";
+      if (mix.includes("130")) return "MP • Virada 130%";
+      if (mix.includes("120")) return "MP • Liberdade 120%";
+      if (mix.includes("115")) return "MP • Invest 115%";
+      return "MP • Conta Corrente";
+    }
+    if (mix.includes("paulista")) {
+      const curto = p.replace(/\s*CDI/i, "").replace(/\(Lote Principal\)/i, "(L1)").replace(/\(Lote 2\)/i, "(L2)").trim();
+      return "Paulista • " + curto;
+    }
+    if (mix.includes("astropay")) return "AstroPay • Conta 110%";
+    if (mix.includes("picpay")) return "PicPay • Cofrinho";
+    if (mix.includes("bv")) return "BV • CDB 110%";
+    if (mix.includes("nubank")) return "Nubank • Caixinha 115%";
+    if (mix.includes("99pay")) return "99Pay • Cofrinho 140%";
+    if (mix.includes("binance rende")) return "Binance Rende+";
+    if (mix.includes("binance")) return "Binance • Cripto Spot";
+    return i && p && i.toLowerCase() !== p.toLowerCase() ? (i + " • " + p) : (p || i);
+  }
+
   function filtrarLinhasZeradas_() {
     const chk = document.getElementById("chk-mostrar-zeradas");
     const mostrar = chk ? chk.checked : false;
@@ -60,7 +87,7 @@
           const rentPct = (Number(e.rentabilidade || 0) * 100).toFixed(2).replace(".", ",") + "%";
           return [
             "<tr>",
-              "<td><strong>" + e.instituicao + "</strong> <span style='color:var(--text-muted);font-size:11.5px;'>• " + e.produto + "</span></td>",
+              "<td><strong>" + apelidoCurtoAtivoRF_(e.instituicao, e.produto) + "</strong></td>",
               "<td>" + (e.taxa || "—") + "</td>",
               "<td style='white-space:nowrap;'>" + (e.dataEncerramento || "—") + "</td>",
               "<td class='sensitive-val'>" + valFmt(e.investido) + "</td>",
@@ -97,7 +124,6 @@
           "</div>",
         "</div>",
 
-        // PAINEL 1: APORTAR MAIS EM INVESTIMENTO JÁ EXISTENTE (SEM DUPLICAR!)
         "<div id='form-aporte-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.35);'>",
           "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
             "<strong style='font-size:13.5px;color:#059669;'>💰 Somar Novo Aporte em Investimento Existente (Não duplica)</strong>",
@@ -110,7 +136,6 @@
           "</div>",
         "</div>",
 
-        // PAINEL 2: CADASTRAR NOVO LOTE / BANCO (COM LISTA DE BANCOS PARA NÃO ERRAR NOME)
         "<div id='form-novo-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.35);'>",
           "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;'>",
             "<strong style='font-size:13.5px;color:#0284c7;'>✨ Cadastrar Novo Lote / Novo Banco</strong>",
@@ -303,38 +328,50 @@
     const selAp = document.getElementById("sel-aporte-rf-existente");
     if (sel && typeof DATA !== "undefined" && DATA && Array.isArray(DATA.ativosRF)) {
       const valAntes = sel.value;
-      const ativosValidos = DATA.ativosRF
+
+      // Lista geral (inclui Binance Cripto para permitir novos aportes no botão verde)
+      const todosAtivos = DATA.ativosRF
         .filter(a => Number(a.atual || 0) > 0 || Number(a.investido || 0) > 0)
-        .map((a, idx) => {
-          const fechado = jaFechadoNesteMes_(a.dataAtualizacao);
-          return { ...a, linhaReal: a.linha || (idx + 6), fechado };
-        })
-        // Pendentes (⏳) aparecem primeiro no topo; Já fechados no mês (✅) vão para o final
+        .map((a, idx) => ({
+          ...a,
+          linhaReal: a.linha || (idx + 6),
+          apelido: apelidoCurtoAtivoRF_(a.instituicao, a.produto),
+          ehCriptoSpot: /cripto/i.test(String(a.classe || ""))
+        }));
+
+      // Lista de fechamento mensal: exclui Binance Cripto Spot (não tem fechamento mensal de juros)
+      const paraFechamento = todosAtivos
+        .filter(a => !a.ehCriptoSpot)
+        .map(a => ({ ...a, fechado: jaFechadoNesteMes_(a.dataAtualizacao) }))
         .sort((a, b) => Number(a.fechado) - Number(b.fechado));
 
-      const qtdPend = ativosValidos.filter(x => !x.fechado).length;
-      const qtdFech = ativosValidos.filter(x => x.fechado).length;
+      const qtdPend = paraFechamento.filter(x => !x.fechado).length;
+      const qtdFech = paraFechamento.filter(x => x.fechado).length;
       const subSt = document.getElementById("sub-status-fechamento");
       if (subSt) {
-        subSt.innerHTML = "Status do mês: <strong style='color:#f59e0b;'>⏳ " + qtdPend + " pendente(s)</strong> • <strong style='color:#10b981;'>✅ " + qtdFech + " fechado(s)</strong>";
+        subSt.innerHTML = "Status Renda Fixa no mês: <strong style='color:#f59e0b;'>⏳ " + qtdPend + " pendente(s)</strong> • <strong style='color:#10b981;'>✅ " + qtdFech + " fechado(s)</strong>";
       }
 
-      const htmlOpts = ativosValidos.map(a => {
+      const htmlOptsFech = paraFechamento.map(a => {
         const selo = a.fechado ? "✅ " : "⏳ ";
-        const nome = (a.instituicao || "") + (a.produto ? " • " + a.produto : "");
         const valCurto = "R$ " + Number(a.atual || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-        return "<option value='" + a.linhaReal + "' data-atual='" + Number(a.atual || 0) + "' data-inv='" + Number(a.investido || 0) + "' data-dt='" + (a.dataAtualizacao || "") + "'>" + selo + nome + " (" + valCurto + ")</option>";
+        return "<option value='" + a.linhaReal + "' data-atual='" + Number(a.atual || 0) + "' data-inv='" + Number(a.investido || 0) + "' data-dt='" + (a.dataAtualizacao || "") + "'>" + selo + a.apelido + " (" + valCurto + ")</option>";
       }).join("");
 
-      if (sel.dataset.lastHash !== htmlOpts) {
-        sel.dataset.lastHash = htmlOpts;
-        sel.innerHTML = htmlOpts;
+      const htmlOptsAp = todosAtivos.map(a => {
+        const valCurto = "R$ " + Number(a.atual || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        return "<option value='" + a.linhaReal + "'>" + a.apelido + " (" + valCurto + ")</option>";
+      }).join("");
+
+      if (sel.dataset.lastHash !== htmlOptsFech) {
+        sel.dataset.lastHash = htmlOptsFech;
+        sel.innerHTML = htmlOptsFech;
         if (valAntes && Array.from(sel.options).some(o => o.value === valAntes)) sel.value = valAntes;
         sel.onchange();
       }
-      if (selAp && selAp.dataset.lastHash !== htmlOpts) {
-        selAp.dataset.lastHash = htmlOpts;
-        selAp.innerHTML = htmlOpts.replace(/⏳ |✅ /g, "");
+      if (selAp && selAp.dataset.lastHash !== htmlOptsAp) {
+        selAp.dataset.lastHash = htmlOptsAp;
+        selAp.innerHTML = htmlOptsAp;
       }
     }
 
@@ -369,3 +406,4 @@
 
   setInterval(montarFechamentoInvestimentos_, 900);
 })();
+
