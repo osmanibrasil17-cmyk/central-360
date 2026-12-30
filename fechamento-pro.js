@@ -115,7 +115,7 @@
         "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;'>",
           "<div>",
             "<h3 style='margin:0;font-size:15px;'>⚡ Fechamento da Conta / Renda Fixa (Saldo + Juros)</h3>",
-            "<span id='sub-status-fechamento' style='font-size:12.5px;color:var(--text-muted);'>⏳ Pendentes no mês aparecem primeiro • ✅ Já fechados vão para o final</span>",
+            "<span id='sub-status-fechamento' style='font-size:12.5px;color:var(--text-muted);'>Agrupado por banco • ⏳ Pendentes primeiro • ✅ Fechados no final</span>",
           "</div>",
           "<div style='display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;'>",
             "<button type='button' id='btn-abrir-aporte-rf' class='btn' style='background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.4);font-size:12px;'>➕ Aportar em Existente</button>",
@@ -329,7 +329,7 @@
     if (sel && typeof DATA !== "undefined" && DATA && Array.isArray(DATA.ativosRF)) {
       const valAntes = sel.value;
 
-      // Lista geral (inclui Binance Cripto para permitir novos aportes no botão verde)
+      // Agrupa por Banco/Instituição e ordena do maior para o menor dentro de cada banco
       const todosAtivos = DATA.ativosRF
         .filter(a => Number(a.atual || 0) > 0 || Number(a.investido || 0) > 0)
         .map((a, idx) => ({
@@ -337,19 +337,28 @@
           linhaReal: a.linha || (idx + 6),
           apelido: apelidoCurtoAtivoRF_(a.instituicao, a.produto),
           ehCriptoSpot: /cripto/i.test(String(a.classe || ""))
-        }));
+        }))
+        .sort((a, b) => {
+          const cmpBanco = String(a.instituicao || "").localeCompare(String(b.instituicao || ""), "pt-BR");
+          if (cmpBanco !== 0) return cmpBanco;
+          return Number(b.atual || 0) - Number(a.atual || 0);
+        });
 
-      // Lista de fechamento mensal: exclui Binance Cripto Spot (não tem fechamento mensal de juros)
       const paraFechamento = todosAtivos
         .filter(a => !a.ehCriptoSpot)
         .map(a => ({ ...a, fechado: jaFechadoNesteMes_(a.dataAtualizacao) }))
-        .sort((a, b) => Number(a.fechado) - Number(b.fechado));
+        .sort((a, b) => {
+          if (Number(a.fechado) !== Number(b.fechado)) return Number(a.fechado) - Number(b.fechado);
+          const cmpBanco = String(a.instituicao || "").localeCompare(String(b.instituicao || ""), "pt-BR");
+          if (cmpBanco !== 0) return cmpBanco;
+          return Number(b.atual || 0) - Number(a.atual || 0);
+        });
 
       const qtdPend = paraFechamento.filter(x => !x.fechado).length;
       const qtdFech = paraFechamento.filter(x => x.fechado).length;
       const subSt = document.getElementById("sub-status-fechamento");
       if (subSt) {
-        subSt.innerHTML = "Status Renda Fixa no mês: <strong style='color:#f59e0b;'>⏳ " + qtdPend + " pendente(s)</strong> • <strong style='color:#10b981;'>✅ " + qtdFech + " fechado(s)</strong>";
+        subSt.innerHTML = "Agrupado por banco • <strong style='color:#f59e0b;'>⏳ " + qtdPend + " pendente(s)</strong> • <strong style='color:#10b981;'>✅ " + qtdFech + " fechado(s)</strong>";
       }
 
       const htmlOptsFech = paraFechamento.map(a => {
