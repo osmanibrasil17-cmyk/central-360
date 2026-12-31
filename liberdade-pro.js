@@ -1,6 +1,6 @@
 (function () {
   function montarCardLiberdade_() {
-    const secProv = document.getElementById("sec-proventos");
+    document.getElementById("sec-analises");
     if (!secProv || typeof DATA === "undefined" || !DATA || !DATA.kpis || !DATA.despesas) return;
 
     const k = DATA.kpis;
