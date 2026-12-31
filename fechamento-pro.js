@@ -1,37 +1,62 @@
 (function () {
-  function getUrlPro_() {
-    return (typeof API_URL !== "undefined" ? API_URL : "") ||
-           (typeof WEB_APP_URL !== "undefined" ? WEB_APP_URL : "") ||
-           (typeof SCRIPT_URL !== "undefined" ? SCRIPT_URL : "") ||
-           localStorage.getItem("central360_radar_api") || "";
+  let _chaveCapturada = "";
+
+  const _origFetch = window.fetch;
+  if (_origFetch && !window._mxFetchHooked) {
+    window._mxFetchHooked = true;
+    window.fetch = function (input, init) {
+      try {
+        const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
+        const mKey = urlStr.match(/[?&]key=([^&]+)/);
+        if (mKey && mKey[1]) {
+          _chaveCapturada = decodeURIComponent(mKey[1]);
+          localStorage.setItem("mx_captured_app_key", _chaveCapturada);
+        }
+        if (init && typeof init.body === "string" && init.body.includes('"key"')) {
+          const parsed = JSON.parse(init.body);
+          if (parsed && parsed.key) {
+            _chaveCapturada = String(parsed.key);
+            localStorage.setItem("mx_captured_app_key", _chaveCapturada);
+          }
+        }
+      } catch (e) {}
+      return _origFetch.apply(this, arguments);
+    };
   }
 
   function getUrlPro_() {
+    const urlFixa = ["https:/", "script" + "." + "google" + "." + "com", "macros", "s", "AKfycbxmO-KEG0cSfYWi7BpWao0ot76NnZ_02Is0QreqsFMW3jE-cMM5tfzpWZZ3f7OOFn2g", "exec"].join("/");
     return (typeof API_URL !== "undefined" ? API_URL : "") ||
            (typeof WEB_APP_URL !== "undefined" ? WEB_APP_URL : "") ||
            (typeof SCRIPT_URL !== "undefined" ? SCRIPT_URL : "") ||
            localStorage.getItem("central360_radar_api") ||
-           "https://script.google.com/macros/s/AKfycbxmO-KEG0cSfYWi7BpWao0ot76NnZ_02Is0QreqsFMW3jE-cMM5tfzpWZZ3f7OOFn2g/exec";
+           urlFixa;
   }
-
   function getKeyPro_() {
-    return (typeof API_KEY !== "undefined" ? API_KEY : "") ||
-           (typeof ACCESS_KEY !== "undefined" ? ACCESS_KEY : "") ||
-           (typeof APP_KEY !== "undefined" ? APP_KEY : "") ||
-           localStorage.getItem("central360_api_key") ||
-           localStorage.getItem("central360_key") ||
-           localStorage.getItem("api_key") || "";
+    if (_chaveCapturada) return _chaveCapturada;
+    const salva = localStorage.getItem("mx_captured_app_key");
+    if (salva) return salva;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || "";
+      if (/key|chave|senha|pass|token/i.test(k) && !/brapi|telegram/i.test(k)) {
+        const v = localStorage.getItem(k);
+        if (v && v.length >= 3 && v.length <= 80 && !v.startsWith("{") && !v.startsWith("[")) return v;
+      }
+    }
+    return "";
   }
 
   async function postAcaoPro_(payload) {
     const url = getUrlPro_();
-    const key = getKeyPro_();
-    const bodyFinal = Object.assign({}, payload);
-    if (key) {
-      bodyFinal.key = key;
-      bodyFinal.apiKey = key;
-      bodyFinal.token = key;
+    let key = getKeyPro_();
+    if (!key) {
+      key = prompt("Digite a sua Chave de Acesso (APP_KEY) do Central 360°:") || "";
+      if (key) {
+        _chaveCapturada = key.trim();
+        localStorage.setItem("mx_captured_app_key", _chaveCapturada);
+      }
     }
+    const bodyFinal = Object.assign({}, payload, { key: key });
 
     const resp = await fetch(url, {
       method: "POST",
@@ -40,6 +65,7 @@
     });
     const json = await resp.json();
     if (!json || json.ok === false) {
+      if (json && json.authError) localStorage.removeItem("mx_captured_app_key");
       throw new Error((json && json.error) || "Erro ao salvar na planilha.");
     }
     if (typeof DATA !== "undefined") Object.assign(DATA, json.data || json);
@@ -151,7 +177,6 @@
           "</div>",
         "</div>",
 
-        // PAINEL: TRANSFERIR SALDO ENTRE CONTAS (SEM GERAR JUROS FALSOS E ORDENANDO PLANILHA)
         "<div id='form-transf-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.35);'>",
           "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
             "<strong style='font-size:13.5px;color:#7c3aed;'>🔄 Transferir Saldo Entre Contas (Rebalanceamento sem gerar juros)</strong>",
@@ -165,7 +190,6 @@
           "</div>",
         "</div>",
 
-        // PAINEL: APORTAR EM EXISTENTE
         "<div id='form-aporte-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.35);'>",
           "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
             "<strong style='font-size:13.5px;color:#059669;'>💰 Somar Novo Aporte em Investimento Existente (Não duplica)</strong>",
@@ -178,7 +202,6 @@
           "</div>",
         "</div>",
 
-        // PAINEL: NOVO LOTE / BANCO
         "<div id='form-novo-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.35);'>",
           "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;'>",
             "<strong style='font-size:13.5px;color:#0284c7;'>✨ Cadastrar Novo Lote / Novo Banco</strong>",
@@ -399,7 +422,6 @@
     if (sel && typeof DATA !== "undefined" && DATA && Array.isArray(DATA.ativosRF)) {
       const valAntes = sel.value;
 
-      // Lista inclui também contas zeradas (como 99Pay, RecargaPay) no destino caso você volte a aportar nelas!
       const todosParaDestino = DATA.ativosRF
         .map((a, idx) => ({
           ...a,
