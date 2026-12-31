@@ -24,6 +24,23 @@
         "@media (max-width: 767px) {",
         "  #sec-visao .grid-4 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }",
         "  #sec-visao .grid-4 > .card:first-child { grid-column: 1 / -1 !important; text-align: center !important; }",
+        "  body { padding-bottom: 66px !important; }",
+        "  aside, .sidebar, .nav-rail, nav:has(.nav-item) {",
+        "    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;",
+        "    width: 100% !important; height: 58px !important; min-height: 58px !important;",
+        "    display: grid !important; grid-template-columns: repeat(6, 1fr) !important;",
+        "    padding: 4px 4px !important; gap: 2px !important; overflow: hidden !important;",
+        "    background: var(--surface, #0f172a) !important; border-top: 1px solid var(--border, rgba(148,163,184,0.25)) !important;",
+        "    z-index: 999 !important;",
+        "  }",
+        "  .nav-item {",
+        "    display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;",
+        "    height: 48px !important; padding: 2px 1px !important; border-radius: 10px !important;",
+        "    font-size: 9px !important; line-height: 1.15 !important; gap: 2px !important; text-align: center !important;",
+        "    white-space: nowrap !important; overflow: hidden !important;",
+        "  }",
+        "  .nav-item .mx-nav-ico { font-size: 16px !important; line-height: 1 !important; }",
+        "  .brand, .sidebar-header, .logo-box { display: none !important; }",
         "}",
         "@media (min-width: 1024px) {",
         "  #sec-visao .grid-4 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }",
@@ -148,7 +165,6 @@
     return MESES_LISTA[idxAnt] + "/" + String(ano).padStart(2, "0");
   }
 
-  // Seletor limpo: [Mês Atual] + [Mês Anterior / Histórico ▾]
   function criarSeletorMesesBarra_(listaMesesNorm, mesAtivoNorm, onChangeMes) {
     const unicos = Array.from(new Set(listaMesesNorm.filter(Boolean)));
     const mesPrincipal = unicos[0] || mesAtivoNorm;
@@ -177,14 +193,341 @@
         "<option value='" + mNorm + "'" + (mNorm === mesExibido ? " selected" : "") + ">" + formatarMesBonito_(mNorm) + "</option>"
       ).join("");
       sel.onchange = (e) => { if (e.target.value) onChangeMes(e.target.value); };
-      sel.onclick = (e) => {
-        if (!isAntAtivo && sel.value) {
-          onChangeMes(sel.value);
-        }
+      sel.onclick = () => {
+        if (!isAntAtivo && sel.value) onChangeMes(sel.value);
       };
       wrap.appendChild(sel);
     }
     return wrap;
+  }
+
+  // 1. MENU ENXUTO COM 6 ABAS INTUITIVAS + REORGANIZAÇÃO DE ANÁLISES
+  function reorganizarAbasEMenu_() {
+    const refBtnVisao = document.querySelector('.nav-item[data-nav="visao"]');
+    const refBtnInv = document.querySelector('.nav-item[data-nav="investimentos"]');
+    const refBtnDesp = document.querySelector('.nav-item[data-nav="despesas"]');
+    const refBtnProv = document.querySelector('.nav-item[data-nav="proventos"]');
+    const navMenu = refBtnInv ? refBtnInv.parentElement : null;
+    const secInv = document.getElementById("sec-investimentos");
+    const mainArea = secInv ? secInv.parentElement : null;
+    if (!navMenu || !mainArea || !secInv) return;
+
+    const setMenuLabel = (btn, ico, txt) => {
+      if (!btn || btn.dataset.mxLabel === txt) return;
+      btn.dataset.mxLabel = txt;
+      btn.innerHTML = "<span class='mx-nav-ico'>" + ico + "</span> <span>" + txt + "</span>";
+    };
+
+    setMenuLabel(refBtnVisao, "🏠", "Início");
+    setMenuLabel(refBtnInv, "💼", "Carteira");
+
+    let btnOp = document.querySelector('.nav-item[data-nav="operar"]');
+    if (!btnOp) {
+      btnOp = document.createElement("button");
+      btnOp.type = "button";
+      btnOp.className = "nav-item";
+      btnOp.setAttribute("data-nav", "operar");
+      btnOp.onclick = function () { if (typeof nav === "function") nav("operar", btnOp); };
+      refBtnInv.insertAdjacentElement("afterend", btnOp);
+    }
+    setMenuLabel(btnOp, "⚡", "Operar");
+
+    setMenuLabel(refBtnDesp, "💸", "Gastos");
+    setMenuLabel(refBtnProv, "💰", "Proventos");
+
+    // Cria a 6ª aba unificada: 📊 Análises (Valuation, Aporte, Bússola, Simuladores, Liberdade, Bola de Neve, Radar IA)
+    let btnAna = document.querySelector('.nav-item[data-nav="analises"]');
+    if (!btnAna) {
+      btnAna = document.createElement("button");
+      btnAna.type = "button";
+      btnAna.className = "nav-item";
+      btnAna.setAttribute("data-nav", "analises");
+      btnAna.onclick = function () { if (typeof nav === "function") nav("analises", btnAna); };
+      if (refBtnProv) refBtnProv.insertAdjacentElement("afterend", btnAna);
+      else navMenu.appendChild(btnAna);
+    }
+    setMenuLabel(btnAna, "📊", "Análises");
+
+    // Oculta os botões antigos redundantes da barra lateral/inferior
+    ["valuation", "aporte", "bussola", "simulador", "radar", "radar-ia"].forEach(slug => {
+      const bOld = document.querySelector('.nav-item[data-nav="' + slug + '"]');
+      if (bOld) bOld.style.display = "none";
+    });
+    Array.from(navMenu.querySelectorAll(".nav-item")).forEach(b => {
+      const nv = b.getAttribute("data-nav") || "";
+      if (!["visao", "investimentos", "operar", "despesas", "proventos", "analises"].includes(nv)) {
+        b.style.display = "none";
+      }
+    });
+
+    // Garante seção ⚡ Operar na ordem certa
+    let secOp = document.getElementById("sec-operar");
+    if (!secOp) {
+      secOp = document.createElement("section");
+      secOp.id = "sec-operar";
+      secOp.className = "section";
+      mainArea.appendChild(secOp);
+    }
+    const cardFech = document.getElementById("card-fechamento-rf");
+    if (cardFech && secOp.firstElementChild !== cardFech) secOp.insertBefore(cardFech, secOp.firstChild);
+    const inpOrdem = document.getElementById("ord-ticker");
+    const cardOrdem = inpOrdem ? inpOrdem.closest(".card") : null;
+    if (cardOrdem && cardFech && cardFech.nextElementSibling !== cardOrdem) cardFech.insertAdjacentElement("afterend", cardOrdem);
+    const cardNota = document.getElementById("card-nota-lote");
+    if (cardNota && secOp.lastElementChild !== cardNota) secOp.appendChild(cardNota);
+
+    // Garante seção 📊 Análises e move os cards de estudo/projeção para ela
+    let secAna = document.getElementById("sec-analises");
+    if (!secAna) {
+      secAna = document.createElement("section");
+      secAna.id = "sec-analises";
+      secAna.className = "section";
+      mainArea.appendChild(secAna);
+    }
+
+    ["sec-valuation", "sec-aporte", "sec-bussola", "sec-simulador", "sec-radar"].forEach(idOld => {
+      const sOld = document.getElementById(idOld);
+      if (sOld) {
+        Array.from(sOld.children).forEach(ch => secAna.appendChild(ch));
+      }
+    });
+
+    // Move Liberdade Financeira, Bola de Neve e Meta FIIs da aba Proventos para 📊 Análises
+    const secProv = document.getElementById("sec-proventos");
+    if (secProv) {
+      Array.from(secProv.querySelectorAll(".card")).forEach(c => {
+        const txt = c.textContent || "";
+        if (/liberdade financeira|bola de neve|meta fiis/i.test(txt)) {
+          secAna.insertBefore(c, secAna.firstChild);
+        }
+      });
+    }
+  }
+
+  // 2. CARD PATRIMÔNIO ATUAL COM SELETOR DE MÊS HISTÓRICO EM NÚMEROS
+  function atualizarCardsKpiVisao_() {
+    if (typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+
+    const grid = document.querySelector("#sec-visao .grid-4");
+    if (grid && grid.children[0]) {
+      const cardPat = grid.children[0];
+      const evPat = Array.isArray(DATA.evolucaoPatrimonio) ? DATA.evolucaoPatrimonio : [];
+      const listaMeses = evPat.slice().reverse().map(x => normMesBarra_(x.mes));
+      const mesAtualDef = normMesBarra_(typeof getMesAtualStr === "function" ? getMesAtualStr() : (listaMeses[0] || "dez/26"));
+      if (!listaMeses.includes(mesAtualDef)) listaMeses.unshift(mesAtualDef);
+
+      const mesPatSel = cardPat.dataset.mesPatAtivo || mesAtualDef;
+
+      let ctrlPat = document.getElementById("ctrl-kpi-pat-mes");
+      if (!ctrlPat) {
+        ctrlPat = document.createElement("div");
+        ctrlPat.id = "ctrl-kpi-pat-mes";
+        ctrlPat.style.cssText = "margin-top:6px;display:flex;justify-content:center;";
+        cardPat.appendChild(ctrlPat);
+      }
+
+      const sigSelPat = mesPatSel + "|" + listaMeses.length;
+      if (ctrlPat.dataset.sig !== sigSelPat) {
+        ctrlPat.dataset.sig = sigSelPat;
+        ctrlPat.innerHTML = "";
+        ctrlPat.appendChild(criarSeletorMesesBarra_(listaMeses, mesPatSel, (novoM) => {
+          cardPat.dataset.mesPatAtivo = novoM;
+          ctrlPat.dataset.sig = "";
+          atualizarCardsKpiVisao_();
+        }));
+      }
+
+      const valEl = cardPat.querySelector(".kpi-val, .kpi-value");
+      const subEl = cardPat.querySelector(".kpi-sub");
+      const lblEl = cardPat.querySelector(".kpi-lbl, .kpi-label");
+
+      if (mesPatSel === mesAtualDef) {
+        if (lblEl) lblEl.textContent = "PATRIMÔNIO ATUAL";
+        if (valEl) valEl.textContent = oculto ? "R$ •••••" : fmtBRL(DATA.kpis.patrimonioAtual);
+        if (subEl) subEl.textContent = oculto ? "Investido: •••••" : ("Investido: " + fmtBRL(DATA.kpis.totalInvestido));
+      } else {
+        const idxReg = evPat.findIndex(x => normMesBarra_(x.mes) === mesPatSel);
+        const reg = idxReg >= 0 ? evPat[idxReg] : null;
+        const regAnt = idxReg > 0 ? evPat[idxReg - 1] : null;
+        if (reg) {
+          if (lblEl) lblEl.textContent = "PATRIMÔNIO (" + formatarMesBonito_(mesPatSel).toUpperCase() + ")";
+          if (valEl) valEl.textContent = oculto ? "R$ •••••" : fmtBRL(reg.total);
+          if (subEl) {
+            if (regAnt && Number(regAnt.total) > 0) {
+              const diff = Number(reg.total) - Number(regAnt.total);
+              const pct = (diff / Number(regAnt.total)) * 100;
+              const cor = diff >= 0 ? "#10b981" : "#f43f5e";
+              subEl.innerHTML = oculto ? "Vs ant.: ••••" : ("Vs ant.: <strong style='color:" + cor + ";'>" + (diff >= 0 ? "+" : "") + fmtBRL(diff) + " (" + (pct >= 0 ? "+" : "") + pct.toFixed(2).replace(".", ",") + "%)</strong>");
+            } else {
+              subEl.textContent = "Fechamento histórico";
+            }
+          }
+        }
+      }
+    }
+
+    if (grid) {
+      let cardHoje = document.getElementById("card-kpi-hoje");
+      if (!cardHoje) {
+        cardHoje = document.createElement("div");
+        cardHoje.id = "card-kpi-hoje";
+        cardHoje.className = "card";
+        cardHoje.style.borderTop = "3px solid #38bdf8";
+        cardHoje.innerHTML = [
+          "<div class='kpi-label kpi-lbl'>Carteira Hoje</div>",
+          "<div class='kpi-value kpi-val sensitive-val' id='kpi-hoje-val'>R$ 0,00</div>",
+          "<div class='kpi-sub' id='kpi-hoje-pct'>Pregão hoje: 0,00%</div>"
+        ].join("");
+        const primeiro = grid.children[0];
+        if (primeiro) primeiro.insertAdjacentElement("afterend", cardHoje);
+        else grid.appendChild(cardHoje);
+      }
+
+      const valDia = Number(DATA.kpis.variacaoDiaValor || 0);
+      const pctDia = Number(DATA.kpis.variacaoDiaPct || 0) * 100;
+      const posDia = valDia > 0.009;
+      const negDia = valDia < -0.009;
+      const corDia = posDia ? "#10b981" : (negDia ? "#f43f5e" : "inherit");
+      const setaPeqDia = posDia ? "<span class='seta-anim-up'>▲</span> " : (negDia ? "<span class='seta-anim-down'>▼</span> " : "");
+
+      cardHoje.style.borderTopColor = posDia ? "#10b981" : (negDia ? "#f43f5e" : "#38bdf8");
+      const elHojeVal = document.getElementById("kpi-hoje-val");
+      const elHojePct = document.getElementById("kpi-hoje-pct");
+      if (elHojeVal) {
+        elHojeVal.textContent = oculto ? "R$ •••••" : ((posDia ? "+" : "") + fmtBRL(valDia));
+        elHojeVal.style.color = oculto ? "inherit" : corDia;
+      }
+      if (elHojePct) {
+        elHojePct.innerHTML = oculto
+          ? "Pregão hoje: ••••"
+          : "Pregão hoje: <strong style='color:" + corDia + ";'>" + setaPeqDia + (posDia ? "+" : "") + pctDia.toFixed(2).replace(".", ",") + "%</strong>";
+      }
+    }
+
+    const pctMes = Number(DATA.kpis.resultadoPct || 0);
+    const valMes = Number(DATA.kpis.resultadoValor || 0);
+    const posMes = pctMes > 0 || valMes > 0;
+    const negMes = pctMes < 0 || valMes < 0;
+    const corMes = negMes ? "#f43f5e" : (posMes ? "#10b981" : "inherit");
+    const setaPeqMes = negMes ? "<span class='seta-anim-down'>▼</span> " : (posMes ? "<span class='seta-anim-up'>▲</span> " : "");
+    const pctMesFmt = (pctMes > 0 ? "+" : "") + (pctMes * 100).toFixed(2).replace(".", ",") + "%";
+
+    const elResVal = document.getElementById("kpi-resultado");
+    if (elResVal) {
+      elResVal.textContent = oculto ? "R$ •••••" : ((posMes && valMes > 0 ? "+" : "") + fmtBRL(valMes));
+      elResVal.style.color = oculto ? "inherit" : corMes;
+    }
+    const elResSub = document.getElementById("kpi-resultado-pct");
+    if (elResSub) {
+      elResSub.innerHTML = oculto
+        ? "Vs mês anterior: ••••"
+        : "Vs mês anterior: <strong style='color:" + corMes + ";'>" + setaPeqMes + pctMesFmt + "</strong>";
+    }
+
+    const kpiProv = document.getElementById("kpi-proventos");
+    if (kpiProv && kpiProv.parentElement) {
+      const subProv = kpiProv.parentElement.querySelector(".kpi-sub");
+      if (subProv) {
+        const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "";
+        const matriz = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
+        const itemMes = matriz.find(m => String(m.mes || "").replace(".", "").toLowerCase() === mesAtual.replace(".", "").toLowerCase());
+        if (!itemMes) {
+          subProv.textContent = "Sem lançamentos no mês";
+        } else {
+          const fmtCurto = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
+          const partes = [];
+          if (Number(itemMes.fiis || 0) > 0) partes.push("FIIs: " + fmtCurto(itemMes.fiis));
+          if (Number(itemMes.acoes || 0) > 0) partes.push("Ações: " + fmtCurto(itemMes.acoes));
+          if (Number(itemMes.rf || 0) > 0) partes.push("RF: " + fmtCurto(itemMes.rf));
+          if (Number(itemMes.extra || 0) > 0) partes.push("Extra: " + fmtCurto(itemMes.extra));
+          subProv.textContent = partes.length ? partes.join(" • ") : "Sem detalhamento no mês";
+        }
+      }
+    }
+  }
+
+  // 3. GRÁFICO INTERATIVO ESTILO GOOGLE FINANCE (ARRASTAR ENTRE 2 MESES PARA MEDIR R$ E %)
+  function ativarMedidorArrastarGrafico_() {
+    const secVisao = document.getElementById("sec-visao");
+    if (!secVisao || typeof Chart === "undefined") return;
+
+    const canvases = Array.from(secVisao.querySelectorAll("canvas"));
+    canvases.forEach(cv => {
+      if (cv.dataset.googleDragBound) return;
+      const chart = Chart.getChart(cv);
+      if (!chart || chart.config.type !== "line" || !Array.isArray(chart.data?.labels) || chart.data.labels.length < 2) return;
+
+      cv.dataset.googleDragBound = "1";
+      cv.style.cursor = "crosshair";
+      cv.style.touchAction = "pan-y";
+
+      const wrap = cv.parentElement;
+      if (wrap) wrap.style.position = "relative";
+
+      let banner = wrap.querySelector(".mx-drag-banner");
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.className = "mx-drag-banner";
+        banner.style.cssText = "display:none;position:absolute;top:4px;right:8px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;z-index:20;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.18);";
+        wrap.appendChild(banner);
+      }
+
+      let idxInicio = null;
+      let idxFim = null;
+
+      const getIndiceX = (clientX) => {
+        const rect = cv.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const area = chart.chartArea;
+        if (!area) return 0;
+        const total = chart.data.labels.length;
+        const ratio = Math.max(0, Math.min(1, (x - area.left) / Math.max(1, area.right - area.left)));
+        return Math.round(ratio * (total - 1));
+      };
+
+      const atualizarMedicao = () => {
+        if (idxInicio === null || idxFim === null || idxInicio === idxFim) {
+          banner.style.display = "none";
+          return;
+        }
+        const i1 = Math.min(idxInicio, idxFim);
+        const i2 = Math.max(idxInicio, idxFim);
+        const labels = chart.data.labels;
+        const valores = chart.data.datasets[0]?.data || [];
+        const v1 = Number(valores[i1] || 0);
+        const v2 = Number(valores[i2] || 0);
+        if (v1 <= 0) return;
+
+        const diff = v2 - v1;
+        const pct = (diff / v1) * 100;
+        const pos = diff >= 0;
+        const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+
+        banner.style.display = "inline-block";
+        banner.style.background = pos ? "rgba(16,185,129,0.95)" : "rgba(244,63,94,0.95)";
+        banner.style.color = "#ffffff";
+        banner.textContent = labels[i1] + " → " + labels[i2] + ": " +
+          (oculto ? "••••" : ((pos ? "+" : "") + fmtBRL(diff))) +
+          " (" + (pos ? "+" : "") + pct.toFixed(2).replace(".", ",") + "%)";
+      };
+
+      cv.addEventListener("pointerdown", (e) => {
+        idxInicio = getIndiceX(e.clientX);
+        idxFim = idxInicio;
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (idxInicio === null) return;
+        idxFim = getIndiceX(e.clientX);
+        atualizarMedicao();
+      });
+      const encerrar = () => {
+        if (idxInicio !== null && idxInicio === idxFim) banner.style.display = "none";
+        idxInicio = null;
+      };
+      cv.addEventListener("pointerup", encerrar);
+      cv.addEventListener("pointercancel", encerrar);
+    });
   }
 
   function montarBarraAlocacaoPatrimonio_() {
@@ -308,7 +651,6 @@
     const cardCob = Array.from(secVisao.querySelectorAll(".card")).find(c => /cobertura de gastos/i.test(c.textContent || ""));
     const ancora = cardCob || cardAloc;
 
-    // 1. ORIGEM DA RENDA & PROVENTOS NO MÊS
     if (ancora && Array.isArray(DATA.matrizProv)) {
       let cardOrigem = document.getElementById("card-barra-origem-renda");
       if (!cardOrigem) {
@@ -379,7 +721,6 @@
       }
     }
 
-    // 2. COBERTURA DE GASTOS PELA RENDA PASSIVA (Base Total = Total Colhido do mês anterior incluindo Renda Extra)
     if (cardCob && DATA.despesas) {
       const hist = Array.isArray(DATA.despesas.historico) ? DATA.despesas.historico : [];
       const listaMesesCob = hist.map(h => normMesBarra_(h.mes)).filter(Boolean);
@@ -391,7 +732,6 @@
       const detDesp = Array.isArray(DATA.detalhesDespesas) ? DATA.detalhesDespesas : [];
       const somaDet = detDesp.filter(d => normMesBarra_(d.mesRef) === mesEscolhido).reduce((s, d) => s + Number(d.valor || 0), 0);
 
-      // Orçamento do mês escolhido = Total Colhido (Investimentos + Renda Extra) do mês anterior
       const mesAntDoEscolhido = mesAnteriorDe_(mesEscolhido);
       const matProv = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
       const rowProvAnt = matProv.find(m => normMesBarra_(m.mes) === mesAntDoEscolhido);
@@ -457,70 +797,6 @@
     }
   }
 
-  function reorganizarAbasEMenu_() {
-    const refBtnInv = document.querySelector('.nav-item[data-nav="investimentos"]');
-    const navMenu = refBtnInv ? refBtnInv.parentElement : null;
-    const secInv = document.getElementById("sec-investimentos");
-    const mainArea = secInv ? secInv.parentElement : null;
-    if (!navMenu || !mainArea || !secInv) return;
-
-    if (!document.querySelector('.nav-item[data-nav="operar"]')) {
-      const btnOp = document.createElement("button");
-      btnOp.type = "button";
-      btnOp.className = "nav-item";
-      btnOp.setAttribute("data-nav", "operar");
-      btnOp.innerHTML = "⚡ Operar & Fechar";
-      btnOp.onclick = function () { if (typeof nav === "function") nav("operar", btnOp); };
-      refBtnInv.insertAdjacentElement("afterend", btnOp);
-    }
-
-    let secOp = document.getElementById("sec-operar");
-    if (!secOp) {
-      secOp = document.createElement("section");
-      secOp.id = "sec-operar";
-      secOp.className = "section";
-      mainArea.appendChild(secOp);
-    }
-
-    const cardFech = document.getElementById("card-fechamento-rf");
-    if (cardFech && secOp.firstElementChild !== cardFech) {
-      secOp.insertBefore(cardFech, secOp.firstChild);
-    }
-
-    const inpOrdem = document.getElementById("ord-ticker");
-    const cardOrdem = inpOrdem ? inpOrdem.closest(".card") : null;
-    if (cardOrdem && cardFech && cardFech.nextElementSibling !== cardOrdem) {
-      cardFech.insertAdjacentElement("afterend", cardOrdem);
-    }
-
-    const cardNota = document.getElementById("card-nota-lote");
-    if (cardNota && secOp.lastElementChild !== cardNota) {
-      secOp.appendChild(cardNota);
-    }
-
-    const btnVal = document.querySelector('.nav-item[data-nav="valuation"]');
-    const btnAp = document.querySelector('.nav-item[data-nav="aporte"]');
-    const secVal = document.getElementById("sec-valuation");
-    const secAp = document.getElementById("sec-aporte");
-    if (btnVal && !btnVal.dataset.merged) {
-      btnVal.dataset.merged = "1";
-      btnVal.innerHTML = "🎯 Valuation & Aporte";
-    }
-    if (btnAp) btnAp.style.display = "none";
-    if (secVal && secAp) Array.from(secAp.children).forEach(el => secVal.appendChild(el));
-
-    const btnBus = document.querySelector('.nav-item[data-nav="bussola"]');
-    const btnSim = document.querySelector('.nav-item[data-nav="simulador"]');
-    const secBus = document.getElementById("sec-bussola");
-    const secSim = document.getElementById("sec-simulador");
-    if (btnBus && !btnBus.dataset.merged) {
-      btnBus.dataset.merged = "1";
-      btnBus.innerHTML = "🧭 Bússola & Simuladores";
-    }
-    if (btnSim) btnSim.style.display = "none";
-    if (secBus && secSim) Array.from(secSim.children).forEach(el => secBus.appendChild(el));
-  }
-
   function atualizarDueloDuplo_() {
     if (typeof DATA === "undefined" || !DATA || !DATA.benchmarks) return;
     const bAcum = DATA.benchmarks;
@@ -575,95 +851,6 @@
     ].join("");
   }
 
-  function atualizarCardsKpiVisao_() {
-    if (typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
-    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
-
-    const grid = document.querySelector("#sec-visao .grid-4");
-    if (grid) {
-      let cardHoje = document.getElementById("card-kpi-hoje");
-      if (!cardHoje) {
-        cardHoje = document.createElement("div");
-        cardHoje.id = "card-kpi-hoje";
-        cardHoje.className = "card";
-        cardHoje.style.borderTop = "3px solid #38bdf8";
-        cardHoje.innerHTML = [
-          "<div class='kpi-label kpi-lbl'>Carteira Hoje</div>",
-          "<div class='kpi-value kpi-val sensitive-val' id='kpi-hoje-val'>R$ 0,00</div>",
-          "<div class='kpi-sub' id='kpi-hoje-pct'>Pregão hoje: 0,00%</div>"
-        ].join("");
-        const primeiro = grid.children[0];
-        if (primeiro) primeiro.insertAdjacentElement("afterend", cardHoje);
-        else grid.appendChild(cardHoje);
-      }
-
-      const valDia = Number(DATA.kpis.variacaoDiaValor || 0);
-      const pctDia = Number(DATA.kpis.variacaoDiaPct || 0) * 100;
-      const posDia = valDia > 0.009;
-      const negDia = valDia < -0.009;
-      const corDia = posDia ? "#10b981" : (negDia ? "#f43f5e" : "inherit");
-      const setaPeqDia = posDia
-        ? "<span class='seta-anim-up'>▲</span> "
-        : (negDia ? "<span class='seta-anim-down'>▼</span> " : "");
-
-      cardHoje.style.borderTopColor = posDia ? "#10b981" : (negDia ? "#f43f5e" : "#38bdf8");
-      const elHojeVal = document.getElementById("kpi-hoje-val");
-      const elHojePct = document.getElementById("kpi-hoje-pct");
-      if (elHojeVal) {
-        elHojeVal.textContent = oculto ? "R$ •••••" : ((posDia ? "+" : "") + fmtBRL(valDia));
-        elHojeVal.style.color = oculto ? "inherit" : corDia;
-      }
-      if (elHojePct) {
-        elHojePct.innerHTML = oculto
-          ? "Pregão hoje: ••••"
-          : "Pregão hoje: <strong style='color:" + corDia + ";'>" + setaPeqDia + (posDia ? "+" : "") + pctDia.toFixed(2).replace(".", ",") + "%</strong>";
-      }
-    }
-
-    const pctMes = Number(DATA.kpis.resultadoPct || 0);
-    const valMes = Number(DATA.kpis.resultadoValor || 0);
-    const posMes = pctMes > 0 || valMes > 0;
-    const negMes = pctMes < 0 || valMes < 0;
-    const corMes = negMes ? "#f43f5e" : (posMes ? "#10b981" : "inherit");
-    const setaPeqMes = negMes
-      ? "<span class='seta-anim-down'>▼</span> "
-      : (posMes ? "<span class='seta-anim-up'>▲</span> " : "");
-    const pctMesFmt = (pctMes > 0 ? "+" : "") + (pctMes * 100).toFixed(2).replace(".", ",") + "%";
-
-    const elResVal = document.getElementById("kpi-resultado");
-    if (elResVal) {
-      elResVal.textContent = oculto ? "R$ •••••" : ((posMes && valMes > 0 ? "+" : "") + fmtBRL(valMes));
-      elResVal.style.color = oculto ? "inherit" : corMes;
-    }
-    const elResSub = document.getElementById("kpi-resultado-pct");
-    if (elResSub) {
-      elResSub.innerHTML = oculto
-        ? "Vs mês anterior: ••••"
-        : "Vs mês anterior: <strong style='color:" + corMes + ";'>" + setaPeqMes + pctMesFmt + "</strong>";
-    }
-
-    const kpiProv = document.getElementById("kpi-proventos");
-    if (kpiProv && kpiProv.parentElement) {
-      const subProv = kpiProv.parentElement.querySelector(".kpi-sub");
-      if (subProv) {
-        const mesAtual = typeof getMesAtualStr === "function" ? getMesAtualStr() : "";
-        const matriz = Array.isArray(DATA.matrizProv) ? DATA.matrizProv : [];
-        const itemMes = matriz.find(m => String(m.mes || "").replace(".", "").toLowerCase() === mesAtual.replace(".", "").toLowerCase());
-        if (!itemMes) {
-          subProv.textContent = "Sem lançamentos no mês";
-        } else {
-          const fmtCurto = (v) => oculto ? "••••" : ("R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
-          const partes = [];
-          if (Number(itemMes.fiis || 0) > 0) partes.push("FIIs: " + fmtCurto(itemMes.fiis));
-          if (Number(itemMes.acoes || 0) > 0) partes.push("Ações: " + fmtCurto(itemMes.acoes));
-          if (Number(itemMes.rf || 0) > 0) partes.push("RF: " + fmtCurto(itemMes.rf));
-          if (Number(itemMes.extra || 0) > 0) partes.push("Extra: " + fmtCurto(itemMes.extra));
-          subProv.textContent = partes.length ? partes.join(" • ") : "Sem detalhamento no mês";
-        }
-      }
-    }
-  }
-
   function loopLayoutClean_() {
     injetarCssCompacto_();
     reorganizarAbasEMenu_();
@@ -671,6 +858,7 @@
     montarBarraAlocacaoPatrimonio_();
     padronizarCardsBarrasVisao_();
     atualizarDueloDuplo_();
+    ativarMedidorArrastarGrafico_();
   }
 
   loopLayoutClean_();
