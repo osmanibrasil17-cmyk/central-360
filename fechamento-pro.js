@@ -118,12 +118,28 @@
             "<span id='sub-status-fechamento' style='font-size:12.5px;color:var(--text-muted);'>Agrupado por banco • ⏳ Pendentes primeiro • ✅ Fechados no final</span>",
           "</div>",
           "<div style='display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;'>",
-            "<button type='button' id='btn-abrir-aporte-rf' class='btn' style='background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.4);font-size:12px;'>➕ Aportar em Existente</button>",
-            "<button type='button' id='btn-abrir-novo-rf' class='btn' style='background:rgba(56,189,248,0.14);color:#0284c7;border:1px solid rgba(56,189,248,0.4);font-size:12px;'>✨ Novo Lote / Banco</button>",
+            "<button type='button' id='btn-abrir-transf-rf' class='btn' style='background:rgba(139,92,246,0.14);color:#7c3aed;border:1px solid rgba(139,92,246,0.4);font-size:12px;'>🔄 Transferir</button>",
+            "<button type='button' id='btn-abrir-aporte-rf' class='btn' style='background:rgba(16,185,129,0.14);color:#059669;border:1px solid rgba(16,185,129,0.4);font-size:12px;'>➕ Aportar</button>",
+            "<button type='button' id='btn-abrir-novo-rf' class='btn' style='background:rgba(56,189,248,0.14);color:#0284c7;border:1px solid rgba(56,189,248,0.4);font-size:12px;'>✨ Novo Lote</button>",
             "<button type='button' id='btn-toggle-fech-rf' class='btn' style='background:rgba(148,163,184,0.14);color:var(--text);font-size:12px;'>▴ Recolher</button>",
           "</div>",
         "</div>",
 
+        // PAINEL: TRANSFERIR SALDO ENTRE CONTAS (SEM GERAR JUROS FALSOS E ORDENANDO PLANILHA)
+        "<div id='form-transf-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.35);'>",
+          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
+            "<strong style='font-size:13.5px;color:#7c3aed;'>🔄 Transferir Saldo Entre Contas (Rebalanceamento sem gerar juros)</strong>",
+            "<button type='button' id='btn-fechar-transf-rf' class='btn' style='padding:5px 11px;font-size:11.5px;background:rgba(148,163,184,0.18);color:var(--text);'>✕ Fechar</button>",
+          "</div>",
+          "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;align-items:end;'>",
+            "<div><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Sai de (Origem)</label><select id='sel-transf-origem' class='inp' style='width:100%;font-size:13px;'></select></div>",
+            "<div><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Vai para (Destino)</label><select id='sel-transf-destino' class='inp' style='width:100%;font-size:13px;'></select></div>",
+            "<div><label style='font-size:12px;display:block;margin-bottom:4px;color:var(--text-muted);'>Valor Transferido (R$)</label><input type='number' step='0.01' id='inp-valor-transf-rf' placeholder='Ex: 20000,00' class='inp' style='width:100%;font-size:13px;' /></div>",
+            "<div><button type='button' id='btn-salvar-transf-rf' class='btn' style='width:100%;background:#7c3aed !important;color:#fff !important;border:none !important;'>🔄 Confirmar Transferência</button></div>",
+          "</div>",
+        "</div>",
+
+        // PAINEL: APORTAR EM EXISTENTE
         "<div id='form-aporte-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.35);'>",
           "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>",
             "<strong style='font-size:13.5px;color:#059669;'>💰 Somar Novo Aporte em Investimento Existente (Não duplica)</strong>",
@@ -136,6 +152,7 @@
           "</div>",
         "</div>",
 
+        // PAINEL: NOVO LOTE / BANCO
         "<div id='form-novo-rf-box' style='display:none;padding:14px;margin-bottom:14px;border-radius:14px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.35);'>",
           "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;'>",
             "<strong style='font-size:13.5px;color:#0284c7;'>✨ Cadastrar Novo Lote / Novo Banco</strong>",
@@ -207,36 +224,43 @@
       ].join("");
       secInv.insertBefore(box, secInv.firstChild);
 
+      const fecharPaineisAux_ = () => {
+        document.getElementById("form-transf-rf-box").style.display = "none";
+        document.getElementById("form-aporte-rf-box").style.display = "none";
+        document.getElementById("form-novo-rf-box").style.display = "none";
+      };
+
       document.getElementById("btn-toggle-fech-rf").onclick = function () {
         const corpo = document.getElementById("corpo-fechamento-rf");
         const oculto = corpo.style.display === "none";
         corpo.style.display = oculto ? "" : "none";
-        if (!oculto) {
-          document.getElementById("form-novo-rf-box").style.display = "none";
-          document.getElementById("form-aporte-rf-box").style.display = "none";
-        }
+        if (!oculto) fecharPaineisAux_();
         this.textContent = oculto ? "▴ Recolher" : "▾ Expandir";
       };
 
+      document.getElementById("btn-abrir-transf-rf").onclick = function () {
+        const ft = document.getElementById("form-transf-rf-box");
+        const vis = ft.style.display === "block";
+        fecharPaineisAux_();
+        if (!vis) ft.style.display = "block";
+      };
+      document.getElementById("btn-fechar-transf-rf").onclick = fecharPaineisAux_;
+
       document.getElementById("btn-abrir-aporte-rf").onclick = function () {
         const fa = document.getElementById("form-aporte-rf-box");
-        const fn = document.getElementById("form-novo-rf-box");
-        fn.style.display = "none";
-        fa.style.display = fa.style.display === "none" ? "block" : "none";
+        const vis = fa.style.display === "block";
+        fecharPaineisAux_();
+        if (!vis) fa.style.display = "block";
       };
-      document.getElementById("btn-fechar-aporte-rf").onclick = function () {
-        document.getElementById("form-aporte-rf-box").style.display = "none";
-      };
+      document.getElementById("btn-fechar-aporte-rf").onclick = fecharPaineisAux_;
 
       document.getElementById("btn-abrir-novo-rf").onclick = function () {
         const fn = document.getElementById("form-novo-rf-box");
-        const fa = document.getElementById("form-aporte-rf-box");
-        fa.style.display = "none";
-        fn.style.display = fn.style.display === "none" ? "block" : "none";
+        const vis = fn.style.display === "block";
+        fecharPaineisAux_();
+        if (!vis) fn.style.display = "block";
       };
-      document.getElementById("btn-fechar-novo-rf").onclick = function () {
-        document.getElementById("form-novo-rf-box").style.display = "none";
-      };
+      document.getElementById("btn-fechar-novo-rf").onclick = fecharPaineisAux_;
 
       document.getElementById("novo-rf-inst-sel").onchange = function () {
         const inpOutro = document.getElementById("novo-rf-inst");
@@ -259,6 +283,23 @@
 
       document.getElementById("chk-mostrar-zeradas").onchange = filtrarLinhasZeradas_;
 
+      document.getElementById("btn-salvar-transf-rf").onclick = async function () {
+        const btn = this;
+        const linhaOrigem = document.getElementById("sel-transf-origem").value;
+        const linhaDestino = document.getElementById("sel-transf-destino").value;
+        const valor = parseFloat(document.getElementById("inp-valor-transf-rf").value || "0");
+        if (!linhaOrigem || !linhaDestino || linhaOrigem === linhaDestino) return alert("Escolha contas diferentes para origem e destino.");
+        if (valor <= 0) return alert("Informe um valor maior que zero.");
+        btn.disabled = true; btn.textContent = "Transferindo...";
+        try {
+          await postAcaoPro_({ action: "transferir_rf", linhaOrigem, linhaDestino, valor });
+          document.getElementById("inp-valor-transf-rf").value = "";
+          fecharPaineisAux_();
+          if (typeof showToast === "function") showToast("🔄 Transferência concluída e planilha reordenada!");
+        } catch (e) { alert(e.message); }
+        finally { btn.disabled = false; btn.textContent = "🔄 Confirmar Transferência"; }
+      };
+
       document.getElementById("btn-salvar-aporte-rf").onclick = async function () {
         const btn = this;
         const linha = document.getElementById("sel-aporte-rf-existente").value;
@@ -268,7 +309,7 @@
         try {
           await postAcaoPro_({ action: "aportar_rf", linha, valorAporte });
           document.getElementById("inp-valor-aporte-rf").value = "";
-          document.getElementById("form-aporte-rf-box").style.display = "none";
+          fecharPaineisAux_();
           if (typeof showToast === "function") showToast("✅ Aporte somado ao investimento!");
         } catch (e) { alert(e.message); }
         finally { btn.disabled = false; btn.textContent = "✅ Somar Aporte no Ativo"; }
@@ -286,7 +327,7 @@
         btn.disabled = true; btn.textContent = "Salvando...";
         try {
           await postAcaoPro_({ action: "novo_rf", instituicao: inst, produto: prod || inst, classe, taxa, valorInicial: val });
-          document.getElementById("form-novo-rf-box").style.display = "none";
+          fecharPaineisAux_();
           document.getElementById("novo-rf-prod").value = "";
           document.getElementById("novo-rf-val").value = "";
           if (typeof showToast === "function") showToast("✅ Novo lote cadastrado!");
@@ -311,7 +352,7 @@
         const saldoAnterior = optSel ? Number(optSel.dataset.atual || 0) : 0;
         const diferenca = saldoFinal - saldoAnterior;
         if (somarAumento && saldoAnterior > 0 && diferenca > saldoAnterior * 0.15) {
-          const msg = "O saldo subiu mais de 15% (" + fmtBRL(diferenca) + "). Isso parece aporte novo, não juros. Se for aporte, use o botão verde '➕ Aportar em Existente'. Lançar como juros mesmo assim?";
+          const msg = "O saldo subiu mais de 15% (" + fmtBRL(diferenca) + "). Isso parece aporte novo ou transferência. Use '🔄 Transferir' ou '➕ Aportar'. Lançar como juros mesmo assim?";
           if (!confirm(msg)) return;
         }
         btn.disabled = true; btn.textContent = "Salvando...";
@@ -326,12 +367,14 @@
 
     const sel = document.getElementById("sel-fechar-rf");
     const selAp = document.getElementById("sel-aporte-rf-existente");
+    const selTrOrig = document.getElementById("sel-transf-origem");
+    const selTrDest = document.getElementById("sel-transf-destino");
+
     if (sel && typeof DATA !== "undefined" && DATA && Array.isArray(DATA.ativosRF)) {
       const valAntes = sel.value;
 
-      // Agrupa por Banco/Instituição e ordena do maior para o menor dentro de cada banco
-      const todosAtivos = DATA.ativosRF
-        .filter(a => Number(a.atual || 0) > 0 || Number(a.investido || 0) > 0)
+      // Lista inclui também contas zeradas (como 99Pay, RecargaPay) no destino caso você volte a aportar nelas!
+      const todosParaDestino = DATA.ativosRF
         .map((a, idx) => ({
           ...a,
           linhaReal: a.linha || (idx + 6),
@@ -343,6 +386,8 @@
           if (cmpBanco !== 0) return cmpBanco;
           return Number(b.atual || 0) - Number(a.atual || 0);
         });
+
+      const todosAtivos = todosParaDestino.filter(a => Number(a.atual || 0) > 0 || Number(a.investido || 0) > 0);
 
       const paraFechamento = todosAtivos
         .filter(a => !a.ehCriptoSpot)
@@ -367,7 +412,12 @@
         return "<option value='" + a.linhaReal + "' data-atual='" + Number(a.atual || 0) + "' data-inv='" + Number(a.investido || 0) + "' data-dt='" + (a.dataAtualizacao || "") + "'>" + selo + a.apelido + " (" + valCurto + ")</option>";
       }).join("");
 
-      const htmlOptsAp = todosAtivos.map(a => {
+      const htmlOptsAtivos = todosAtivos.map(a => {
+        const valCurto = "R$ " + Number(a.atual || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        return "<option value='" + a.linhaReal + "'>" + a.apelido + " (" + valCurto + ")</option>";
+      }).join("");
+
+      const htmlOptsDestino = todosParaDestino.map(a => {
         const valCurto = "R$ " + Number(a.atual || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
         return "<option value='" + a.linhaReal + "'>" + a.apelido + " (" + valCurto + ")</option>";
       }).join("");
@@ -378,9 +428,17 @@
         if (valAntes && Array.from(sel.options).some(o => o.value === valAntes)) sel.value = valAntes;
         sel.onchange();
       }
-      if (selAp && selAp.dataset.lastHash !== htmlOptsAp) {
-        selAp.dataset.lastHash = htmlOptsAp;
-        selAp.innerHTML = htmlOptsAp;
+      if (selAp && selAp.dataset.lastHash !== htmlOptsDestino) {
+        selAp.dataset.lastHash = htmlOptsDestino;
+        selAp.innerHTML = htmlOptsDestino;
+      }
+      if (selTrOrig && selTrOrig.dataset.lastHash !== htmlOptsAtivos) {
+        selTrOrig.dataset.lastHash = htmlOptsAtivos;
+        selTrOrig.innerHTML = htmlOptsAtivos;
+      }
+      if (selTrDest && selTrDest.dataset.lastHash !== htmlOptsDestino) {
+        selTrDest.dataset.lastHash = htmlOptsDestino;
+        selTrDest.innerHTML = htmlOptsDestino;
       }
     }
 
