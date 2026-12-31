@@ -886,6 +886,118 @@
     ].join("");
   }
 
+  function montarRadarIADireto_() {
+    const secAna = document.getElementById("sec-analises");
+    if (!secAna || typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
+
+    let cardRadar = document.getElementById("card-radar-ia-direto");
+    if (!cardRadar) {
+      cardRadar = document.createElement("div");
+      cardRadar.id = "card-radar-ia-direto";
+      cardRadar.className = "card";
+      cardRadar.style.marginBottom = "14px";
+      secAna.insertBefore(cardRadar, secAna.firstChild);
+    } else if (secAna.firstElementChild !== cardRadar) {
+      secAna.insertBefore(cardRadar, secAna.firstChild);
+    }
+
+    const pat = Math.max(1, Number(DATA.kpis.patrimonioAtual || 1));
+    const rv = Array.isArray(DATA.ativosRV) ? DATA.ativosRV : [];
+    const rf = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : [];
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+    const fmtV = (v) => oculto ? "••••" : fmtBRL(v);
+
+    // 1. Maior concentração individual
+    const todos = [
+      ...rv.map(a => ({ nome: a.ticker, val: Number(a.atual || 0), tipo: a.classe || "Bolsa" })),
+      ...rf.map(r => ({ nome: (r.instituicao + " • " + r.produto), val: Number(r.atual || 0), tipo: r.classe || "Renda Fixa" }))
+    ].filter(x => x.val > 0).sort((a, b) => b.val - a.val);
+
+    const maior = todos[0] || { nome: "—", val: 0, tipo: "" };
+    const pctMaior = (maior.val / pat) * 100;
+
+    // 2. Concentração por instituição RF (alerta FGC > R$ 250k)
+    const porBanco = {};
+    rf.forEach(r => {
+      const b = String(r.instituicao || "").trim();
+      const v = Number(r.atual || 0);
+      if (b && v > 0 && !/cripto/i.test(String(r.classe || ""))) {
+        porBanco[b] = (porBanco[b] || 0) + v;
+      }
+    });
+    const bancosOrd = Object.entries(porBanco).sort((a, b) => b[1] - a[1]);
+    const topBanco = bancosOrd[0] || ["—", 0];
+
+    // 3. Liquidez RF vs Bolsa
+    const totRF = rf.filter(r => !/cripto/i.test(String(r.classe || ""))).reduce((s, r) => s + Number(r.atual || 0), 0);
+    const pctRF = (totRF / pat) * 100;
+
+    // 4. Alertas inteligentes automáticos
+    const alertas = [];
+    if (topBanco[1] > 200000) {
+      alertas.push("⚠️ <strong>Teto FGC:</strong> " + topBanco[0] + " está com " + fmtV(topBanco[1]) + " (próximo ao limite de R$ 250 mil por CPF/instituição).");
+    } else {
+      alertas.push("✅ <strong>Proteção FGC:</strong> Maior concentração bancária é " + topBanco[0] + " (" + fmtV(topBanco[1]) + "), dentro da faixa segura.");
+    }
+    if (pctMaior > 15) {
+      alertas.push("⚠️ <strong>Concentração de Ativo:</strong> " + maior.nome + " representa " + pctMaior.toFixed(1).replace(".", ",") + "% do patrimônio total.");
+    } else {
+      alertas.push("✅ <strong>Diversificação Saudável:</strong> Maior posição individual (" + maior.nome + ") ocupa " + pctMaior.toFixed(1).replace(".", ",") + "% da carteira.");
+    }
+    alertas.push("📊 <strong>Equilíbrio Macro:</strong> " + pctRF.toFixed(1).replace(".", ",") + "% em Renda Fixa (" + fmtV(totRF) + ") e " + (100 - pctRF).toFixed(1).replace(".", ",") + "% em Bolsa & Cripto.");
+
+    const sig = oculto + "|" + pat.toFixed(0) + "|" + todos.length;
+    if (cardRadar.dataset.sig === sig) return;
+    cardRadar.dataset.sig = sig;
+
+    cardRadar.innerHTML = [
+      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;'>",
+        "<div>",
+          "<h3 style='margin:0;font-size:13.5px !important;font-weight:800 !important;'>📡 RADAR IA & DIAGNÓSTICO DA CARTEIRA</h3>",
+          "<span style='font-size:11.5px;color:var(--text-muted);'>Auditoria automática de risco FGC, concentração e liquidez em tempo real</span>",
+        "</div>",
+        "<button type='button' id='btn-copiar-prompt-radar' class='btn' style='height:32px !important;font-size:11.5px !important;background:#0284c7 !important;color:#fff !important;border:none !important;'>📋 Copiar Diagnóstico para IA</button>",
+      "</div>",
+      "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:10px;'>",
+        "<div style='padding:9px 12px;border-radius:10px;background:rgba(148,163,184,0.08);border:1px solid var(--border);'>",
+          "<div style='font-size:10.5px;color:var(--text-muted);'>MAIOR ATIVO</div>",
+          "<div style='font-size:13px;font-weight:800;margin-top:2px;'>" + maior.nome + "</div>",
+          "<div style='font-size:11.5px;color:#0284c7;font-weight:700;'>" + fmtV(maior.val) + " (" + pctMaior.toFixed(1).replace(".", ",") + "%)</div>",
+        "</div>",
+        "<div style='padding:9px 12px;border-radius:10px;background:rgba(148,163,184,0.08);border:1px solid var(--border);'>",
+          "<div style='font-size:10.5px;color:var(--text-muted);'>MAIOR BANCO (FGC)</div>",
+          "<div style='font-size:13px;font-weight:800;margin-top:2px;'>" + topBanco[0] + "</div>",
+          "<div style='font-size:11.5px;color:#10b981;font-weight:700;'>" + fmtV(topBanco[1]) + "</div>",
+        "</div>",
+        "<div style='padding:9px 12px;border-radius:10px;background:rgba(148,163,184,0.08);border:1px solid var(--border);'>",
+          "<div style='font-size:10.5px;color:var(--text-muted);'>COLCHÃO RENDA FIXA</div>",
+          "<div style='font-size:13px;font-weight:800;margin-top:2px;'>" + pctRF.toFixed(1).replace(".", ",") + "%</div>",
+          "<div style='font-size:11.5px;color:var(--text-muted);font-weight:700;'>" + fmtV(totRF) + "</div>",
+        "</div>",
+      "</div>",
+      "<div style='display:flex;flex-direction:column;gap:6px;font-size:12px;'>",
+        alertas.map(a => "<div style='padding:7px 10px;border-radius:8px;background:rgba(148,163,184,0.06);'>" + a + "</div>").join(""),
+      "</div>"
+    ].join("");
+
+    const btnCopy = document.getElementById("btn-copiar-prompt-radar");
+    if (btnCopy) {
+      btnCopy.onclick = () => {
+        const resumo = [
+          "Analise minha carteira atualizada do Central 360°:",
+          "- Patrimônio Total: " + fmtBRL(pat),
+          "- Renda Fixa: " + fmtBRL(totRF) + " (" + pctRF.toFixed(1) + "%)",
+          "- Maior Banco (FGC): " + topBanco[0] + " com " + fmtBRL(topBanco[1]),
+          "- Maior Posição Individual: " + maior.nome + " (" + fmtBRL(maior.val) + " - " + pctMaior.toFixed(1) + "%)",
+          "- Bancos RF: " + bancosOrd.map(([b, v]) => b + ": " + fmtBRL(v)).join(" | "),
+          "Me dê recomendações práticas de rebalanceamento, proteção FGC e otimização de dividendos."
+        ].join("\n");
+        if (navigator.clipboard) navigator.clipboard.writeText(resumo);
+        if (typeof showToast === "function") showToast("📋 Diagnóstico copiado! Cole no Gemini.");
+      };
+    }
+  }
+
   function loopLayoutClean_() {
     injetarCssCompacto_();
     reorganizarAbasEMenu_();
@@ -894,6 +1006,7 @@
     padronizarCardsBarrasVisao_();
     atualizarDueloDuplo_();
     ativarMedidorArrastarGrafico_();
+    montarRadarIADireto_();
   }
 
   loopLayoutClean_();
