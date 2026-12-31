@@ -21,6 +21,8 @@
         "  transform: translateY(-3px) !important;",
         "  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10) !important;",
         "}",
+        ".mx-mes-sel option { background: #ffffff !important; color: #0f172a !important; font-weight: 600 !important; }",
+        "body:not([data-theme='light']) .mx-mes-sel option, [data-theme='dark'] .mx-mes-sel option { background: #1e293b !important; color: #f8fafc !important; }",
         "@media (max-width: 767px) {",
         "  #sec-visao .grid-4 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }",
         "  #sec-visao .grid-4 > .card:first-child { grid-column: 1 / -1 !important; text-align: center !important; }",
@@ -196,20 +198,25 @@
     const isAtualAtivo = mesAtivoNorm === mesPrincipal;
     btnAtual.textContent = formatarMesBonito_(mesPrincipal);
     btnAtual.style.cssText = "height:24px !important;padding:0 10px !important;font-size:11px !important;border-radius:999px !important;border:none;cursor:pointer;font-weight:700;" +
-      (isAtualAtivo ? "background:#0284c7;color:#ffffff;" : "background:rgba(148,163,184,0.16);color:var(--text);");
+      (isAtualAtivo ? "background:#0284c7;color:#ffffff;" : "background:rgba(148,163,184,0.18);color:var(--text);");
     btnAtual.onclick = (e) => { e.preventDefault(); e.stopPropagation(); onChangeMes(mesPrincipal); };
     wrap.appendChild(btnAtual);
 
     if (anteriores.length > 0) {
       const sel = document.createElement("select");
+      sel.className = "mx-mes-sel";
       const isAntAtivo = anteriores.includes(mesAtivoNorm);
-      const mesExibido = isAntAtivo ? mesAtivoNorm : anteriores[0];
       sel.title = "Escolher mês anterior";
       sel.style.cssText = "height:24px !important;padding:0 9px !important;font-size:11px !important;border-radius:999px !important;cursor:pointer;font-weight:700;" +
-        (isAntAtivo ? "background:#0284c7;color:#ffffff;border:none !important;" : "background:rgba(148,163,184,0.16);color:var(--text);");
-      sel.innerHTML = anteriores.map(mNorm =>
-        "<option value='" + mNorm + "'" + (mNorm === mesExibido ? " selected" : "") + ">" + formatarMesBonito_(mNorm) + "</option>"
-      ).join("");
+        (isAntAtivo ? "background:#0284c7 !important;color:#ffffff !important;border:none !important;" : "background:rgba(148,163,184,0.18) !important;color:var(--text) !important;");
+
+      // Primeira opção neutra faz com que clicar em nov./26 já dispare onchange no primeiro toque
+      const placeholderTxt = formatarMesBonito_(anteriores[0]) + " ▾";
+      sel.innerHTML = "<option value=''" + (!isAntAtivo ? " selected" : "") + ">" + placeholderTxt + "</option>" +
+        anteriores.map(mNorm =>
+          "<option value='" + mNorm + "'" + (mNorm === mesAtivoNorm ? " selected" : "") + ">" + formatarMesBonito_(mNorm) + "</option>"
+        ).join("");
+
       sel.onclick = (e) => e.stopPropagation();
       sel.onpointerdown = (e) => e.stopPropagation();
       sel.onchange = (e) => {
@@ -296,20 +303,26 @@
       mainArea.appendChild(secAna);
     }
 
-    // Traz todas as seções antigas (Valuation, Aporte, Bússola, Simulador, Radar IA) para dentro de 📊 Análises
     ["sec-valuation", "sec-aporte", "sec-bussola", "sec-simulador", "sec-radar"].forEach(idOld => {
       const sOld = document.getElementById(idOld);
       if (sOld) {
-        Array.from(sOld.children).forEach(ch => secAna.appendChild(ch));
+        Array.from(sOld.children).forEach(ch => {
+          ch.style.display = "";
+          secAna.appendChild(ch);
+        });
       }
     });
 
-    // Garante que o Radar IA (se criado pelo radar-ia.js em qualquer lugar) fique visível no topo de 📊 Análises
-    const radarEl = document.getElementById("card-radar-ia") || document.getElementById("radar-ia-box") ||
-      Array.from(document.querySelectorAll(".card")).find(c => /radar ia|intelig[eê]ncia artificial/i.test(c.textContent || "") && c.id !== "sec-analises");
-    if (radarEl && radarEl.parentElement !== secAna) {
-      secAna.insertBefore(radarEl, secAna.firstChild);
-    }
+    // Procura qualquer card/bloco do Radar IA em toda a página e garante ele visível em 📊 Análises
+    const radarCandidatos = Array.from(document.querySelectorAll("#card-radar-ia, #radar-ia-box, #radar-ia-card, .card")).filter(c => {
+      if (c.id === "sec-analises") return false;
+      const t = c.textContent || "";
+      return /radar ia|diagn[oó]stico ia|intelig[eê]ncia artificial/i.test(t) && c.querySelector("button, select, input, textarea, p");
+    });
+    radarCandidatos.forEach(rc => {
+      rc.style.display = "";
+      if (rc.parentElement !== secAna) secAna.insertBefore(rc, secAna.firstChild);
+    });
 
     const secProv = document.getElementById("sec-proventos");
     if (secProv) {
@@ -329,7 +342,6 @@
     const grid = document.querySelector("#sec-visao .grid-4");
     if (grid && grid.children[0]) {
       const cardPat = grid.children[0];
-      // Impede que o card inteiro dispare navegação quando clicar no seletor de mês
       if (!cardPat.dataset.mxClickGuarded) {
         cardPat.dataset.mxClickGuarded = "1";
         cardPat.removeAttribute("onclick");
