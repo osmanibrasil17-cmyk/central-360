@@ -129,7 +129,7 @@
   
   function montarAbaRadar_() {
     const refBtn = document.querySelector('.nav-item[data-nav="bussola"]') || document.querySelector(".nav-item:last-of-type");
-    const secInv = document.getElementById("sec-investimentos");
+    const secInv = document.getElementById("sec-analises");
     const mainArea = secInv ? secInv.parentElement : null;
     if (!refBtn || !mainArea || document.querySelector('.nav-item[data-nav="radar-ia"]')) return;
 
