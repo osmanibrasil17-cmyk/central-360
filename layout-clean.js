@@ -42,6 +42,30 @@
         "  .nav-item .mx-nav-ico { font-size: 16px !important; line-height: 1 !important; }",
         "  .brand, .sidebar-header, .logo-box { display: none !important; }",
         "}",
+        "@media (min-width: 768px) {",
+        "  aside, .sidebar, .nav-rail {",
+        "    width: 168px !important;",
+        "    min-width: 168px !important;",
+        "    max-width: 168px !important;",
+        "    padding: 14px 10px !important;",
+        "  }",
+        "  main, .main, .content, .app-main {",
+        "    margin-left: 168px !important;",
+        "    max-width: calc(100vw - 168px) !important;",
+        "  }",
+        "  .nav-item {",
+        "    padding: 0 10px !important;",
+        "    font-size: 11.5px !important;",
+        "    height: 36px !important;",
+        "    justify-content: flex-start !important;",
+        "  }",
+        "  #sec-visao .kpi-grid, #sec-visao .grid-4, #sec-visao > div:first-child { gap: 10px !important; margin-bottom: 10px !important; }",
+        "  #sec-visao .kpi-lbl, #sec-visao .kpi-label { font-size: 11px !important; margin-bottom: 2px !important; }",
+        "  #sec-visao .kpi-val, #sec-visao .kpi-value { font-size: 20px !important; line-height: 1.15 !important; margin: 2px 0 !important; }",
+        "  #sec-visao .kpi-sub { font-size: 11px !important; margin-top: 2px !important; }",
+        "  #grid-termometro { gap: 8px !important; }",
+        "  .term-pill { padding: 7px 11px !important; }",
+        "}",
         "@media (min-width: 1024px) {",
         "  #sec-visao .grid-4 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }",
         "}"
@@ -65,14 +89,6 @@
         "  letter-spacing: 0.02em !important;",
         "  line-height: 1.25 !important;",
         "  margin: 0 !important;",
-        "}",
-        "@media (min-width: 768px) {",
-        "  #sec-visao .kpi-grid, #sec-visao .grid-4, #sec-visao > div:first-child { gap: 10px !important; margin-bottom: 10px !important; }",
-        "  #sec-visao .kpi-lbl, #sec-visao .kpi-label { font-size: 11px !important; margin-bottom: 2px !important; }",
-        "  #sec-visao .kpi-val, #sec-visao .kpi-value { font-size: 20px !important; line-height: 1.15 !important; margin: 2px 0 !important; }",
-        "  #sec-visao .kpi-sub { font-size: 11px !important; margin-top: 2px !important; }",
-        "  #grid-termometro { gap: 8px !important; }",
-        "  .term-pill { padding: 7px 11px !important; }",
         "}"
       ].join("\n");
       document.head.appendChild(st);
@@ -171,7 +187,9 @@
     const anteriores = unicos.slice(1);
 
     const wrap = document.createElement("div");
-    wrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;";
+    wrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;position:relative;z-index:10;";
+    wrap.onclick = (e) => e.stopPropagation();
+    wrap.onpointerdown = (e) => e.stopPropagation();
 
     const btnAtual = document.createElement("button");
     btnAtual.type = "button";
@@ -179,7 +197,7 @@
     btnAtual.textContent = formatarMesBonito_(mesPrincipal);
     btnAtual.style.cssText = "height:24px !important;padding:0 10px !important;font-size:11px !important;border-radius:999px !important;border:none;cursor:pointer;font-weight:700;" +
       (isAtualAtivo ? "background:#0284c7;color:#ffffff;" : "background:rgba(148,163,184,0.16);color:var(--text);");
-    btnAtual.onclick = (e) => { e.stopPropagation(); onChangeMes(mesPrincipal); };
+    btnAtual.onclick = (e) => { e.preventDefault(); e.stopPropagation(); onChangeMes(mesPrincipal); };
     wrap.appendChild(btnAtual);
 
     if (anteriores.length > 0) {
@@ -192,16 +210,17 @@
       sel.innerHTML = anteriores.map(mNorm =>
         "<option value='" + mNorm + "'" + (mNorm === mesExibido ? " selected" : "") + ">" + formatarMesBonito_(mNorm) + "</option>"
       ).join("");
-      sel.onchange = (e) => { if (e.target.value) onChangeMes(e.target.value); };
-      sel.onclick = () => {
-        if (!isAntAtivo && sel.value) onChangeMes(sel.value);
+      sel.onclick = (e) => e.stopPropagation();
+      sel.onpointerdown = (e) => e.stopPropagation();
+      sel.onchange = (e) => {
+        e.stopPropagation();
+        if (e.target.value) onChangeMes(e.target.value);
       };
       wrap.appendChild(sel);
     }
     return wrap;
   }
 
-  // 1. MENU ENXUTO COM 6 ABAS INTUITIVAS + REORGANIZAÇÃO DE ANÁLISES
   function reorganizarAbasEMenu_() {
     const refBtnVisao = document.querySelector('.nav-item[data-nav="visao"]');
     const refBtnInv = document.querySelector('.nav-item[data-nav="investimentos"]');
@@ -235,7 +254,6 @@
     setMenuLabel(refBtnDesp, "💸", "Gastos");
     setMenuLabel(refBtnProv, "💰", "Proventos");
 
-    // Cria a 6ª aba unificada: 📊 Análises (Valuation, Aporte, Bússola, Simuladores, Liberdade, Bola de Neve, Radar IA)
     let btnAna = document.querySelector('.nav-item[data-nav="analises"]');
     if (!btnAna) {
       btnAna = document.createElement("button");
@@ -248,11 +266,6 @@
     }
     setMenuLabel(btnAna, "📊", "Análises");
 
-    // Oculta os botões antigos redundantes da barra lateral/inferior
-    ["valuation", "aporte", "bussola", "simulador", "radar", "radar-ia"].forEach(slug => {
-      const bOld = document.querySelector('.nav-item[data-nav="' + slug + '"]');
-      if (bOld) bOld.style.display = "none";
-    });
     Array.from(navMenu.querySelectorAll(".nav-item")).forEach(b => {
       const nv = b.getAttribute("data-nav") || "";
       if (!["visao", "investimentos", "operar", "despesas", "proventos", "analises"].includes(nv)) {
@@ -260,7 +273,6 @@
       }
     });
 
-    // Garante seção ⚡ Operar na ordem certa
     let secOp = document.getElementById("sec-operar");
     if (!secOp) {
       secOp = document.createElement("section");
@@ -276,7 +288,6 @@
     const cardNota = document.getElementById("card-nota-lote");
     if (cardNota && secOp.lastElementChild !== cardNota) secOp.appendChild(cardNota);
 
-    // Garante seção 📊 Análises e move os cards de estudo/projeção para ela
     let secAna = document.getElementById("sec-analises");
     if (!secAna) {
       secAna = document.createElement("section");
@@ -285,6 +296,7 @@
       mainArea.appendChild(secAna);
     }
 
+    // Traz todas as seções antigas (Valuation, Aporte, Bússola, Simulador, Radar IA) para dentro de 📊 Análises
     ["sec-valuation", "sec-aporte", "sec-bussola", "sec-simulador", "sec-radar"].forEach(idOld => {
       const sOld = document.getElementById(idOld);
       if (sOld) {
@@ -292,7 +304,13 @@
       }
     });
 
-    // Move Liberdade Financeira, Bola de Neve e Meta FIIs da aba Proventos para 📊 Análises
+    // Garante que o Radar IA (se criado pelo radar-ia.js em qualquer lugar) fique visível no topo de 📊 Análises
+    const radarEl = document.getElementById("card-radar-ia") || document.getElementById("radar-ia-box") ||
+      Array.from(document.querySelectorAll(".card")).find(c => /radar ia|intelig[eê]ncia artificial/i.test(c.textContent || "") && c.id !== "sec-analises");
+    if (radarEl && radarEl.parentElement !== secAna) {
+      secAna.insertBefore(radarEl, secAna.firstChild);
+    }
+
     const secProv = document.getElementById("sec-proventos");
     if (secProv) {
       Array.from(secProv.querySelectorAll(".card")).forEach(c => {
@@ -304,7 +322,6 @@
     }
   }
 
-  // 2. CARD PATRIMÔNIO ATUAL COM SELETOR DE MÊS HISTÓRICO EM NÚMEROS
   function atualizarCardsKpiVisao_() {
     if (typeof DATA === "undefined" || !DATA || !DATA.kpis) return;
     const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
@@ -312,6 +329,12 @@
     const grid = document.querySelector("#sec-visao .grid-4");
     if (grid && grid.children[0]) {
       const cardPat = grid.children[0];
+      // Impede que o card inteiro dispare navegação quando clicar no seletor de mês
+      if (!cardPat.dataset.mxClickGuarded) {
+        cardPat.dataset.mxClickGuarded = "1";
+        cardPat.removeAttribute("onclick");
+      }
+
       const evPat = Array.isArray(DATA.evolucaoPatrimonio) ? DATA.evolucaoPatrimonio : [];
       const listaMeses = evPat.slice().reverse().map(x => normMesBarra_(x.mes));
       const mesAtualDef = normMesBarra_(typeof getMesAtualStr === "function" ? getMesAtualStr() : (listaMeses[0] || "dez/26"));
@@ -324,6 +347,7 @@
         ctrlPat = document.createElement("div");
         ctrlPat.id = "ctrl-kpi-pat-mes";
         ctrlPat.style.cssText = "margin-top:6px;display:flex;justify-content:center;";
+        ctrlPat.onclick = (e) => e.stopPropagation();
         cardPat.appendChild(ctrlPat);
       }
 
@@ -447,7 +471,6 @@
     }
   }
 
-  // 3. GRÁFICO INTERATIVO ESTILO GOOGLE FINANCE (ARRASTAR ENTRE 2 MESES PARA MEDIR R$ E %)
   function ativarMedidorArrastarGrafico_() {
     const secVisao = document.getElementById("sec-visao");
     if (!secVisao || typeof Chart === "undefined") return;
@@ -864,4 +887,5 @@
   loopLayoutClean_();
   setInterval(loopLayoutClean_, 800);
 })();
+
 
