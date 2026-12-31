@@ -6,16 +6,42 @@
            localStorage.getItem("central360_radar_api") || "";
   }
 
+  function getUrlPro_() {
+    return (typeof API_URL !== "undefined" ? API_URL : "") ||
+           (typeof WEB_APP_URL !== "undefined" ? WEB_APP_URL : "") ||
+           (typeof SCRIPT_URL !== "undefined" ? SCRIPT_URL : "") ||
+           localStorage.getItem("central360_radar_api") ||
+           "https://script.google.com/macros/s/AKfycbxmO-KEG0cSfYWi7BpWao0ot76NnZ_02Is0QreqsFMW3jE-cMM5tfzpWZZ3f7OOFn2g/exec";
+  }
+
+  function getKeyPro_() {
+    return (typeof API_KEY !== "undefined" ? API_KEY : "") ||
+           (typeof ACCESS_KEY !== "undefined" ? ACCESS_KEY : "") ||
+           (typeof APP_KEY !== "undefined" ? APP_KEY : "") ||
+           localStorage.getItem("central360_api_key") ||
+           localStorage.getItem("central360_key") ||
+           localStorage.getItem("api_key") || "";
+  }
+
   async function postAcaoPro_(payload) {
     const url = getUrlPro_();
-    if (!url) throw new Error("URL da API não encontrada.");
+    const key = getKeyPro_();
+    const bodyFinal = Object.assign({}, payload);
+    if (key) {
+      bodyFinal.key = key;
+      bodyFinal.apiKey = key;
+      bodyFinal.token = key;
+    }
+
     const resp = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(bodyFinal)
     });
     const json = await resp.json();
-    if (!json || json.ok === false) throw new Error((json && json.error) || "Erro ao salvar na planilha.");
+    if (!json || json.ok === false) {
+      throw new Error((json && json.error) || "Erro ao salvar na planilha.");
+    }
     if (typeof DATA !== "undefined") Object.assign(DATA, json.data || json);
     if (typeof renderAll === "function") renderAll();
   }
