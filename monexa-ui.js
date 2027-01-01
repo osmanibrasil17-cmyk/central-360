@@ -100,6 +100,18 @@
       { nome: "ETFs", cor: "#f59e0b", itens: [] }
     ];
 
+    const aliasAntigos = {
+      "COFRINHO DA VIRADA 1": "COFRINHO 130% CDI (A)",
+      "COFRINHO DA VIRADA 2": "COFRINHO 130% CDI (B)",
+      "COFRINHO LIBERDADE": "COFRINHO 120% CDI",
+      "COFRINHO INVEST": "COFRINHO 115% CDI",
+      "CONTA CORRENTE": "CONTA CORRENTE",
+      "CONTA CORRENTE REMUNERADA": "CONTA CORRENTE REMUNERADA",
+      "COFRINHO PICPAY": "COFRINHO PICPAY",
+      "COFRINHO 140% CDI": "COFRINHO 140% CDI",
+      "CAIXINHA 115% CDI": "CAIXINHA 115% CDI"
+    };
+
     const listaRFAtiva = [];
     rf.forEach(r => {
       const atu = Number(r.atual || 0);
@@ -108,16 +120,11 @@
       const cls = String(r.classe || "").toLowerCase();
       const inst = String(r.instituicao || "Banco").trim();
       const prod = String(r.produto || "").trim();
+      const prodUp = prod.toUpperCase();
       const taxa = String(r.taxa || "").trim();
       const apelidoLote = (inst.replace(/^Banco\s+/i, "").replace(/^Mercado Pago$/i, "MP") + " • " + prod).toUpperCase();
-const aliasAntigos = {
-  "COFRINHO DA VIRADA 1": "COFRINHO 130% CDI (A)",
-  "COFRINHO DA VIRADA 2": "COFRINHO 130% CDI (B)",
-  "COFRINHO LIBERDADE": "COFRINHO 120% CDI",
-  "COFRINHO INVEST": "COFRINHO 115% CDI"
-};
-const keyAntiga = aliasAntigos[prod.toUpperCase()] || "";
-const prov12 = mapaProv12m[apelidoLote] || mapaProv12m[prod.toUpperCase()] || (keyAntiga ? (mapaProv12m[keyAntiga] || 0) : 0);
+      const keyAntiga = aliasAntigos[prodUp] || "";
+      const prov12 = mapaProv12m[apelidoLote] || mapaProv12m[prodUp] || (keyAntiga ? (mapaProv12m[keyAntiga] || 0) : 0);
       const dy12 = inv > 0 ? (prov12 / inv) * 100 : 0;
       const badgeVenc = gerarBadgeVencimento_(r);
 
