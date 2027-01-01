@@ -109,7 +109,15 @@
       const inst = String(r.instituicao || "Banco").trim();
       const prod = String(r.produto || "").trim();
       const taxa = String(r.taxa || "").trim();
-      const prov12 = mapaProv12m[prod.toUpperCase()] || mapaProv12m[inst.toUpperCase()] || 0;
+      const apelidoLote = (inst.replace(/^Banco\s+/i, "").replace(/^Mercado Pago$/i, "MP") + " • " + prod).toUpperCase();
+const aliasAntigos = {
+  "COFRINHO DA VIRADA 1": "COFRINHO 130% CDI (A)",
+  "COFRINHO DA VIRADA 2": "COFRINHO 130% CDI (B)",
+  "COFRINHO LIBERDADE": "COFRINHO 120% CDI",
+  "COFRINHO INVEST": "COFRINHO 115% CDI"
+};
+const keyAntiga = aliasAntigos[prod.toUpperCase()] || "";
+const prov12 = mapaProv12m[apelidoLote] || mapaProv12m[prod.toUpperCase()] || (keyAntiga ? (mapaProv12m[keyAntiga] || 0) : 0);
       const dy12 = inv > 0 ? (prov12 / inv) * 100 : 0;
       const badgeVenc = gerarBadgeVencimento_(r);
 
