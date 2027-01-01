@@ -998,6 +998,68 @@
     }
   }
 
+    function renderizarBannerVencimentos_() {
+    const secVisao = document.getElementById("sec-visao");
+    if (!secVisao || typeof DATA === "undefined" || !DATA) return;
+
+    const rf = Array.isArray(DATA.ativosRF) ? DATA.ativosRF : [];
+    const alertas = rf.filter(r => {
+      if (Number(r.atual || 0) <= 0) return false;
+      const st = String(r.statusAlerta || "").trim().toUpperCase();
+      return st === "VENCIDO" || st === "VENCE EM BREVE" || (r.diasParaVencer !== null && r.diasParaVencer !== undefined && Number(r.diasParaVencer) <= 15);
+    });
+
+    let banner = document.getElementById("banner-alerta-vencimento-rf");
+    if (alertas.length === 0) {
+      if (banner) banner.remove();
+      return;
+    }
+
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "banner-alerta-vencimento-rf";
+      banner.className = "card";
+      secVisao.insertBefore(banner, secVisao.firstChild);
+    }
+
+    const temVencido = alertas.some(a => String(a.statusAlerta || "").toUpperCase() === "VENCIDO" || Number(a.diasParaVencer) < 0);
+    const corBorda = temVencido ? "#f43f5e" : "#f59e0b";
+    const corFundo = temVencido ? "rgba(244,63,94,0.08)" : "rgba(245,158,11,0.08)";
+    const oculto = document.body.classList.contains("privacy-on") || document.body.classList.contains("mx-privado");
+
+    const itensHtml = alertas.map(a => {
+      const d = a.diasParaVencer !== null && a.diasParaVencer !== undefined ? Number(a.diasParaVencer) : null;
+      const tag = (d !== null && d < 0) || String(a.statusAlerta || "").toUpperCase() === "VENCIDO"
+        ? "<strong style='color:#f43f5e;'>VENCIDO (" + a.vencimento + ")</strong>"
+        : "<strong style='color:#d97706;'>Vence em " + d + "d (" + a.vencimento + ")</strong>";
+      return "<span>• <strong>" + a.instituicao + " (" + a.produto + ")</strong> — " + (oculto ? "••••" : fmtBRL(a.atual)) + " • " + tag + "</span>";
+    }).join(" &nbsp; ");
+
+    banner.style.cssText = "padding:10px 14px !important;margin-bottom:10px !important;border-radius:12px !important;border:1px solid " + corBorda + " !important;background:" + corFundo + " !important;";
+    banner.innerHTML = [
+      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;'>",
+        "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap;'>",
+          "<span style='font-size:15px;'>" + (temVencido ? "🚨" : "⏳") + "</span>",
+          "<strong>ALERTA DE VENCIMENTO RF:</strong>",
+          itensHtml,
+        "</div>",
+        "<button type='button' class='btn' onclick=\"var b=document.querySelector('.nav-item[data-nav=operar]');if(b)b.click();\" style='height:26px !important;padding:0 10px !important;font-size:11px !important;background:" + corBorda + " !important;color:#fff !important;border:none !important;'>⚡ Gerenciar</button>",
+      "</div>"
+    ].join("");
+  }
+
+  function loopLayoutClean_() {
+    injetarCssCompacto_();
+    reorganizarAbasEMenu_();
+    atualizarCardsKpiVisao_();
+    renderizarBannerVencimentos_();
+    montarBarraAlocacaoPatrimonio_();
+    padronizarCardsBarrasVisao_();
+    atualizarDueloDuplo_();
+    ativarMedidorArrastarGrafico_();
+    montarRadarIADireto_();
+  }
+  
   function loopLayoutClean_() {
     injetarCssCompacto_();
     reorganizarAbasEMenu_();
