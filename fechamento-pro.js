@@ -84,28 +84,9 @@
   function apelidoCurtoAtivoRF_(inst, prod) {
     const i = String(inst || "").trim();
     const p = String(prod || "").trim();
-    const mix = (i + " " + p).toLowerCase();
-
-    if (mix.includes("mercado pago")) {
-      if (mix.includes("130") && mix.includes("(a)")) return "MP • Virada 130% (A)";
-      if (mix.includes("130") && mix.includes("(b)")) return "MP • Virada 130% (B)";
-      if (mix.includes("130")) return "MP • Virada 130%";
-      if (mix.includes("120")) return "MP • Liberdade 120%";
-      if (mix.includes("115")) return "MP • Invest 115%";
-      return "MP • Conta Corrente";
-    }
-    if (mix.includes("paulista")) {
-      const curto = p.replace(/\s*CDI/i, "").replace(/\(Lote Principal\)/i, "(L1)").replace(/\(Lote 2\)/i, "(L2)").trim();
-      return "Paulista • " + curto;
-    }
-    if (mix.includes("astropay")) return "AstroPay • Conta 110%";
-    if (mix.includes("picpay")) return "PicPay • Cofrinho";
-    if (mix.includes("bv")) return "BV • CDB 110%";
-    if (mix.includes("nubank")) return "Nubank • Caixinha 115%";
-    if (mix.includes("99pay")) return "99Pay • Cofrinho 140%";
-    if (mix.includes("binance rende")) return "Binance Rende+";
-    if (mix.includes("binance")) return "Binance • Cripto Spot";
-    return i && p && i.toLowerCase() !== p.toLowerCase() ? (i + " • " + p) : (p || i);
+    const bancoCurto = i.replace(/^Banco\s+/i, "").replace(/^Mercado Pago$/i, "MP").trim();
+    if (!p || p.toLowerCase() === i.toLowerCase()) return bancoCurto || i;
+    return bancoCurto ? (bancoCurto + " • " + p) : p;
   }
 
   function filtrarLinhasZeradas_() {
