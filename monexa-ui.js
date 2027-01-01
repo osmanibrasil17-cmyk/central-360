@@ -24,9 +24,27 @@
       ".mx-asset-sub { font-size:11px; color:var(--text-muted); margin-bottom:8px; line-height:1.3; }",
       ".mx-asset-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px 10px; font-size:11.5px; }",
       ".mx-asset-row { display:flex; justify-content:space-between; gap:4px; }",
-      ".mx-asset-k { color:var(--text-muted); font-size:10.5px; }"
+      ".mx-asset-k { color:var(--text-muted); font-size:10.5px; }",
+      ".mx-venc-pill { display:inline-block; padding:2px 7px; border-radius:999px; font-size:10px; font-weight:700; margin-top:4px; }"
     ].join("\n");
     document.head.appendChild(st);
+  }
+
+  function gerarBadgeVencimento_(r) {
+    const st = String(r.statusAlerta || "").trim().toUpperCase();
+    const dias = r.diasParaVencer;
+    const venc = String(r.vencimento || "").trim();
+    if (!st || st === "SEM VENCIMENTO" || venc.toLowerCase() === "indeterminado") return "";
+
+    if (st === "VENCIDO" || (dias !== null && Number(dias) < 0)) {
+      return "<span class='mx-venc-pill' style='background:rgba(244,63,94,0.16);color:#f43f5e;border:1px solid rgba(244,63,94,0.35);'>🚨 VENCIDO</span>";
+    }
+    if (st === "VENCE EM BREVE" || (dias !== null && Number(dias) <= 15)) {
+      const txtD = dias !== null ? ("Vence em " + Number(dias) + "d") : "Vence em breve";
+      return "<span class='mx-venc-pill' style='background:rgba(245,158,11,0.16);color:#d97706;border:1px solid rgba(245,158,11,0.35);'>⏳ " + txtD + "</span>";
+    }
+    const labelOk = dias !== null ? (venc + " • " + Number(dias) + "d") : venc;
+    return "<span class='mx-venc-pill' style='background:rgba(16,185,129,0.12);color:#10b981;border:1px solid rgba(16,185,129,0.28);'>📅 " + labelOk + "</span>";
   }
 
   let modoVisao = "cards";
@@ -93,10 +111,12 @@
       const taxa = String(r.taxa || "").trim();
       const prov12 = mapaProv12m[prod.toUpperCase()] || mapaProv12m[inst.toUpperCase()] || 0;
       const dy12 = inv > 0 ? (prov12 / inv) * 100 : 0;
+      const badgeVenc = gerarBadgeVencimento_(r);
 
       const cardObj = {
         titulo: inst,
         subtitulo: prod + (taxa && prod.toLowerCase().indexOf(taxa.toLowerCase()) === -1 ? " • " + taxa : ""),
+        badgeVenc,
         instituicao: inst,
         produto: prod,
         taxa: taxa || r.classe || "RF",
@@ -128,6 +148,7 @@
       const cardObj = {
         titulo: tk,
         subtitulo: String(a.nome || a.setor || a.classe || ""),
+        badgeVenc: "",
         classe: String(a.classe || ""),
         qtde: Number(a.qtde || 0),
         pm: Number(a.pm || 0),
@@ -218,14 +239,14 @@
             "<span class='badge badge-green'>Total: " + fmtV(totRF) + "</span>",
           "</div>",
           "<div class='table-wrap'><table><thead><tr>",
-            "<th>Instituição</th><th>Produto / Modalidade</th><th>Taxa</th><th>Investido</th><th>Saldo Atual</th><th>% Cart.</th>",
+            "<th>Instituição</th><th>Produto / Vencimento</th><th>Taxa</th><th>Investido</th><th>Saldo Atual</th><th>% Cart.</th>",
           "</tr></thead><tbody>",
             listaRFAtiva.map(r => {
               const pctC = ((r.atual / patTotal) * 100).toFixed(1).replace(".", ",") + "%";
               return [
                 "<tr>",
                   "<td><strong>" + r.instituicao + "</strong></td>",
-                  "<td>" + r.produto + "</td>",
+                  "<td><div>" + r.produto + "</div>" + (r.badgeVenc ? ("<div>" + r.badgeVenc + "</div>") : "") + "</td>",
                   "<td><span class='badge badge-blue'>" + r.taxa + "</span></td>",
                   "<td class='sensitive-val'>" + fmtV(r.investido) + "</td>",
                   "<td class='sensitive-val'><strong>" + fmtV(r.atual) + "</strong></td>",
@@ -272,7 +293,7 @@
                 "<span class='mx-asset-title'>" + it.titulo + "</span>",
                 "<span style='color:" + corVar + ";font-weight:800;font-size:11.5px;white-space:nowrap;'>" + (it.varPct > 0 ? "+" : "") + it.varPct.toFixed(1).replace(".", ",") + "%</span>",
               "</div>",
-              "<div class='mx-asset-sub'>" + it.subtitulo + "</div>",
+              "<div class='mx-asset-sub'>" + it.subtitulo + (it.badgeVenc ? ("<br>" + it.badgeVenc) : "") + "</div>",
               "<div class='mx-asset-grid'>" + linhasInfo + "</div>",
             "</div>"
           ].join("");
