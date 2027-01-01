@@ -37,28 +37,35 @@
     return MESES_ORD[idxAnt] + "/" + String(ano).padStart(2, "0");
   }
 
-  function formatarNomeExibicaoProv_(ticker, classe) {
+   function formatarNomeExibicaoProv_(ticker, classe) {
     const tk = String(ticker || "").trim();
     const low = tk.toLowerCase();
-    if (low === "cofrinho 130% cdi (a)") return "MP • Virada 130% (A)";
-    if (low === "cofrinho 130% cdi (b)") return "MP • Virada 130% (B)";
-    if (low === "cofrinho 120% cdi") return "MP • Liberdade 120%";
-    if (low === "cofrinho 115% cdi") return "MP • Invest 115%";
+    // Mantém compatibilidade visual com lançamentos antigos de dez/26 antes da renomeação
+    if (low === "cofrinho 130% cdi (a)") return "MP • Cofrinho da Virada 1";
+    if (low === "cofrinho 130% cdi (b)") return "MP • Cofrinho da Virada 2";
+    if (low === "cofrinho 120% cdi") return "MP • Cofrinho Liberdade";
+    if (low === "cofrinho 115% cdi") return "MP • Cofrinho Invest";
     if (low === "conta corrente" && /renda fixa/i.test(classe)) return "MP • Conta Corrente";
-    if (low.includes("cdb 114% cdi (lote principal)")) return "Paulista • CDB 114% (L1)";
-    if (low.includes("cdb 114% cdi (lote 2)")) return "Paulista • CDB 114% (L2)";
-    if (low === "cdb 115% cdi") return "Paulista • CDB 115%";
-    if (low === "cdb 116% cdi") return "Paulista • CDB 116%";
-    if (low === "lci 98% cdi") return "Paulista • LCI 98%";
-    if (low === "conta corrente remunerada") return "AstroPay • Conta 110%";
-    if (low === "cofrinho picpay") return "PicPay • Cofrinho";
-    if (low === "cdb 110% cdi") return "BV • CDB 110%";
-    if (low === "caixinha 115% cdi") return "Nubank • Caixinha 115%";
-    if (low === "cofrinho 140% cdi") return "99Pay • Cofrinho 140%";
+    if (low === "conta corrente remunerada") return "AstroPay • Conta Corrente Remunerada";
+    if (low === "cofrinho picpay") return "PicPay • Cofrinho PicPay";
+    if (low === "cdb 110% cdi") return "BV • CDB 110% CDI";
+    if (low === "caixinha 115% cdi") return "Nubank • Caixinha 115% CDI";
+    if (low === "cofrinho 140% cdi") return "99Pay • Cofrinho 140% CDI";
+
+    // Se já veio no padrão "Banco • Produto" ou bate com algum produto da planilha, exibe padronizado
+    if (typeof DATA !== "undefined" && Array.isArray(DATA.ativosRF)) {
+      const achado = DATA.ativosRF.find(r => {
+        const p = String(r.produto || "").trim().toLowerCase();
+        return p && (low === p || low.endsWith("• " + p));
+      });
+      if (achado) {
+        const bCurto = String(achado.instituicao || "").replace(/^Banco\s+/i, "").replace(/^Mercado Pago$/i, "MP").trim();
+        return bCurto + " • " + achado.produto;
+      }
+    }
     return tk;
   }
 
-  // Encontra o capital base individual de cada lote de Renda Fixa para calcular o DY Mês real
   function obterBaseIndividualRF_(apelidoOuTicker, listaRF) {
     const norm = String(apelidoOuTicker || "").toLowerCase();
     for (let i = 0; i < listaRF.length; i++) {
@@ -68,30 +75,15 @@
       const valBase = Math.max(Number(r.investido || 0), Number(r.atual || 0));
       if (valBase <= 0) continue;
 
-      if (norm.includes("virada 130% (a)") && inst.includes("mercado pago") && prod.includes("130") && prod.includes("(a)")) return valBase;
-      if (norm.includes("virada 130% (b)") && inst.includes("mercado pago") && prod.includes("130") && prod.includes("(b)")) return valBase;
-      if (norm.includes("liberdade 120%") && inst.includes("mercado pago") && prod.includes("120")) return valBase;
-      if (norm.includes("invest 115%") && inst.includes("mercado pago") && prod.includes("115")) return valBase;
-      if (norm.includes("mp • conta") && inst.includes("mercado pago") && prod.includes("conta")) return valBase;
-
-      if (norm.includes("cdb 114% (l1)") && inst.includes("paulista") && prod.includes("principal")) return valBase;
-      if (norm.includes("cdb 114% (l2)") && inst.includes("paulista") && prod.includes("lote 2")) return valBase;
-      if (norm.includes("cdb 115%") && inst.includes("paulista") && prod.includes("115")) return valBase;
-      if (norm.includes("cdb 116%") && inst.includes("paulista") && prod.includes("116")) return valBase;
-      if (norm.includes("lci 98%") && inst.includes("paulista") && prod.includes("98")) return valBase;
-
+      if (prod && (norm === prod || norm.endsWith("• " + prod) || norm.includes(prod))) return valBase;
       if (norm.includes("astropay") && inst.includes("astropay")) return valBase;
       if (norm.includes("picpay") && inst.includes("picpay")) return valBase;
       if ((norm.startsWith("bv") || norm.includes("banco bv")) && inst.includes("bv")) return valBase;
       if (norm.includes("nubank") && inst.includes("nubank")) return valBase;
       if (norm.includes("binance rende") && inst.includes("binance rende")) return valBase;
       if (norm.includes("99pay") && inst.includes("99pay")) return valBase;
-
-      // Match direto por produto ou instituição única
-      if (prod && norm.includes(prod)) return valBase;
     }
 
-    // Fallback para lançamentos antigos agrupados por banco (ex: "Banco Paulista" em nov/26)
     const porBanco = listaRF.filter(r => String(r.instituicao || "").toLowerCase() === norm);
     if (porBanco.length > 0) {
       return porBanco.reduce((s, r) => s + Math.max(Number(r.investido || 0), Number(r.atual || 0)), 0);
